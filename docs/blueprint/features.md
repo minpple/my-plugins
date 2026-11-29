@@ -123,8 +123,8 @@
 ## Architect plan edits
 - Purpose: The architect changes an existing plan with Edit instead of rewriting the whole file, and scope-guard refuses an architect change to its plan file when it cannot work out the text after the change, so the plan content checks never silently do nothing. Used by the person who waits for the plan and by the architect agent on Claude Code, Codex and Antigravity.
 - Where: plugins/my-agent/l4-tools-guards/hooks/scope-guard.py (`plan_write_problem`), plugins/my-agent/l2-design-judge/agents/architect.md, plugins/my-agent/codex/agents/my-agent-architect.toml, plugins/my-agent/antigravity/agents/my-agent-architect.md, docs/archive/build-guide/my-agent-architecture.md (4.4, 4.5, 4.8.1, 4.12, P20 row, status entry v0.72), docs/archive/build-guide/my-agent-plan-steps-2-9.md, plugins/my-agent/tests/test_scope_guard.py, plugins/my-agent/tests/test_codex_guards.py, plugins/my-agent/tests/test_antigravity.py, plugins/my-agent/tests/test_agents.py, plugins/my-agent/tests/test_arch_doc.py
-- Tasks: 261122-architect-edit-tool, 261124-background-research-q45
-- Updated: 2026-11-24
+- Tasks: 261122-architect-edit-tool, 261124-background-research-q45, direct-261130-docs-rules
+- Updated: 2026-11-30
 
 1. The architecture document shows `Read, Grep, Glob, Edit, Write (its own plan file only)` for the architect in 4.5, and the P20 row and "Rewrite before approval" (4.8.1) say Edit for a change to an existing plan and Write only for the first draft or a full rewrite; the L1 small-edit split reads as before [check: file] → my-agent-architecture.md:469, :118, :1196
 2. The architecture document says, at the scope guard (4.12), that the own-file rule holds for an Edit as for a Write on all three hosts, that the content checks apply to both, and when an architect plan change is refused [check: file] → my-agent-architecture.md:1561-1576, :322
@@ -135,7 +135,6 @@
 7. The Codex and Antigravity builds and the architecture page pass their checks [check: command] → `build-codex.py --check` and `build-antigravity.py --check` exit 0; `build-docs.py --check` up to date
 8. The four test suites pass [check: command] → plugin Ran 1265, monitor Ran 328, root Ran 110, tray Ran 69 tests OK
 9. my-agent is 0.25.2 in the three manifests and both README rows (the tray stays 0.1.6) [check: command] → `grep -n '"version"'` (0.25.2 three times), README.md:9, README-ko.md:9
-10. The architecture status line starts with the v0.72 entry that `test_arch_doc.py` pins [check: file] → my-agent-architecture.md:4; `test_status_line_starts_with_the_newest_entry`
 
 ## Shorter L2 agent definitions
 - Purpose: The six L2 agent definitions (architect, plan-reviewer, scope-reviewer, verifier, reviewer, gate-analyst) are shorter and state each rule once, so each subagent call costs fewer tokens while every task step has the same outcome; a rule-by-rule record shows nothing was lost. Used by the maintainer of my-agent and by the subagents that read a definition on every call.
@@ -350,13 +349,13 @@
 ## Blueprint language rule
 - Purpose: Make the project blueprint always English in every project the plugin runs in, so it reads like every other document in the repository. Used by people and agents who read a blueprint written by the plugin.
 - Where: plugins/my-agent/l3-workers/blueprint-format.md (rule 4), docs/archive/build-guide/my-agent-architecture.md (4.7.5), plugins/my-agent/tests/test_blueprint.py, docs/blueprint/
-- Tasks: 261122-prune-tests-blueprint-en
-- Updated: 2026-11-22
+- Tasks: 261122-prune-tests-blueprint-en, direct-261130-docs-rules
+- Updated: 2026-11-30
 
 1. The format rule says the blueprint text is English in a new file and an existing one, that a line in another language is rewritten in English when its entry is updated, and that a code name or screen string inside backticks stays as written; a test pins it and the design document says the same [check: command] → blueprint-format.md:68; my-agent-architecture.md:1036; `test_blueprint.py:179-188`
 2. A blueprint with a line in another language stays valid for the format check until the next update rewrites it [check: command] → `test_blueprint.py:202-208`
 3. The three blueprint files of this repository contain no Hangul characters outside backticks [check: command] → the plan's Hangul check over docs/blueprint/{features,decisions,backlog}.md prints `0`
-4. my-agent is 0.23.2 in the three plugin manifests and the `my-agent` rows of both READMEs; the design document status line holds the `v0.68` entry [check: command] → `grep -n '"version"'` on the manifests (0.23.2 three times); README.md:9 and README-ko.md:9; `test_arch_doc` `test_status_line_starts_with_the_newest_entry`
+4. my-agent is 0.23.2 in the three plugin manifests and the `my-agent` rows of both READMEs [check: command] → `grep -n '"version"'` on the manifests (0.23.2 three times); README.md:9 and README-ko.md:9
 
 ## Task log copy back
 - Purpose: Copy the task folder of a task worktree back to the main checkout in the retrospective (item 10), so the task log survives the worktree. Used by L1 and the person who owns the repository.
@@ -478,11 +477,11 @@
 ## Judge-check consent wording
 - Purpose: Judge checks (the judge-fixture runner script) run without asking the owner; the design entries, the script header and the owner's personal instructions say so, and used by the owner and L1 in later tasks.
 - Where: docs/archive/build-guide/my-agent-architecture.md, plugins/my-agent/tests/judge-fixtures/run-judge-check.sh, plugins/my-agent/tests/test_arch_doc.py, plugins/my-agent/tests/test_judge_fixtures.py
-- Tasks: 261128-judge-check-consent
-- Updated: 2026-11-28
+- Tasks: 261128-judge-check-consent, direct-261130-docs-rules
+- Updated: 2026-11-30
 
 1. The owner's personal, uncommitted project instructions hold one instruction that judge checks run without asking, also inside my-agent tasks (no popup, no approval item; a criterion only notes the run; the budget cap stays; `git push` and `git tag` not covered) [check: file] → `CLAUDE.local.md:7` (git-ignored; identical to the plan's Case A line, the earlier lines unchanged)
-2. The architecture document's Q47 item (14) and Q48 item (10) each carry `(superseded 2026-11-28: these runs no longer need a popup)` right after "each after a popup the person answers", the rest unchanged [check: file] → `my-agent-architecture.md:1947`, `:1948`; `test_arch_doc.py` `test_judge_fixture_popups_superseded`
+2. The archived architecture document's Q47 item (14) and Q48 item (10) each carry `(superseded 2026-11-28: these runs no longer need a popup)` right after "each after a popup the person answers", the rest unchanged [check: file] → `docs/archive/build-guide/my-agent-architecture.md:1981`, `:1982`
 3. The header comment of `run-judge-check.sh` no longer says "Paid"; it says each fixture run starts a session that calls a real model, capped by `--max-budget-usd`, and no command, flag or cap changed [check: file] → `run-judge-check.sh:3-4`; `test_judge_fixtures.py` `test_runner_header_names_a_real_model_run`
 4. The generated architecture page is up to date, and the plugin suite and the root suite pass [check: command] → `build-docs.py --check` up to date; plugin Ran 927 and 971 tests OK; root Ran 119 tests OK
 

@@ -2213,7 +2213,7 @@ class CheckScriptAndTogetherRulesTest(unittest.TestCase):
         self.assertIn('picked item', item7)
 
     def test_gates_light_path_sentence_is_the_contract_text(self):
-        """Q48 criterion 6: the literal sentence (the test does not read the architecture document)."""
+        """Q48 criterion 6: the literal sentence (the test does not read the design files)."""
         sentence = ('If every open item is a NITPICK small fix, or every fix is a documents-only small fix, L1 fixes them; '
                     'only Review runs again, or the light verifier judgment too when a fixed document maps to a criterion.')
         self.has(self.gates, sentence)
