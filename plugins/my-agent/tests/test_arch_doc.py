@@ -271,7 +271,9 @@ class ArchDocTest(unittest.TestCase):
 
     def test_status_line_starts_with_the_newest_entry(self):
         line = re.search(r'^- Status: .*$', self.text, re.M).group(0)
-        self.assertTrue(line.startswith('- Status: design draft v0.88 (2026-11-29, plugin 0.38.0:'), line[:110])
+        self.assertTrue(line.startswith('- Status: design draft v0.89 (2026-11-29, plugin 0.38.1:'), line[:110])
+        self.assertIn('v0.88 (2026-11-29, plugin 0.38.0:', line)
+        self.assertNotIn('design draft v0.88', line)
         self.assertIn('v0.87 (2026-11-28, plugin 0.37.1:', line)
         self.assertNotIn('design draft v0.87', line)
         self.assertIn('v0.86 (2026-11-27, plugin 0.37.0:', line)

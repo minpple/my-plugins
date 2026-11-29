@@ -7,10 +7,13 @@ usage: build-antigravity.py --write | --check | --install-agents | --check-agent
 Sources: the agent `.md` files listed in `.claude-plugin/plugin.json` and that file itself. Outputs, under the plugin
 root: `antigravity/agents/my-agent-<role>.md` (one per agent), `.antigravity-plugin/plugin.json` and `hooks.json`.
 
-Each generated agent `.md` keeps valid YAML frontmatter (`name`, `description`, `model: inherit`, `subagent: true`,
-and `tools` mapped from Claude tool names to Antigravity tool names) followed by the `.md` body verbatim. The manifest
-copies name, version, description and author, plus homepage and repository. `hooks.json` at the plugin root registers
-the my-agent hooks in Antigravity's format (`PreToolUse`, `PostToolUse`, `SessionStart`).
+Each generated agent `.md` keeps valid YAML frontmatter (`name`, `description`, `subagent: true`, and `tools` mapped
+from Claude tool names to Antigravity tool names; `model` is omitted so `invoke_subagent`'s `Model` argument takes
+effect, and Antigravity inherits the session model when `Model` is omitted) followed by the `.md` body verbatim plus an
+Antigravity search-scope note for roles whose Claude tools include `Grep` or `Glob`. The manifest copies name, version,
+description and author, plus homepage and repository. `hooks.json` at the plugin root registers the my-agent hooks in
+Antigravity's format (`PreToolUse`, `PostToolUse`, `SessionStart`). `rules/AGENTS.md` scopes the Antigravity skill
+rules to the main L1 session.
 
 `--check` exits 1 and prints each file that differs or is missing, and each `antigravity/agents/*.md` the build does
 not produce; `--write` rewrites the files and removes those extra agent files. Exit 2 for bad arguments.
@@ -153,6 +156,37 @@ def map_tools(raw: str) -> list:
     return out
 
 
+SEARCH_SCOPE_EXPLORER = """
+## Antigravity search scope
+
+`grep_search` and `find_by_name` are not available in Antigravity CLI sessions. Use `run_command` with `rg`, `grep`, or `find` to locate files and symbols, and record exact file paths, line ranges, and key symbols in `explore.md` so downstream roles without `run_command` can make targeted `read_file` calls instead of scanning the repository.
+"""
+
+SEARCH_SCOPE_WITH_BASH = """
+## Antigravity search scope
+
+`grep_search` and `find_by_name` are not available in Antigravity CLI sessions. Use read-only `run_command` (`rg`, `grep`, or `find`) when searching across files, and target `read_file` to the files named in `changed-files.md`, `plan.md`, and `explore.md` instead of reading the whole repository.
+"""
+
+SEARCH_SCOPE_NO_BASH = """
+## Antigravity search scope
+
+`grep_search` and `find_by_name` are not available in Antigravity CLI sessions and this role has no `run_command` tool. Use `explore.md`, `scope.md`, `plan.md` (`Files to change`), and paths passed in your prompt to make targeted `read_file` calls (with `StartLine`/`EndLine` for large files). Do not scan the repository by reading unrelated files one by one; if a needed path is missing from `explore.md`, note it in your report rather than reading the whole tree.
+"""
+
+
+def search_scope_note(meta: dict) -> str:
+    """Antigravity-only search-scope note for roles whose Claude tools include Grep or Glob."""
+    raw_tools = {x.strip() for x in meta.get('tools', '').split(',') if x.strip()}
+    if not (raw_tools & {'Grep', 'Glob'}):
+        return ''
+    if meta.get('name') == 'explorer':
+        return SEARCH_SCOPE_EXPLORER
+    if 'Bash' in raw_tools:
+        return SEARCH_SCOPE_WITH_BASH
+    return SEARCH_SCOPE_NO_BASH
+
+
 def agent_md(meta: dict, body: str) -> str:
     name = agy_name(meta)
     tools = map_tools(meta.get('tools', ''))
@@ -160,7 +194,6 @@ def agent_md(meta: dict, body: str) -> str:
         '---',
         f'name: {name}',
         f'description: {yaml_str(meta["description"])}',
-        'model: inherit',
         'subagent: true',
     ]
     if tools:
@@ -168,16 +201,19 @@ def agent_md(meta: dict, body: str) -> str:
         for tool in tools:
             lines.append(f'  - {tool}')
     lines.append('---')
+    note = search_scope_note(meta)
+    if note:
+        body = body.rstrip('\n') + '\n' + note
     return '\n'.join(lines) + '\n' + body
 
 
 AGY_RULES_MD = """# my-agent on Antigravity
 
-When running the `my-agent` skill in Antigravity:
+When running the `my-agent` skill in the main Antigravity session (L1 orchestrator; subagents ignore this rule):
 
 - Before the first question or command, read `l1-orchestration/hosts-antigravity.md` in the plugin folder (two levels above `skills/my-agent/SKILL.md`, or the path given on the `SessionStart` line) and use the Antigravity tool and role names it defines.
 - Ask the person through `ask_question`, never in plain prose when a popup is required.
-- Use `invoke_subagent` with `TypeName` `my-agent-<role>` for L2/L3 delegation.
+- Use `invoke_subagent` with `TypeName` `my-agent-<role>` for L2/L3 delegation, then stop calling tools and wait reactively — never call `manage_subagents list` to poll.
 """
 
 

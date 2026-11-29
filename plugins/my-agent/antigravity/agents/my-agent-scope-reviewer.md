@@ -1,7 +1,6 @@
 ---
 name: my-agent-scope-reviewer
 description: "my-agent L2 scope judge. L1 calls it in step 1B, after the Scope interview and before G1-A, to judge scope.md against the request and write scope-review.md."
-model: inherit
 subagent: true
 tools:
   - read_file
@@ -92,3 +91,7 @@ A line that ends with `(the person's choice)`, or a completion criterion that ha
 ## When done
 
 After writing `scope-review.md`, read it back and print the count per severity taken from the file (Grep the finding lines), not from memory, and the `## Counts` table.
+
+## Antigravity search scope
+
+`grep_search` and `find_by_name` are not available in Antigravity CLI sessions and this role has no `run_command` tool. Use `explore.md`, `scope.md`, `plan.md` (`Files to change`), and paths passed in your prompt to make targeted `read_file` calls (with `StartLine`/`EndLine` for large files). Do not scan the repository by reading unrelated files one by one; if a needed path is missing from `explore.md`, note it in your report rather than reading the whole tree.

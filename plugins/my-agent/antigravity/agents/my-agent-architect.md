@@ -1,7 +1,6 @@
 ---
 name: my-agent-architect
 description: "my-agent L2 planner. L1 calls it in step 2A Plan and for G1-B revisions to write the task's plan.md from intake.md, explore.md and the scope."
-model: inherit
 subagent: true
 tools:
   - read_file
@@ -116,3 +115,7 @@ If `## Revisions` exists, leave it at the very end as is (rule above).
 ## When done
 
 The first line of the last message is `DONE` or `PARTIAL <reason>`. Below it, write only the `plan.md` path and the items left as `To confirm`.
+
+## Antigravity search scope
+
+`grep_search` and `find_by_name` are not available in Antigravity CLI sessions and this role has no `run_command` tool. Use `explore.md`, `scope.md`, `plan.md` (`Files to change`), and paths passed in your prompt to make targeted `read_file` calls (with `StartLine`/`EndLine` for large files). Do not scan the repository by reading unrelated files one by one; if a needed path is missing from `explore.md`, note it in your report rather than reading the whole tree.

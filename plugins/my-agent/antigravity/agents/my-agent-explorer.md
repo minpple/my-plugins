@@ -1,7 +1,6 @@
 ---
 name: my-agent-explorer
 description: "my-agent L3 fact finder. L1 calls it in step 1B Explore → Scope to find where things are and how they work now in the task location; read-only."
-model: inherit
 subagent: true
 tools:
   - read_file
@@ -58,3 +57,7 @@ DONE | PARTIAL <reason>
 - Run each check command once, as the project runs it, and write what happened after `→`: `pass (<n> s)`; `fail: <the failing tests, at most 5 names, then the count> (<n> s)` (it fails before this task changes anything); or `cannot run: <reason>` (dependencies not installed, a missing browser or tool, a blocked host, no result within the time limit of one call), with no duration. `<n>` is the wall-clock time of that one run in whole seconds, rounded up (a run of 40.2 s is `41 s`). The duration is measured, not estimated: take the time before and after the run (for example `date +%s` in the same command), or use the run time the command itself prints; L1 passes it to the coder as the measured duration. Do not install, download or fix anything to make it run, and do not run it a second time.
 - When a check command runs several named projects or targets (the `projects` of a Playwright config, a test matrix), list every one the configuration names on a nested line under the command, with its own result from that one run. The command's own result is then `cannot run: <the projects that cannot>` or `fail: …` when any nested line is, so L1 asks about it.
 - Give every fact `path:line` evidence. Write guesses only under `## Unverified`.
+
+## Antigravity search scope
+
+`grep_search` and `find_by_name` are not available in Antigravity CLI sessions. Use `run_command` with `rg`, `grep`, or `find` to locate files and symbols, and record exact file paths, line ranges, and key symbols in `explore.md` so downstream roles without `run_command` can make targeted `read_file` calls instead of scanning the repository.

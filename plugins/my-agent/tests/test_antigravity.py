@@ -88,12 +88,34 @@ class AntigravityBuildTest(unittest.TestCase):
         self.assertFalse((REPO / 'agents').exists(), 'root agents/ would duplicate agents in Claude Code')
         files = sorted((REPO / 'antigravity' / 'agents').glob('*.md'))
         self.assertEqual(len(files), 10)
+        no_bash_search = {'my-agent-scope-reviewer.md', 'my-agent-architect.md',
+                          'my-agent-plan-reviewer.md', 'my-agent-writer.md'}
+        with_bash_search = {'my-agent-verifier.md', 'my-agent-reviewer.md'}
+        no_search = {'my-agent-gate-analyst.md', 'my-agent-researcher.md', 'my-agent-coder.md'}
         for f in files:
             text = f.read_text(encoding='utf-8')
             self.assertTrue(text.startswith('---\n'), f.name)
-            self.assertIn('\nmodel: inherit\n', text, f.name)
-            self.assertIn('\nsubagent: true\n', text, f.name)
+            head, body = text.split('\n---\n', 1)
+            self.assertNotIn('\nmodel:', head, f.name)
+            self.assertIn('\nsubagent: true', head, f.name)
             self.assertNotIn('/Users/', text, f.name)
+            if f.name == 'my-agent-explorer.md':
+                self.assertIn('## Antigravity search scope', body, f.name)
+                self.assertIn('record exact file paths, line ranges, and key symbols in `explore.md`', body, f.name)
+            elif f.name in with_bash_search:
+                self.assertIn('## Antigravity search scope', body, f.name)
+                self.assertIn('Use read-only `run_command`', body, f.name)
+            elif f.name in no_bash_search:
+                self.assertIn('## Antigravity search scope', body, f.name)
+                self.assertIn('this role has no `run_command` tool', body, f.name)
+                self.assertNotIn('- run_command', head, f.name)
+            elif f.name in no_search:
+                self.assertNotIn('## Antigravity search scope', body, f.name)
+
+    def test_rules_agents_md_scopes_to_l1_and_bans_polling(self):
+        text = (REPO / 'rules' / 'AGENTS.md').read_text(encoding='utf-8')
+        self.assertIn('subagents ignore this rule', text)
+        self.assertIn('never call `manage_subagents list` to poll', text)
 
     def test_write_removes_stray_agent_file(self):
         tmp = self.copy_tree()
@@ -356,7 +378,9 @@ class AntigravityModelsAndDocsTest(unittest.TestCase):
         text = HOSTS_AGY.read_text(encoding='utf-8')
         self.assertLess(len(text), 11500)
         for word in ('ask_question', 'invoke_subagent', 'my-agent-<role>', 'run_command', 'edit_file', 'write_file',
-                     'read_file', 'ANTIGRAVITY_CONVERSATION_ID', 'force_ask', 'build-antigravity.py'):
+                     'read_file', 'ANTIGRAVITY_CONVERSATION_ID', 'force_ask', 'build-antigravity.py',
+                     'manage_subagents list', 'transcript.jsonl', 'Lazy phase loading', '/compact',
+                     '--add-dir ~/.my-agent-data'):
             self.assertIn(word, text)
         for bad in ('fallback', 'workaround'):
             self.assertNotIn(bad, text.lower())

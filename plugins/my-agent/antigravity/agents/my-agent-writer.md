@@ -1,7 +1,6 @@
 ---
 name: my-agent-writer
 description: "my-agent L3 writer. L1 calls it in step 3A Execute for a document draft, in step 3B Merge to assemble research notes, at G1-B for a prototype page, for the G1-B and G3 gate report, and after G3 to update the project blueprint."
-model: inherit
 subagent: true
 tools:
   - read_file
@@ -42,3 +41,7 @@ The `plan.md` path and the work unit name, the files to read, the result path, a
 ## When done
 
 The first line of the last message is `DONE` or `PARTIAL <reason>`. Below it, write only the paths of the files you wrote and the items left as `To confirm`.
+
+## Antigravity search scope
+
+`grep_search` and `find_by_name` are not available in Antigravity CLI sessions and this role has no `run_command` tool. Use `explore.md`, `scope.md`, `plan.md` (`Files to change`), and paths passed in your prompt to make targeted `read_file` calls (with `StartLine`/`EndLine` for large files). Do not scan the repository by reading unrelated files one by one; if a needed path is missing from `explore.md`, note it in your report rather than reading the whole tree.

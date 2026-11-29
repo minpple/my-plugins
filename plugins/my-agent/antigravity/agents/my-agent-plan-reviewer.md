@@ -1,7 +1,6 @@
 ---
 name: my-agent-plan-reviewer
 description: "my-agent L2 plan judge. L1 calls it in step 2B Plan Review to judge plan.md against the scope and write plan-review.md."
-model: inherit
 subagent: true
 tools:
   - read_file
@@ -100,3 +99,7 @@ Run: <n>
 After writing `plan-review.md`, read it back and print the count per severity taken from the file (Grep the finding lines), not from memory.
 
 The first line of the last message is the same verdict word as the first line of `plan-review.md`. Below it, write only the number of BLOCKERs and the `## Counts` table.
+
+## Antigravity search scope
+
+`grep_search` and `find_by_name` are not available in Antigravity CLI sessions and this role has no `run_command` tool. Use `explore.md`, `scope.md`, `plan.md` (`Files to change`), and paths passed in your prompt to make targeted `read_file` calls (with `StartLine`/`EndLine` for large files). Do not scan the repository by reading unrelated files one by one; if a needed path is missing from `explore.md`, note it in your report rather than reading the whole tree.

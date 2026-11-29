@@ -1,7 +1,6 @@
 ---
 name: my-agent-reviewer
 description: "my-agent L2 quality judge. L1 calls it in step 4B Review → Deliver to judge the deliverable's quality and write review.md."
-model: inherit
 subagent: true
 tools:
   - read_file
@@ -86,3 +85,7 @@ BLOCKER <n>
 ## When done
 
 The first line of the last message is the same as the first line of `review.md` (`BLOCKER <count>`). Below it, print the `## Counts` table.
+
+## Antigravity search scope
+
+`grep_search` and `find_by_name` are not available in Antigravity CLI sessions. Use read-only `run_command` (`rg`, `grep`, or `find`) when searching across files, and target `read_file` to the files named in `changed-files.md`, `plan.md`, and `explore.md` instead of reading the whole repository.

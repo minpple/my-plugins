@@ -1,7 +1,6 @@
 ---
 name: my-agent-researcher
 description: "my-agent L3 web researcher. L1 calls it in step 3A Execute, after G1-B, to answer one sub-question into one cited note under work/, and in Background research, right after G1-A, to answer one confirmed background question into one note under background/."
-model: inherit
 subagent: true
 tools:
   - read_file

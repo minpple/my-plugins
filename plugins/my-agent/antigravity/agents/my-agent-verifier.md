@@ -1,7 +1,6 @@
 ---
 name: my-agent-verifier
 description: "my-agent L2 acceptance judge. L1 calls it in step 4A Verify to judge the deliverable against each completion criterion and write verify.md."
-model: inherit
 subagent: true
 tools:
   - read_file
@@ -94,3 +93,7 @@ Run: <n>
 ## When done
 
 The first line of the last message is the same as the first line of `verify.md`. Below it, write only the numbers of the criteria that are FAIL.
+
+## Antigravity search scope
+
+`grep_search` and `find_by_name` are not available in Antigravity CLI sessions. Use read-only `run_command` (`rg`, `grep`, or `find`) when searching across files, and target `read_file` to the files named in `changed-files.md`, `plan.md`, and `explore.md` instead of reading the whole repository.

@@ -1,7 +1,6 @@
 ---
 name: my-agent-gate-analyst
 description: "my-agent L2 gate decision analyst. L1 calls it in the ④ accept retrospective to interpret the gate decision tally and write gate-report.md."
-model: inherit
 subagent: true
 tools:
   - read_file
