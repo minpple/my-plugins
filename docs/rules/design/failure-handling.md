@@ -2,60 +2,69 @@
 
 ### 4.8 Failure handling
 
-```text
-API error · rate limit ──► retry once with the same model (no move up to opus), E if it happens again
-worker stopped once ──► retry with opus (`model: "opus"` beats the preset for that call), same input + stop report (includes a partial result cut by maxTurns)
-worker stopped twice ──► main session handles it directly, or E (back to Plan if the plan was wrong)
-Verify FAIL 1–2 times ──► archive the verdict, then back to Execute (pass the failed criteria, 4.8.1 "Back to Execute")
-Verify FAIL 3 times in a row ──► E: keep fixing / change scope or criteria / abort
-workflow result completed ──► not a success until the "could not handle" list is checked
-merge conflict ──► "Handling merge conflicts" below
-delegated approval, 5 rounds of the same loop ──► E (before a 6th round; the person decides)
-delegated approval, 3 G3 fix rounds with items still open ──► E (the person decides)
-change request during a task ──► 4.8.1
-```
+L1 owns failure handling. A failure is retried at most once or twice inside the task; past that, E hands the decision to the person.
+
+| Failure | Handling |
+|---|---|
+| API error, rate limit | Retry once with the same model (no move up to opus). If it happens again, E |
+| A worker stopped once (its own `PARTIAL`, or a run that ended without a final answer) | Retry on opus as a new call, never a resume, with the same input and the stop report. `model: "opus"` beats the preset for that call |
+| The same work unit (`u<n>` or `b<n>`) stopped twice | L1 makes the fix itself when it is a small fix; otherwise E. Back to Plan when the plan was wrong |
+| Verify FAIL, 1st or 2nd | Archive the verdict, then Back to Execute with the failed criteria (4.8.1). After a criterion's second FAIL the new worker gives a structural argument before the fix, or L1 offers `Change scope` through E |
+| Verify FAIL 3 times in a row | E |
+| A workflow ends as completed | Not a success until its "could not handle" list is checked. A workflow error is E |
+| Merge conflict | "Handling merge conflicts" below |
+| Delegated approval: 5 rounds of the same loop | E before a 6th round |
+| Delegated approval: 3 G3 fix rounds with items still open | E |
+| Change request during a task | 4.8.1 |
+
+- E always goes to the person, also while delegated approval is on. Its choices are `Give direction` / `Change scope` / `Abort`, the fitting one first with `(Recommended)`.
+- The Verify consecutive FAIL count is the number of `Verdict: FAIL` since the last `Verdict: ALL PASS` or the last in-flight revision. L1 and the monitor count it from `result=` on the verifier's `stop:` lines. `Run:` in `verify.md` also goes up after a PASS, so it is not this count.
+- A loop round under delegated approval is one judgment that sends work back: Scope Review `REVISE`, Plan Review `REVISE`, Verify FAIL, Review BLOCKER. Rounds are counted since delegation was turned on or since the last E answer. The lower caps still apply: a third `REVISE` goes to the person in the gate popup.
 
 **Estimate (for reference)**
 
-- The architect writes it in `## Estimate` of `plan.md`: number of subagents, number of workflow steps and agents. build.md holds a workflow to these counts.
-- It is shown with the plan in the G1-B popup.
-- It has no expected tokens. The monitor shows the actual cost only, in USD from the token counts at list prices.
-- It is not an E condition. Going over the estimate does not stop the task.
-- The estimate has no amount either. The amount is recorded separately, as in "Amount (for reference)" below.
+- The architect writes `## Estimate` in `plan.md`: the number of subagents and, for a workflow, its steps and agents. A workflow is held to these counts.
+- It is shown with the plan at G1-B.
+- It has no expected tokens and no amount.
+- It is not an E condition: going over the estimate does not stop the task.
 
 **Models**
 
-- When the task has a preset (`Models:` in `intake.md`), the architect writes `## Models` in `plan.md` after `## Estimate`: the line `Preset: <name>` and the table `| Agent | Model | Effort | Note |` with one row per agent the plan uses from step 2A on. Values come from the preset (L1 passes the `agent-models.py show` lines); a difference from the preset needs a one-line reason and a `Recommendation:` line. Without a preset the line is `Preset: standard (definition values)`.
-- plan-reviewer checks that `## Models` exists and matches the passed lines (a missing section is a BLOCKER).
-- G1-B shows a `Models` row (preset and the recommended change). `Approve` takes the rows and the change; `Request changes` refuses it. After approval L1 passes the call arguments from these rows (`show --plan`).
+- When the task has a preset (`Models:` in `intake.md`), the architect writes `## Models` in `plan.md` after `## Estimate`: the line `Preset: <name>` and the table `| Agent | Model | Effort | Note |`, one row per agent the plan uses from step 2A on. Without a preset the line is `Preset: standard (definition values)`.
+- The values come from the preset. A difference needs a one-line reason and a `Recommendation:` line.
+- The plan-reviewer checks that the section exists and matches the preset; a missing section is a BLOCKER.
+- G1-B shows a `Models` row. `Approve` takes the rows and the recommended change; after approval L1 takes the call arguments from these rows.
 
 **Amount (for reference)**
 
-- **Where the amount is computed:** Claude Code computes the session amount itself from token counts and list prices and shows it in `cost.total_cost_usd` of the status line input and in `/usage` (statusline docs "Available data", costs docs "Using the /usage command"). Organization pricing `modelPricing` applies only in managed settings (settings-reference). So the G3 amount line uses this figure; `l4-tools-guards/lib/prices.json` (4.7.4) only feeds the monitor's estimate and the snapshot line.
-- **Where it is read:** hooks do not get this value; only the status line script does. The user's status line (`~/.claude/statusline-command.sh`) writes `cost_usd` per session to `~/.cache/claude-sessions/statusline/<session_id>.json` for claude-sessions, and the Recorder only reads this file (`run-log.py cost` does it; L1 types no value, and `usd=`/`session=` on the command line are refused). The session ID comes from the `session:` line of `.active`, else `$CLAUDE_CODE_SESSION_ID`; `$MA_STATUSLINE_DIR` overrides the folder for tests. Without a value in that file (a cloud session has no status line script), `run-log.py` uses tokens times list prices instead: a Codex record's, else the session's Claude transcripts with their subagent transcripts (`ma_usage.claude_cost`). A session whose working folder changed has one transcript per project folder; all of them are read, for this estimate and for the usage snapshot (4.8.2).
-- **Record:** the run-log gets a `cost: session=<session_id> usd=<cost_usd>` line (4.7.2 line format) at these moments: a baseline line that `run-log.py step n=1A` writes itself (`baseline=1`) when the statusline file gives a value, at every phase change (the start of Verify is the change into ④ Accept), and right before the G3 popup. The phase-change lines are written by `run-log.py step` itself for `n=2A`, `n=3A` and `n=4A`, right after the step line, and L1 runs `cost` only before the G3 popup. The task cost is the sum, over sessions, of (last value − the value when the task started in that session).
-- **Where it is used:** the G3 report gets one line, "about $N (reference, estimate at list prices)". It is not used for any decision.
-- **Why it is not used for decisions:**
-  - It is a session running total. `/clear` resets it to 0, and other work in the same session is included.
-  - Subagent cost is included too (F32).
-  - With a Pro or Max subscription it has nothing to do with the actual bill.
-- **When the file is missing:** if the status line was changed or claude-sessions is not used, the file does not exist. Then the amount line is left out and the task goes on. If the value went down from before (`/clear`), the `cost:` line gets `reset=1`. A missing, unreadable or number-less file prints `run-log: no cost line (<reason>)` and writes nothing.
+- The amount is a reference figure and is used for no decision. It is a running total of the session: `/clear` resets it, other work in the same session is included, subagent cost is included (F32), and under a subscription it is not the bill.
+- **Source:** Claude Code computes the session amount from token counts and list prices and gives it only to the status line script. The script reads the `cost_usd` that the person's status line saves per session. Without that value (a cloud session has no status line) it uses tokens times list prices from the session's transcripts.
+- **Record:** `cost:` lines in the run-log (4.7.2), written only by a script; L1 never types a value. The `step` call that opens a phase writes one (the first is the baseline), and the G3 pre-gate call writes one before the G3 popup.
+- The task cost is the sum, over sessions, of the last value minus the value when the task started in that session. A value that fell gets `reset=1`.
+- **Use:** one line in the G3 report, "about $N (reference, estimate at list prices)".
+- With no value from either source, no `cost:` line is written, the amount line is left out and the task goes on.
+- `l4-tools-guards/lib/prices.json` (4.7.4) holds the list prices for the fallback above, the monitor's estimate and the usage snapshot.
 
 **Rollback base point (dev profile)**
 
-- When Execute starts, L1 writes the output of `git rev-parse HEAD` and `git status --porcelain` to the run-log as a `base:` line.
-- Derived files (`*.pyc`, `__pycache__/`, build outputs) are reported by explorer on a `- Derived:` line and do not count as uncommitted work here.
-- If the plan's list of files to change includes uncommitted changes of the user, L1 asks in a popup: `User cleans up first (Recommended)` / `Proceed as is` / `Abort`. Once the user's changes and this task's changes mix, it is hard to roll back only this task later. L1 does not stash or commit on its own.
-- A rollback picks out only this task's changes from the diff against the `base` commit. Rollback happens only when the person asks, as one work unit.
+- When Execute first starts, L1 writes the commit and the uncommitted state to the run-log as a `base:` line. A return to Execute does not write it again.
+- When the main tree has uncommitted changes of the person, L1 asks: `User cleans up first (Recommended)` / `Proceed as is` / `Abort`. Once those changes and the task's changes mix, the task's changes are hard to tell apart.
+- Derived files (`*.pyc`, `__pycache__/`, build outputs), which the explorer reports on a `- Derived:` line, do not count as uncommitted work.
+- L1 never stashes or commits the person's changes on its own.
+- The task's changes are the diff against the `base` commit. A rollback picks out only those, happens only when the person asks, and is one work unit.
 
 **Handling merge conflicts**
 
-- **Prevention (② Plan):**
-  - The architect writes a **list of files to change** for each work unit that runs in parallel, and splits units so that files do not overlap within a parallel group.
-  - The plan-reviewer checks for overlapping files within a parallel group. If they overlap, it has the plan changed so those units run in order.
-- **When a conflict happens (③ Build, owner L1):**
-  1. L1 merges one at a time, in the order of the work units in the plan.
-  2. If the conflict is within the small-fix size (2 files or fewer, about 10 lines) and the intent of both sides is clear, L1 resolves it directly.
-  3. If it is bigger, L1 reruns the coder of the work unit merged later **in the main tree**, alone, on top of the merged result, passing the conflict along. A conflict is any path of the unit's diff that changed in the main tree since the snapshot (the base compare runs before the apply, so changes in different parts of one file are a conflict too), or a patch `git apply` refuses; nothing is applied and the unit's copy is kept until the rerun succeeds (then `remove`). A copy is made from a snapshot taken before the merge, so the rerun uses no copy (the merge outcome table is in 4.6).
-  4. If the conflict shows that the plan was wrong (both sides change the same code in different ways), L1 hands it to the person through E. The choices are `Back to Plan (Recommended)` / `Take one side only` / `Abort`.
-- **Record:** the conflicting files, how they were resolved and who resolved them go into the run-log. Verify judges the merged result.
+- **Prevention (② Plan):** the architect lists the files to change for each work unit and splits units so that no file is shared within a parallel group. The plan-reviewer checks it; an overlap is a BLOCKER.
+- **Owner:** L1 merges in ③ Build, one unit at a time, in the plan's work unit order.
+- **What a conflict is:** a path of the unit's diff that changed in the main tree since the copy's snapshot, also when the changes are in different parts of the file, or a patch that does not apply. Nothing is applied, and the unit's copy is kept until the conflict is settled (4.6).
+
+| Conflict | Handling |
+|---|---|
+| Small-fix size (2 files or fewer, about 10 lines) and the intent of both sides is clear | L1 resolves it |
+| Larger | The unit merged later is rerun as a new worker, alone, in the main tree, on top of the merged result, with the conflict passed along |
+| Both sides change the same code in different ways (the plan was wrong) | E: `Back to Plan (Recommended)` / `Take one side only` / `Abort` |
+
+- **Record:** a `merge:` line with the files, how the conflict was resolved and who resolved it. Verify judges the merged result.
+
+Detail (under `plugins/my-agent/`): `skills/my-agent/SKILL.md`, `l1-orchestration/recorder.md`, `l1-orchestration/gates.md`, `l1-orchestration/unit-copies.md`, `l1-orchestration/phases/plan.md`, `l1-orchestration/phases/build.md`, `l1-orchestration/phases/accept.md`, `l1-orchestration/profiles/dev.md`, `l2-design-judge/agents/architect.md`, `l2-design-judge/agents/plan-reviewer.md`, `l3-workers/agents/explorer.md`, `l4-tools-guards/scripts/run-log.py`, `l4-tools-guards/scripts/pre-gate.py`, `l4-tools-guards/scripts/agent-models.py`, `l4-tools-guards/scripts/worktree.py`, `l4-tools-guards/lib/ma_prices.py`, `l4-tools-guards/lib/prices.json`

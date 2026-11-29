@@ -29,8 +29,9 @@ PLUGIN = REPO / 'plugins' / 'my-agent'
 L4 = PLUGIN / 'l4-tools-guards'
 DESIGN = REPO / 'docs' / 'rules' / 'design'
 # The design files in reading order (the table in docs/rules/design/README.md).
-DESIGN_FILES = ('overview.md', 'platform-facts.md', 'steps-and-profiles.md', 'gates.md', 'agents.md', 'delegation.md',
-                'file-layout.md', 'skill-layout.md', 'run-log.md', 'monitor.md', 'blueprint-and-coder-notes.md',
+DESIGN_FILES = ('overview.md', 'platform-facts.md', 'steps-and-profiles.md', 'gates.md', 'gates-guards.md', 'gates-g3.md',
+                'agents.md', 'delegation.md', 'file-layout.md', 'skill-layout.md', 'run-log.md',
+                'monitor.md', 'blueprint-and-coder-notes.md',
                 'failure-handling.md', 'change-requests.md', 'resume-and-task-location.md', 'maintenance.md',
                 'security.md', 'testing.md', 'hosts.md', 'out-of-scope.md')
 RUN_LOG, GATES = DESIGN / 'run-log.md', DESIGN / 'gates.md'
@@ -538,7 +539,7 @@ def steps_and_gates(arch: str):
                       'level': c['Level in charge'], 'what': inline(c['What it does']),
                       'general': inline(c['General']), 'research': inline(c['Research · docs']), 'dev': inline(c['Dev']),
                       'rules': [{'title': h, 'from': rel(f), 'html': md(cut(read(f), h, rel(f)))} for f, h in STEP_RULES[n]]})
-    skip = md(sec[sec.index('- **Rules for skipping'):sec.index('- **The dev profile and my-dev')])
+    skip = md(sec[sec.index('- **Rules for skipping'):sec.index('- **Small task:')])
     gsec = cut(arch, '4.4 HITL gates', 'arch')
     grows = table(gsec, 'arch 4.4')
     gates = [dict(zip(['gate', 'when', 'enforcement', 'sees', 'choices'], [inline(c) for c in r])) for r in grows[1:]]

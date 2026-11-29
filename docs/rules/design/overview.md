@@ -2,61 +2,49 @@
 
 ## 0. Summary
 
-1. **The main session asks the person.** Only the main session that runs the my-agent skill asks the person questions and starts workflows. Subagents leave their results in files and only report. Subagents have no question tool and no workflow tool.
-2. **Step layout:** One common step skeleton, adapted by three profiles (General / Research · docs / Dev) to the kind of task.
-3. **Human checkpoints:** Four: scope and plan approval (G1), risky action approval (G2), final acceptance (G3), escalation (E). G1 splits into two popups, scope confirmation (G1-A) and plan approval (G1-B), so the table in 4.4 has five rows. L1 popups that are not gates are recorded in run-log as `gate=Q`.
-   - G1-B (plan approval) and G2 are **enforced** by hooks and permission rules.
-   - G1-A (scope confirmation), G3 and E are kept by step rules (the confirmation record in the result file).
-4. **What my-agent takes from my-dev:** my-agent is a new skill and does not run my-dev. It is written anew with reference to my-dev's file deliverables, judges separate from the author, popup questions, escalation and recording.
-5. **The four-unit principle:** The person takes part in maintenance directly, so Cowan's 4±1 principle applies to the whole structure (4.1.1).
-   - 4 levels (L1 orchestration · L2 design and judging · L3 work · L4 tools and guards)
-   - 4 components per level
-   - 4 progress phases
-   - 4 gates (G1 = G1-A · G1-B)
-   - At most 4 popup choices
+1. **One skill, one asking session.** my-agent is one skill. The main session that runs it is L1; only L1 asks the person and starts subagents. Subagents write result files and report.
+2. **Four levels.** L1 orchestration (four roles in the main session), L2 design and judging (6 agents), L3 work (4 agents), L4 tools and guards (no LLM judgment). L1 delegates to L2 and L3 directly (4.2).
+3. **Steps `1A`–`4B` in four phases.** ① Define (1A Intake, 1B Explore → Scope), ② Plan (2A Plan, 2B Plan Review), ③ Build (3A Execute, 3B Merge), ④ Accept (4A Verify, 4B Review → Deliver) (4.3).
+4. **Five gates.** G1-A scope confirmation, G1-B plan approval, G2 risky action, G3 final acceptance, E escalation (4.4). An L1 popup that is not a gate is recorded as `gate=Q`.
+   - G1-B and G2 are enforced by hooks and permission rules.
+   - G1-A, G3 and E are kept by step rules and the confirmation record in the result file. In the dev profile on Claude Code, the G3 commit also rests on a hook record of the person's answer (4.4).
+5. **Three profiles.** General, research and dev adapt the one step skeleton to the kind of task (4.3).
+6. **Three hosts.** Claude Code is the reference host. Codex CLI and Antigravity CLI run the same rules through generated agent copies and a host name table (4.14, 4.15).
+7. **State in files.** Each task has one task folder; resume, compaction and audit read it (4.7).
+8. **The four-unit principle.** The structure is split into units of about four so the person can maintain it (4.1.1).
+
+Detail (under `plugins/my-agent/`): `skills/my-agent/SKILL.md`, `.claude-plugin/plugin.json`, `l1-orchestration/hosts.md`, `l1-orchestration/hosts-antigravity.md`
 
 ### Source tags
 
-| Tag | Meaning |
-|---|---|
-| **[official]** | `docs/claude-code-*.md` (original text from code.claude.com) |
-| **[article]** | `docs/ref/effective-context-engineering.md` (Anthropic engineering post) |
-| **[my-dev]** | SKILL.md, references, maintenance-notes in `~/dev/my-dev` |
-| **[Gemini]** | `docs/gemini-*.md`. For reference; not verified |
-| **[proposed]** | A design this document newly proposes. Needs a decision |
-| **[unverified]** | No source document yet, or the docs do not cover it |
+- `F<n>` is the only tag in the design files: a platform fact in `platform-facts.md`. A rule names the fact it rests on.
 
 ---
 
 ### 4.1 Principles
 
-1. **Only the main session asks the person, and always with a choice popup.** No written questions (P3). Subagents return only result files and reports. (F1)
-2. **Important gates are enforced.** G1-B (plan approval) and G2 are blocked by hooks and permission rules. Both apply only while a task is active, to the session that runs it (4.4 "When the hooks and the permission rules apply"). G1-A and G3 use the confirmation record in the result file as the start condition of the next step. Prompt instructions are only an aid. (F5, F7, F8)
-3. **Authors and judges are separate.** Judges get only paths and criteria. (P2)
-4. **State lives in files.** Resume, compaction and audit all work through files. (P1)
-5. **Rollback uses git.** When Execute starts, the base commit and `git status` go into run-log as the rollback point (4.8). (F11)
-6. **The number of questions to the person is fixed.** Per task, the normal path has 3: G1-A · G1-B · G3 (a small task in the dev or general profile has 2: G1-B · G3). The question asked only the first time, `.gitignore`, does not count. G2, E and the revision-type popup occur only on exception paths. 2026-11-22: this task adds no gate and no popup kind. The Intake Git check popup is also shown for a branch that is behind `origin`'s default branch (4.8.2), and the settled-popup rule (4.4) lowers the number of questions asked after Intake. The plan-finding popup (4.8.1 "Plan findings (Review)") is asked only when a round sends back a `[plan]` review finding.
-7. **Split into units of four everywhere.** Items the person must see at once never exceed 4 (4.1.1).
-8. **Every gate, popup, hook and judge encodes an assumption about what the model cannot do alone.** The assumption is tested by the gate report's "recommendation always won" tendency and by the `Judge misses` row of the tally. A component that caught nothing over several tasks is a removal candidate, reviewed at the feedback review.
+1. **Only the main session asks the person, and always with a choice popup.** Subagents return only result files and reports (F1).
+2. **Important gates are enforced.** G1-B and G2 are blocked by hooks and permission rules, only while a task is active and only in the session that runs it (4.4); prompt instructions are only an aid (F5, F7, F8).
+3. **Authors and judges are separate.** A judge gets only paths and criteria, never the author's explanation.
+4. **State lives in files.** Resume, compaction and audit all work through the task folder.
+5. **Rollback uses git.** When Execute starts, the base commit and the state of the working tree go into the run-log as the rollback point (F11).
+6. **The gate questions are fixed.** The normal path has three, G1-A, G1-B and G3 (two, G1-B and G3, for a small task in the dev or general profile); every other popup (Intake, the Scope interview, findings, G2, E, a change request) appears only when its condition holds.
+7. **Split into units of four everywhere.** The items the person must see at once never exceed 4 (4.1.1).
+8. **Every gate, popup, hook and judge encodes an assumption about what the model cannot do alone.** The gate report and the `Judge misses` row of the tally test it; a component that caught nothing over several tasks is a removal candidate.
 
 ### 4.1.1 The four-unit principle (Cowan 4±1)
 
-**Why follow this principle?**
+- Working memory holds about four units at once. The person takes part in maintaining the system, so the structure is split so that it can be grasped at a glance.
+- The principle is about the person's view, not about agent performance.
 
-- It is the theory that working memory holds about 4 units at once (Cowan). [Gemini]
-- The theory is about human memory, not evidence about agent performance.
-- Still, **the person takes part in maintaining** this system, so it is applied to let the person grasp the structure at a glance.
-
-**Where things are split into four**
-
-| Target                       | Four units                                                                                                           |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Layers                       | L1 orchestration · L2 design and judging · L3 work · L4 tools and guards                                             |
-| Components within a level    | 4 per level (4.2)                                                                                                    |
-| Progress phases              | Define · Plan · Build · Accept (the 8 steps in pairs, 4.3)                                                           |
-| Human checkpoints            | G1 scope and plan (G1-A · G1-B), G2 risky action, G3 final acceptance, E escalation (4.4)                             |
-| Popup choices                | At most 4 (`AskUserQuestion` also takes only 2~4 choices). **Everything** asked of the person is asked by popup (P3) |
-| Repository top-level folders | One per level: `l1-orchestration/`, `l2-design-judge/`, `l3-workers/`, `l4-tools-guards/` (4.7)                      |
+| Target | Four units |
+|---|---|
+| Levels | L1 orchestration · L2 design and judging · L3 work · L4 tools and guards |
+| Components within a level | 4 per level; L2 has 6 agents (4.2) |
+| Progress phases | Define · Plan · Build · Accept (the steps `1A`–`4B` in pairs, 4.3) |
+| Human checkpoints | G1 scope and plan (G1-A · G1-B), G2 risky action, G3 final acceptance, E escalation (4.4) |
+| Popup choices | At most 4. Everything asked of the person is asked by popup |
+| Plugin folders | One per level: `l1-orchestration/`, `l2-design-judge/`, `l3-workers/`, `l4-tools-guards/` (4.7) |
 
 ### 4.2 Structure: four levels
 
@@ -105,22 +93,21 @@ flowchart TD
 
 | Level | Runs in | Components (4) | Information it sees | Output | What it cannot do |
 |---|---|---|---|---|---|
-| **L1 orchestration** | Main session (my-agent skill) | Router, Orchestrator, Gatekeeper, Recorder | The person's request, each phase's result files | Progress records: scope document, approval records, final report, run-log | Does not make deliverables (code, research notes, drafts, plans) itself. Exception: small fixes flagged in judging (2 files or fewer, about 10 lines) L1 may make, as in the my-dev rules |
-| **L2 design and judging** | Subagents | scope-reviewer, architect, plan-reviewer, verifier, reviewer, gate-analyst | Scope document, plan, diff or outputs, check commands. gate-analyst sees only the gate decision tally file | Plan, verdict files, decision report (`gate-report.md`) | Editing work deliverables, creating nested agents (no `Agent`) |
-| **L3 work** | Subagents (the coder units of a parallel group each run in their own unit copy) | explorer, researcher, writer, coder | One assigned work unit and the files in its scope | Code, research notes, drafts | Files outside the scope, creating nested agents (no `Agent`) |
-| **L4 tools and guards** | Claude Code runtime | Tools · MCP, hooks, permission rules, scripts | Input in a fixed format | Execution results, allow/deny decisions | (no judgment) |
+| **L1 orchestration** | Main session (my-agent skill) | Router, Orchestrator, Gatekeeper, Recorder | The person's request, each phase's result files | Progress records: scope document, approval records, final report, run-log | Make deliverables (code, research notes, drafts, plans) itself. Exceptions: a small fix a judge pointed out (2 files or fewer, about 10 lines), a small `plan.md` edit before G1-B, and the work of an inline role (4.5) |
+| **L2 design and judging** | Subagents | scope-reviewer, architect, plan-reviewer, verifier, reviewer, gate-analyst | Scope document, plan, diff or outputs, check commands. gate-analyst sees only the gate decision tally | Plan, verdict files, decision report (`gate-report.md`) | Edit work deliverables, create nested agents (no `Agent` tool) |
+| **L3 work** | Subagents (the coder units of a parallel group each run in their own unit copy) | explorer, researcher, writer, coder | One assigned work unit and the files in its scope | Code, research notes, drafts | Touch files outside the scope, create nested agents (no `Agent` tool) |
+| **L4 tools and guards** | The host runtime | Tools · MCP, hooks, permission rules, scripts | Input in a fixed format | Execution results, allow, ask and deny decisions, records | Judge |
 
-- **The 5th agent in L2:** Under the component unit of 4 per level (4.1.1), only L2 has 5. `gate-analyst` is a helper called only in the ④ Accept retrospective, so it is counted apart from the judges of the phase flow (architect, plan-reviewer, verifier, reviewer). The items the person sees at once (gates, popup choices) do not grow.
-- **The 6th agent in L2:** `scope-reviewer` makes L2 six, five of them in the phase flow. It is a deliberate exception to the four-unit principle: it closes the one place where an author had no separate judge (L1 writes `scope.md`). The items the person sees at once (gates, popup choices) still do not grow: its findings reach the person as one popup, like Plan Review findings.
-- **Names of the L4 components:** Four: tools · MCP, hooks, permission rules, scripts. The level table in SKILL.md and the monitor design doc use these names too.
-- **Outside the levels:** The monitor (`monitor/`, a read-only local web page) and the Claude Code permission prompt (which shows G2) belong to no level. The monitor imports L4 `lib/` to read the same formats and only reads (4.7); the permission prompt is shown by the Claude Code runtime.
-- **L4 only tallies, L2 interprets, L1 copies:** `scripts/gate-report.py` (L4), which counts gate decisions, does not judge; gate-analyst (L2) interprets tendencies and writes `gate-report.md`; L1 copies the report outside the task location (4.11).
+- **Six agents in L2:** a deliberate exception to four per level. `scope-reviewer` gives the scope, which L1 writes, a separate judge; `gate-analyst` runs only in the retrospective. The items the person sees at once do not grow.
+- **L4 component names:** tools · MCP, hooks, permission rules, scripts. SKILL.md and the monitor use the same names.
+- **Outside the levels:** the monitor (read-only; it imports the L4 `lib/` to read the same formats) and the host's permission prompt that shows G2.
+- **L4 tallies, L2 interprets, L1 copies:** `gate-report.py` counts gate decisions without judging, gate-analyst writes `gate-report.md`, and L1 copies the report out of the task location (4.11).
 
 **How it differs from Gemini 4-Level: delegation paths**
 
-- **Gemini:** A chain going down L1 → L2 → L3. The Architect hands work directly to Workers.
-- **my-agent:** L1 delegates **directly to each** of L2 and L3, and L2 does not manage L3. Two reasons:
-  1. Only the main session (L1) can ask the person (F1). A plan architect writes must pass through L1 and get the person's approval (G1-B) before it can reach workers.
-  2. If a judge (L2) manages workers (L3), separating authors and judges loses its meaning (P2).
-- **What is the same:** Each level's job and the information it sees match Gemini.
-- **How it is enforced:** The L2 and L3 agent definitions drop the `Agent` tool, so they cannot delegate further down (F2).
+- **Gemini:** a chain L1 → L2 → L3, where the architect hands work to the workers.
+- **my-agent:** L1 delegates directly to each of L2 and L3, and L2 does not manage L3.
+  1. Only the main session can ask the person, so a plan passes through L1 and the person's approval (G1-B) before it reaches a worker.
+  2. A judge that manages workers is not separate from the authors.
+- **What is the same:** each level's job and the information it sees.
+- **How it is enforced:** the L2 and L3 agent definitions have no `Agent` tool, so they cannot delegate further.

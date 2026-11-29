@@ -2,7 +2,7 @@
 
 ### 4.11 Maintenance interventions
 
-The user maintains this system directly. When something goes wrong, looking in this order narrows the place to fix down to one level.
+The person maintains the system. A symptom points to one level, and the fix is made in that level's files.
 
 | Symptom | Level | Where to look | What to fix |
 |---|---|---|---|
@@ -13,37 +13,61 @@ The user maintains this system directly. When something goes wrong, looking in t
 
 **Maintenance records and when to step in**
 
-- **Project blueprint (`docs/blueprint/`):** the record of what the system is now (4.7.5). Dependencies on external behavior, things to watch and accepted limits are lines in `decisions.md`; open risks and probes still to run are `[next]` lines in `backlog.md`. A separate maintenance-notes file was dropped on 2026-11-27.
-- **When to step in:**
-  - A retrospective is held in the ④ Accept phase at the end of every task. Improvement points from the retrospective are recorded with their level in `<data folder>/feedback.md` (my-dev retro style; `$MA_FEEDBACK_FILE` overrides the file). `scripts/feedback.py` adds items (`add`) and counts open items per level (`count`). A fixed item is closed by looking up its number with `list` and running `done <number> "<what was fixed>"`.
-  - **`feedback.md` format:** created on the first `add`. Two sections under `# my-agent feedback`, `## Open` and `## Done`; one line per item, `- [open|done] L<1-4> <YYYY-MM-DD> <task-id>: <text>`. `done` moves that line to the end of `## Done` and turns it into `- [done] … → <what was fixed>`.
-  - **Retrospective order (shared by general acceptance and dev G3):**
-    1. Write the `Delivered` and `deliver` lines and change `intake.md` to `Status: done`.
-    2. Hold the retrospective. (a) Tally the decision table and metrics with `gate-report.py tally` and save them to `gate-tally.md` (b) Hand the report to `my-agent:gate-analyst`, passing the `gate-tally.md` path, the output path `gate-report.md` and the profile written in the prompt (c) After the "check before anything leaves" of 4.12, copy with `gate-report.py copy` (d) Show the two paths (task folder, copy) and the 3-line summary in the chat (e) Raise the suggested improvements marked `clear` with `feedback.py add L1`. For each clear tendency, gate-analyst proposes a popup-side action: in popups of the same kind, if the recommended option is always picked, skip that popup's question or keep its default; if another option is always picked, adjust the recommendation (default) (f) Count of existing open feedback items, the missing-call check and the mode check (retrospective items 7–8 in `accept.md`, both scripted by `gate-report.py check`) (g) Save the main session's tokens per step with `usage-snapshot.py` (4.8.2 "Task records over time"). gate-analyst also reads the `Judge misses` row; when it is above 0, L1 files one L2 feedback item (Retrospective item 5 in `accept.md`) naming the criterion the person sent back at G3; gate-analyst only reads the row. The feedback review names components that caught nothing over several tasks as removal candidates (4.1 item 8).
-    3. Last, remove the `Cd(...)` rule with `worktree.py cleanup` (4.6), which runs `cd-guard.py --remove` (4.4) itself, then delete `.active` and this task's line in `active-index.json`. In the dev profile, last of all, run `task-branch.py cleanup` and show its line (4.4 "Task branch cleanup after the commit"): `.active` lives inside a task worktree, so it goes first, and the cleanup needs `Delivered: commit:` in `intake.md` and, for a worktree, the task log copy that `retro.md` item 10 makes (4.6).
-  - **Why this order:** the tally must find the running task (`.active`), and scope-guard blocks my-agent agents when there is no `.active`. So the retrospective comes before `.active` is deleted. `Status: done` comes before the retrospective so that `continue` does not redo G3 if the session is cut off during the retrospective.
-  - **Why L1 passes the profile:** the tally reads only the run-log and cannot carry the profile (`Profile:` in `intake.md`), and gate-analyst cannot read `intake.md`. The gates that appear differ by profile (in dev, G3 is commit approval), so the interpretation needs it.
-  - **Split between tally, interpretation and copy:** L4 (`gate-report.py tally`) only produces numbers and tables and does not interpret. The interpretation (3–5 tendencies, suggested improvements) is done by L2 gate-analyst, which writes `gate-report.md` (3-line summary, decision table, tendencies, suggested improvements). L1 does not write the report itself; it only copies it. Why the copy uses `gate-report.py copy` and not `cp`: a `cp` that reads from the task folder and writes outside `<task_dir>/` trips the verdict freshness hook, and in the general profile the deliverable just saved is newer than `review.md`, so it is blocked.
-  - **`gate-tally.md` format:** three sections. `## Decision table` has 7 columns, `| # | Gate | Question | Recommended | Choice | Picked recommended | Note |`; `## Metrics` is `| Item | Value |`; `## Cost and tokens per stretch` is `| Stretch | Steps | Cost USD (approx.) | Subagent tokens |`. Picked recommended is `yes`, `no`, `delegated`, `in advance`, `prose reply`, `typed (Other)`, `none` (2026-11-22: the popup offered no recommendation) or `unknown`. gate-analyst copies only four columns into the decision table of `gate-report.md`: Gate, Question, Choice, Picked recommended.
-  - **Exit codes:** `tally`: 0 output (including no decisions), 1 no running task, 2 argument error, 3 failed to write `gate-tally.md`. `copy`: 0 copied, 1 no task or no `gate-report.md`, 2 argument error, 3 failed to write the copy. On 3 the cause is printed.
-  - **Tally metrics:** number of Verify runs (`start:` lines of `my-agent:verifier`; a re-judgment after an L1 small fix has no new `Verify` step line), number of Scope Review runs (`start:` and `inline` lines of `my-agent:scope-reviewer`, 2026-11-17), number of Plan Review runs (`start:` lines of `my-agent:plan-reviewer`; the `step name=Plan-Review` line is one per phase, not per run), number of subagents, `Judge misses` (a verifier `Verdict: ALL PASS` followed, with no Verify in between, by a G3 `Rework`; the answer `Rework: fix all open items` is counted apart, in the row `Reworks on open review items`), number of model mismatches (main session: each distinct (session, model) pair of non-opus `step` lines once, and the label reads "per session and model"; subagents from `mismatch=1` on `stop` lines), number of L1 small fixes (`fix` lines that are not `Scope change:`), number of adjustments within approved scope (`fix` lines with `what="Scope change: …"`), number of plan rewrites before approval (`revision` lines with `before=`), number of in-flight revisions (distinct revs among `revision` lines without `before=`), number of calls moved up to opus (`model=` on `call` lines; retries and explicit calls are not told apart), cost per stretch (difference of the running `cost` totals per stretch) and subagent tokens. Without `cost` lines it is `not recorded`. The first `cost` line of each session only sets the base value, and the cost of the stretch before it is always `not recorded` (the session may have started before the task, so its running total is not treated as this task's cost). Cost per stretch is an approximation from status line snapshots (4.8).
-  - **Copy location:** `<data folder>/gate-report/<task-id>.md` (`$MA_GATE_REPORT_DIR` overrides the folder). If the folder is missing it is created; if the same name exists, it is not overwritten and `-2`, `-3` is added.
-  - **Exceptions:**
-    - If there are no decision lines or no run-log, the tally is "No decisions" (exit 0) and the report also says "No decisions". The retrospective goes on.
-    - If there is no running task and `tally` exits 1, skip the report and say so.
-    - If `tally` cannot write `gate-tally.md`, it ends with exit 3 and prints the cause. Report the cause in one line and skip the report. Acceptance and commit are not undone; go on to (e).
-    - If gate-analyst ends with PARTIAL or an error, the acceptance or commit already made is not undone. Say so and skip the copy.
-    - If `copy` ends with exit 1 (no report) or exit 3 (could not write the copy), do not undo acceptance or commit; report the cause in one line and go on to (e).
-    - If there is no report (`tally` exit 1 or 3) or gate-analyst was PARTIAL or errored, skip raising the `clear` items in (e). Other improvement points are raised as usual.
-    - An aborted task has no retrospective, so it has no report either.
-    - If the session is cut off during the retrospective, the next `continue` only clears `.active` and the `Cd(...)` rule, and, in a dev task, runs `task-branch.py cleanup` (4.8.2). The retrospective is not redone.
-  - When 4 or more open improvement points pile up in one level, the Recorder tells the person. It is a signal that the level needs cleanup.
-- **how to fix the system:** my-agent is fixed through its own dev profile. So the fix goes through G1-B (plan approval) and G3 (commit approval). If the person decides to fix it directly in a normal session, do so, and update the blueprint entries the change affects with the ID `direct-<yymmdd>-<slug>` (4.7.5).
-  - Before the dev profile is validated (before finishing step 7 of chapter 6), fix it directly in a normal session and update the blueprint the same way. Even then, a push, and a commit other than the one after the person's own G3 answer (4.4 "Permission guard"), goes through the G2 `ask`.
-- **Not locking itself out (self-modification):**
-  - The plugin reads the repository in place (F17), and the plugin hooks run the scripts in `~/dev/my-plugins/plugins/my-agent` directly. So when my-agent fixes my-agent, the coder edits hook scripts that are running right now.
-  - If a script breaks, `onFailure: block` blocks. A broken plan approval hook or verdict freshness hook blocks writes and delegation (and for the verdict hook, commits) in every session that has the plugin on, not only the one working on the task (plugin hooks); a broken scope-guard blocks my-agent agents in every session, and a broken permission-guard blocks Bash, Read, Grep, Glob and MCP tools in every session.
-  - **Prevention:** a work unit that changes `l4-tools-guards/hooks/` is merged only after it passes that hook's unit tests and `claude plugin validate --strict`. The architect writes this condition into the plan, and the plan-reviewer checks it.
-  - **Way out:**
-    1. In a normal terminal, turn the plugin off with `claude plugin disable my-agent@my-plugins`. All plugin hooks go away. This is the only way out when a gate hook breaks, because a new session has the plugin's hooks too.
-    2. Restore the changed file with `git checkout -- <file>`, then turn the plugin back on with `claude plugin enable my-agent@my-plugins`.
+- **Project blueprint (`docs/blueprint/`):** the record of what the system is now (4.7.5). A dependence on external behavior, a point to watch or an accepted limit is a line in `decisions.md`; an open risk or a probe still to run is a `[next]` line in `backlog.md`.
+- **Feedback file:** improvement points are kept with their level in `<data folder>/feedback.md`, written only through `feedback.py`. It has the sections `## Open` and `## Done`, one line per item: `- [open|done] L<1-4> <YYYY-MM-DD> <task-id>: <text>`. Closing an item moves it to `## Done` with what fixed it.
+- **Signal:** 4 or more open items in one level mean that level needs cleanup; the Recorder tells the person.
+- A component that caught nothing over several tasks is a candidate for removal (4.1).
+
+**Retrospective**
+
+Every task ends with a retrospective in ④ Accept, after the G3 take, in every profile. An aborted task has none.
+
+| Order | What | Who |
+|---|---|---|
+| 1 | The `Delivered` and `deliver` records, then `Status: done` in `intake.md` | L1 |
+| 2 | Tally of the gate decisions and metrics into `gate-tally.md` | L4 `gate-report.py tally` |
+| 3 | Interpretation into `gate-report.md`: a 3-line summary, the decision table, 3–5 tendencies, suggested improvements | L2 `my-agent:gate-analyst` |
+| 4 | The check before anything leaves (4.12), then the copy to `<data folder>/gate-report/<task-id>.md`; the two paths and the summary are shown in the chat | L1, L4 `gate-report.py copy` |
+| 5 | Feedback items: each suggestion marked `clear` (L1), other improvement points of the task at their level, and one L2 item when `Judge misses` is above 0 | L1, `feedback.py` |
+| 6 | Count of open feedback items per level | L4 `feedback.py count` |
+| 7 | Missing-call check and mode check (4.7.2); each missing call is an L4 item | L4 `gate-report.py check` |
+| 8 | Snapshot of the main session's tokens per step (4.8.2) | L4 `usage-snapshot.py` |
+| 9 | In a task worktree: the task log is copied to the main checkout (4.6) | L4 `task-log-copy.py` |
+| 10 | Cleanup: the `Cd(...)` rule (4.6), `.active` and the task's line in `active-index.json`; in the dev profile, last of all, the task branch cleanup (4.4) | L1, L4 |
+
+- **Why this order:** the tally must find the running task, and scope-guard blocks my-agent agents without `.active`, so the retrospective comes before `.active` is deleted. `Status: done` comes first so that `continue` does not redo G3 after a cut-off.
+- **Split:** L4 only counts and does not interpret. L2 gate-analyst interprets and writes the report, and reads nothing but the tally. L1 writes neither; it copies the report with the script, never with `cp`, which the verdict freshness hook would block.
+- **Profile:** L1 passes the profile in the prompt. The tally does not carry it, gate-analyst cannot read `intake.md`, and the gates differ by profile (in dev, G3 is commit approval).
+- **Popup tendencies:** for each clear tendency, gate-analyst proposes a popup-side action: in popups of the same kind, if the recommended option is always picked, skip that popup's question or keep its default; if another option is always picked, adjust the recommendation (default).
+- **Judge misses:** a verifier `Verdict: ALL PASS` followed, with no Verify in between, by a G3 `Rework`. The answer `Rework: fix all open items` is not a miss and is counted apart. The L2 item names the criterion the person sent back.
+- **The copy** never overwrites: a name that exists gets `-2`, `-3`.
+- **A failed step never undoes the take.** When the tally, the report or the copy fails, L1 says the cause in one line and goes on. Without a report the `clear` items are not filed; the other items are.
+- **Cut off:** when the session ends during the retrospective, `continue` only does the cleanup of row 10. The retrospective is not redone.
+
+**`gate-tally.md` format**
+
+| Section | Content |
+|---|---|
+| `## Decision table` | `\| # \| Gate \| Question \| Recommended \| Choice \| Picked recommended \| Note \|`; without decisions, one line `No decisions …` |
+| `## Metrics` | `\| Item \| Value \|` |
+| `## Cost and tokens per stretch` | `\| Stretch \| Steps \| Cost USD (approx.) \| Subagent tokens \|` |
+
+- Picked recommended is `yes`, `no`, `delegated`, `in advance`, `prose reply`, `typed (Other)`, `none` or `unknown`. Only `yes` and `no` count toward the share.
+- gate-analyst copies four columns into `gate-report.md`: Gate, Question, Choice, Picked recommended.
+- The metrics count runs of the verifier, the scope-reviewer and the plan-reviewer, subagents, judge misses, model mismatches, L1 small fixes, adjustments within the approved scope, plan rewrites before approval, in-flight revisions and calls raised to opus, and list the reasons of each return to Execute.
+- A judge's runs are counted from its `start:` and `inline:` lines, not from step lines.
+- A stretch is cut at `cost:` lines. Its cost is an approximation (4.8), and `not recorded` without `cost:` lines and for the stretch before a session's first one.
+
+**How to fix the system**
+
+- my-agent is fixed through its own dev profile, so a fix passes G1-B (plan approval) and G3 (commit approval).
+- When the person fixes it directly in a normal session, the blueprint entries the change affects are updated with the ID `direct-<yymmdd>-<slug>` (4.7.5).
+
+**Not locking itself out (self-modification)**
+
+- The plugin reads the repository in place (F17), so a coder that fixes my-agent edits hook scripts that are running.
+- A broken gate hook blocks, because of `onFailure: block`, and not only in the session of the task: plugin hooks run in every session that has the plugin on. A broken plan approval or verdict freshness hook blocks writes and delegation, a broken scope-guard blocks my-agent agents, and a broken permission-guard blocks Bash, Read, Grep, Glob and MCP tools.
+- **Prevention:** a work unit that changes `l4-tools-guards/hooks/` is merged only after that hook's unit tests and `claude plugin validate --strict` pass. The plan states this condition.
+- **Way out:** in a normal terminal, `claude plugin disable my-agent@my-plugins` removes all plugin hooks. Restore the file with `git checkout -- <file>`, then `claude plugin enable my-agent@my-plugins`. Disabling is the only way out, because a new session has the hooks too.
+
+Detail (under `plugins/my-agent/`): `l1-orchestration/retro.md`, `l1-orchestration/resume.md`, `l1-orchestration/recorder.md`, `l1-orchestration/phases/accept.md`, `l1-orchestration/profiles/dev.md`, `l2-design-judge/agents/gate-analyst.md`, `l4-tools-guards/scripts/feedback.py`, `l4-tools-guards/scripts/gate-report.py`, `l4-tools-guards/scripts/usage-snapshot.py`, `l4-tools-guards/scripts/task-log-copy.py`, `l4-tools-guards/scripts/task-branch.py`, `l4-tools-guards/lib/ma_gate_report.py`, `l4-tools-guards/hooks/hooks.json`

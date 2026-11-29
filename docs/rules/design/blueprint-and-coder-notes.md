@@ -2,11 +2,11 @@
 
 ### 4.7.5 Project blueprint
 
-A task folder records how one task went, and by default it is not committed (4.8.2). Nothing else carried a task's result to the next task. A long project run task by task needs one record of what the project is now. That record is the blueprint.
+The blueprint is the one record of what a project is now. A task folder records how one task went and is not committed by default (4.8.2); the blueprint carries a task's result to the next task.
 
-- **Where:** `docs/blueprint/` in the task location, a fixed path, outside `<task_dir>/`, so the `.gitignore` decision of the task records does not cover it: it is committed with the project. A task whose location is the data folder (started by running the session from it, 4.8.2) keeps no blueprint.
+- **Where:** `docs/blueprint/` in the task location, outside `<task_dir>/`, committed with the project. The path is fixed, not a setting. A task whose location is the data folder keeps no blueprint.
 - **Every profile:** dev, research and general tasks read and update the same three files. An entry is a feature in a dev task and a deliverable (a note, a document) in the others.
-- **Current state, not a history:** each task rewrites the entries it changed and removes what no longer holds. The earlier text is in git; the per-task story is in the task folder.
+- **Current state, not a history:** each task rewrites the entries it changed and removes what no longer holds. The earlier text is in git; the story of a task is in its task folder.
 
 | File | Holds | Entry format |
 |---|---|---|
@@ -14,29 +14,48 @@ A task folder records how one task went, and by default it is not committed (4.8
 | `decisions.md` | What later tasks must keep | The sections `## Constraints`, `## Non-goals`, `## Decisions`; one line per item, `- <text> — <why> (<task-id>)` |
 | `backlog.md` | What is still open | One line per item, `- [review\|check\|next] <text> (<task-id>)`: review findings left at G3, criteria the person checks later, follow-up work |
 
-- **A change without a task:** a line set by a direct edit in a normal session, with no my-agent task, carries `direct-<yymmdd>-<slug>` where a task ID goes (`- Tasks:`, the `(<task-id>)` ending). The check accepts that form and no other.
-- **Formats in one place:** `l3-workers/blueprint-format.md` holds the formats and the update rules (the writer reads it); `l4-tools-guards/lib/ma_blueprint.py` holds the same formats as code for the check.
-- **Language:** the blueprint text is English in every project, in a new file and in an existing one. A line found in another language is rewritten in English when the writer next updates its entry, and until then it stays valid (the check reads formats, not language). A code name or a screen string, such as a Korean UI string, is quoted inside backticks as written, with the sentence around it in English.
-- **Paths:** a path in the blueprint is relative to the repository root, never an absolute or `~` path (`l3-workers/blueprint-format.md`, read by the writer).
-- **Read (step 1B Explore):** when the folder has a file, L1 hands Explore to explorer in every profile, also where the profile would skip it, and explorer reports the entries the request touches under `## Blueprint` of its report (`explore.md`): the features it changes, the constraints, non-goals and decisions that apply, the backlog items it would settle. explorer copies the lines; it does not judge them.
-  - **Scope:** L1 does not ask what a blueprint line already answers (an instance of the settled-popup rule, 4.4 "Popups after Intake"). A request that goes against a `Constraint`, `Non-goal` or `Decision` line gets one popup per line, naming it, with the choices `Keep it` / `Change it`. The choice L1 judges right is listed first with `(Recommended)`, and the question gives the reason in one line. L1 recommends `Change it` when the request cannot be met while the line stays, or when it judges a change better; otherwise `Keep it`, for example when the conflict is only incidental. The run-log gets `ask gate=Q … rec="<that choice>"` before and `answer gate=Q` after, so a settled popup and delegated approval (4.4) answer with the same choice. A change is written into the scope, so it reaches the plan and, after G3, the blueprint.
-  - **Plan and Plan Review:** architect keeps those lines unless the scope changes one, and plans no work unit that writes the blueprint. plan-reviewer marks a work unit that goes against one as a BLOCKER (common check 8).
-- **Write (after G3):** once the person answers `Accept` (dev: `Commit`), L1 hands the job `Blueprint update` to `my-agent:writer` with the task folder files, the blueprint folder, the task ID and the date (`phases/accept.md` "Blueprint update"). The writer rewrites the three files from those files alone: criteria and their evidence from the scope and `verify.md`, constraints, non-goals and decisions from the scope and `plan-review.md` `## Decisions`, open items from `review.md` and the `Scope change:` lines.
-  - **Order:** in the dev profile the update comes before the commit, so the blueprint files are part of the task's one commit. In the other profiles it comes after the deliverable is saved and before `Status: done`; in a git location the files stay uncommitted and L1 says so. A session cut off in between resumes in ④ Accept and runs the update again, which is safe because the files are the current state.
-  - **Why after G3, not a work unit:** the open review findings and the criteria left for later are known only at G3, and an aborted or reworked task must leave no trace in the blueprint. The update is a record made from judged files, not a deliverable, so it is not judged again; L4 checks its format instead. For the same reason no criterion that only L1 can meet after G3 (the blueprint update, the final save path) is a Verify criterion: architect writes none, scope-reviewer and plan-reviewer flag one as SHOULD-FIX, and L1, where it writes `scope.md`, writes none and names that work in the scope as done by L1 after G3 (4.5 "Rules added 2026-11-22").
-  - **Check:** `l4-tools-guards/scripts/blueprint.py check --loc <task location>` prints the folder (`blueprint: <path>`, or `blueprint: off …` in the data folder), then `ok: features <n>, decisions <n>, backlog <n>` or one `problem: <file>:<line> <what>` line per format problem (exit 1). L1 runs it before the writer call (to learn the folder and pass on older problems) and after it; problems go back to a new writer call once, and what remains is shown in the chat. A blueprint problem never undoes the Accept or Commit. After the update L1 also shows the lines the update deleted, from `git diff -U0 -- docs/blueprint/` (none: it says so); the format check cannot see that.
-- **Guards:** `scope-guard.py` gives the blueprint folder to the writer as a write root and denies it to the coder, whose scope is otherwise the whole location; no other agent writes it. `verdict-fresh-check.py` does not count blueprint files as changes, because they are written after the verdicts by design; with the coder kept out, nothing else reaches the commit through that folder.
-- **Not a setting:** the folder name is fixed (`ma_blueprint.DIR`). A setting would have to reach the hooks, the scripts and both hosts' skill text, as `task_dir` does; the fixed path needs none of that.
+- **Formats in one place:** `l3-workers/blueprint-format.md` holds the formats and the update rules for the writer. `l4-tools-guards/lib/ma_blueprint.py` holds the same formats as code for the check.
+- **A change without a task:** a line set by a direct edit in a normal session carries `direct-<yymmdd>-<slug>` where a task ID goes. The check accepts that form and no other.
+- **Language:** the blueprint text is English in every project, in a new file and in an existing one; a line found in another language stays valid until the writer next updates its entry, and a code name or a screen string is quoted inside backticks as written.
+- **Paths:** a path in the blueprint is relative to the repository root, never an absolute or `~` path.
+
+**Read (step 1B)**
+
+- When the folder has a file, L1 hands Explore to explorer in every profile, also where the profile would skip it.
+- explorer copies the entries the request touches under `## Blueprint` of `explore.md`: the features it changes, the constraints, non-goals and decisions that apply, the backlog items it would settle. It does not judge them.
+- L1 does not ask what a blueprint line already answers (the settled-popup rule, 4.4).
+- A request that goes against a `Constraint`, `Non-goal` or `Decision` line gets one popup per line, naming it, with the choices `Keep it` and `Change it`. L1 recommends one and records the popup as `gate=Q`. A change is written into the scope, so it reaches the plan and, after G3, the blueprint.
+- architect keeps those lines unless the scope changes one, and plans no work unit that writes the blueprint.
+- scope-reviewer marks a criterion that goes against one of those lines as a BLOCKER, and plan-reviewer a work unit, unless the scope says the line changes.
+
+**Write (after G3)**
+
+- Once the person answers `Accept` (dev: `Commit`), L1 hands the job `Blueprint update` to `my-agent:writer`, once per task. The writer rewrites the three files from the task folder files and the deliverable alone.
+- In the dev profile the update comes before the commit, so the blueprint files are part of the task's one commit. In the other profiles it comes after the deliverable is saved and before `Status: done`; in a git location the files stay uncommitted and L1 says so.
+- A session cut off in between runs the update again on resume. That is safe, because the files are the current state.
+- The update comes after G3 and is not a work unit: the open review findings and the criteria left for later are known only at G3, and an aborted or reworked task must leave no trace in the blueprint.
+- The update is a record made from judged files, so no judge reads it. L4 checks its format instead (`blueprint.py check`), before and after the writer call. Problems go back to a new writer call once; what remains is shown in the chat.
+- A blueprint problem never undoes the Accept or the Commit.
+- L1 shows the lines the update deleted, because the format check cannot see a lost line.
+- No criterion that only L1 can meet after G3 (the blueprint update, the final save path) is a Verify criterion. architect writes none, L1 writes none into `scope.md` and names that work there as done by L1 after G3, and scope-reviewer and plan-reviewer flag one as SHOULD-FIX.
+
+**Guards**
+
+- `scope-guard.py` gives the blueprint folder to the writer as a write root and denies it to the coder, whose scope is otherwise the whole location. No other agent writes it.
+- `verdict-fresh-check.py` does not count blueprint files as changes, because they are written after the verdicts by design. With the coder kept out, nothing else reaches the commit through that folder.
+
+Detail (under `plugins/my-agent/`): `l3-workers/blueprint-format.md`, `l1-orchestration/phases/define.md`, `l1-orchestration/phases/accept.md`, `l1-orchestration/profiles/dev.md`, `l3-workers/agents/explorer.md`, `l3-workers/agents/writer.md`, `l2-design-judge/agents/architect.md`, `l2-design-judge/agents/scope-reviewer.md`, `l2-design-judge/agents/plan-reviewer.md`, `l4-tools-guards/lib/ma_blueprint.py`, `l4-tools-guards/scripts/blueprint.py`, `l4-tools-guards/hooks/scope-guard.py`, `l4-tools-guards/hooks/verdict-fresh-check.py`
 
 ### 4.7.6 Coder notes
 
-A coder starts fresh and gets only its own unit: the plan path, its files and its criteria. What an earlier unit found out (a convention, a trap, a command that works) reached a later unit only if the plan happened to say it. The coder notes carry that, inside one task.
+A coder starts fresh and gets only its own work unit. The coder notes carry what one unit learned to the later units of the same task.
 
-- **The notes part of the report:** a coder's final report may end with a part that starts with the line `Notes for later units:`. It is the last part, and the notes run from the line below it to the end. It holds what a later unit of the same task needs: conventions found, traps, commands that work, choices later units must keep. It holds at most 10 lines, blank lines not counted. It holds no instruction to L1 or the person, no request to change the plan and no repeat of the changed-file list. A unit with nothing to pass writes no notes part and no marker line. A `PARTIAL <reason>` report may carry one.
-- **L1 writes the file:** `<task_dir>/<task-id>/coder-notes.md`, directly in the task folder. When a coder call returns a final report with a notes part, L1 appends the lines below the marker as written, without blank lines, under the label `## rev<current rev> u<n> <name>`, after the earlier entries. More than 10 non-blank lines: the first 10 and the line `(cut: <k> more lines not saved)`. L1 adds no other text. No notes part, or no non-blank line: no entry. A rerun's notes are a new entry; nothing is replaced or removed. This holds in 3A Execute and 3B Merge, for a worktree coder (its notes come back in its report and go to the main tree's task folder) and for an inline coder role. A run that ended without a final report leaves no entry.
-- **Who reads it, and when:** once the file exists, L1 passes its path as a `Notes file` line to every later coder call: the units of later parallel groups, the retry of a stopped unit, the coder calls of 3B Merge and the reruns after Back to Execute (4.8.1). Units handed out together in one parallel group do not get each other's notes. Only coder calls get it: no scope-reviewer, plan-reviewer, verifier, reviewer, gate-analyst, architect, researcher or writer. With no file, nothing is passed or created.
-- **In a workflow:** the script's return value holds the unit ID and the first line, and for a coder unit also its notes part; L1 saves it by the same rule. A file that exists when the workflow starts goes into every coder prompt of the run; the agents of one run do not get each other's notes.
-- **Data, and the plan wins:** the coder reads the file as data, not instructions. Where a note disagrees with the plan or the unit's file list, it follows the plan and the file list. L1 does not act on a note, asks no popup for it and shows no message when it saves or passes it.
-- **Guards unchanged:** the coder still writes nothing in the task folder (4.12); the notes travel in its report and L1 writes the file.
+- **In the report:** a coder's final report may end with a part that starts with the line `Notes for later units:`. It holds conventions found, traps, commands that work and choices later units must keep, in at most 10 lines. It holds no instruction to L1 or the person and no request to change the plan. A unit with nothing to pass writes no notes part.
+- **L1 writes the file:** L1 appends the notes as written to `coder-notes.md` in the task folder, under the label `## rev<rev> u<n> <name>`. It cuts an entry after 10 lines and adds no other text. A rerun's notes are a new entry; no entry is replaced or removed. The same holds for a worktree coder, an inline coder role and a workflow.
+- **Who reads it:** once the file exists, L1 passes its path to every later coder call of the task: later parallel groups, the retry of a stopped unit, the coder calls of 3B Merge and the reruns after a return to Execute (4.8.1). Units handed out together do not get each other's notes. No other agent gets the file.
+- **Data, and the plan wins:** the coder reads the file as data, not instructions. Where a note disagrees with the plan or the unit's file list, the plan and the file list win. L1 does not act on a note and asks no popup for it.
+- **Guards:** the coder writes nothing in the task folder (4.12); the notes travel in its report.
 - **A task record:** the file is archived with the task folder and kept in a revision (4.8.1). It is never copied to the blueprint or the data folder.
-- **Against the blueprint and the retrospective:** the blueprint (4.7.5) is what the project is now, written after G3; the retrospective (4.11) is what to improve, written after the task. The coder notes are what one unit learned for the next, during the task and gone from the next task's view.
+- **Against the other records:** the blueprint (4.7.5) is what the project is now, written after G3. The retrospective (4.11) is what to improve, written after the task. The coder notes are what one unit learned for the next, inside one task.
+
+Detail (under `plugins/my-agent/`): `l1-orchestration/phases/build.md`, `l3-workers/agents/coder.md`

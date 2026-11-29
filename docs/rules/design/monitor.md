@@ -2,58 +2,83 @@
 
 ### 4.7.4 Running the monitor
 
-The monitor (`my-agent-monitor-design.md`) lives in `monitor/` inside the plugin. The OS shells (menu bar app, later a Windows tray) are in the separate `my-agent-tray` plugin and need my-agent 0.5.0 or later. It starts along with a my-agent task, and `/my-agent:monitor` turns it on and off by hand when needed.
+The monitor is a local web page that shows every my-agent task. It lives in `monitor/` inside the plugin, because it reads the run-log line format (4.7.2), the task file formats (4.7) and `projects.txt`: one commit changes a format and its reader. It uses only the Python standard library and the plugin is read in place (F17), so it needs no install. A task never needs the monitor.
 
-**Why it lives inside the plugin**
+**Read-only**
 
-- The monitor reads according to the run-log line format, the file formats (4.7) and `projects.txt`. In the same repository as my-agent, a format change fixes both in one commit.
-- The plugin is read in place (F17), so there is no separate install. It uses only the Python standard library, so there is nothing to install either.
-- The hooks component shows the `guard:` lines (4.7.2) as `<hook> <decision> · <tool>` items with the reason as the detail line.
+- The server and the page only read. They never write to a task folder, a transcript, a project or the data folder, and every endpoint answers `GET` only.
+- The server listens on `127.0.0.1` only.
+- The starter `monitor-up.py` writes only the monitor's own files in the data folder: `monitor.json`, `monitor.log` and the `browser` key of `monitor-config.json`. `open-html.py` writes nothing.
+- A task's prototype page is served sandboxed, in an origin apart from the monitor page.
+- The monitor writes no run-log line.
 
-**When it starts: when the Router starts a task**
+**What starts it, and when**
 
-- Right after Intake sets the task location and registers it in `projects.txt` (4.8.2), `intake.py create` (not the Router) runs `python3 "${CLAUDE_PLUGIN_ROOT}/monitor/monitor-up.py"` with `--data-dir "<data folder>" --task-dir "<task_dir>"` as a subprocess and prints its one line; the Router carries the line into the Intake report. `new-task.md` (Intake item 9 describes this) and `resume.md` (`continue` item 4) write the command with this path (F18).
-- A restart with `continue` runs the same command.
-- Autostart is off by default: this start happens only with `"autostart": true` in `<data folder>/monitor-config.json`. With `"autostart": false` a call without `--open` prints `monitor: not started (autostart off)` and starts nothing. With a missing or unreadable file, broken JSON, no `autostart` key or any other value it prints `monitor: not started (autostart off by default; start it with /my-agent:monitor)` and starts nothing. The menu bar app's own `--no-open` launch follows the same rule. `--open` always starts and opens the monitor; `status`, `stop` and `set-browser` are unaffected.
-- `"report_open": true` in the same file (default off) lets `open-html.py --report` open the Report tab at the gates (4.4). Missing, unreadable or any other value means off: nothing is opened, the call prints `not opened`, and the chat pointer line carries the URL. `monitor-up.py` and a prototype opened by `open-html.py <file>` are not affected.
-- The output is one line. The Router copies it as is into the Intake report as `Monitor: <line>`; if the line carries a note such as `(task folder mismatch: …)`, the note stays in the report. Intake item 11 shows 7 lines or fewer: task ID, the task location with the reason it was picked in one line (`Location: <path> (<reason>)`; the reason, with any skipped named targets, is in "Task location without a popup", 4.8.2), profile, monitor line, git line (`Git: <branch>, clean` or `Git: <branch>, <n> uncommitted`, only when the Git check ran), plus `Task folder: <task_dir>` only when the setting is not `.my-agent`, and `Delegated approval: on (--auto)` only when it is on.
-- The task does not need the monitor. A failure does not block the task; it shows `Monitor: not started (<reason>)` and goes on. Nothing is written to the run-log.
+| Starter | When | Rule |
+|---|---|---|
+| The Intake create call (`intake.py create`) and `continue` | A task starts or resumes | Starts the monitor only with `"autostart": true` in `<data folder>/monitor-config.json`. Autostart is off by default: a missing or broken file, a missing key or any other value starts nothing and prints `monitor: not started (…)`. |
+| `/my-agent:monitor` | By hand; the person only (the model cannot invoke the skill) | Always starts and opens the monitor, whatever `autostart` says. `status` reports without starting. `stop` ends the server and deletes `monitor.json`. |
+| The menu bar app (`my-agent-tray` plugin, not part of the core) | By the person | Its own background launch follows `autostart`; opening one task always starts and opens. |
 
-**What `monitor-up.py` does**
+- The starter prints one line and always exits 0. L1 shows it as `Monitor: <line>` in the Intake report (`continue`: in the chat), with any note the line carries.
+- A failed start never blocks the task: the line reads `Monitor: not started (<reason>)` and the task goes on.
+- One server serves every session and task, and keeps running after the session ends. It reads files only when the page asks.
+- The server uses the first free port of 8765–8775. A port holds our monitor only when `GET /api/health` answers `app` = `my-agent-monitor` and this plugin's monitor folder as `root`. A port of another program is skipped, and `stop` never ends another program.
+- A running monitor is reused. The starter opens the browser only when it started the server just now; `--open` always opens and `--no-open` never does.
+- The data folder is `$MA_DATA_DIR`, else the setting `data_dir`, else `~/.my-agent-data` (4.7). The server keeps the data folder and the `task_dir` it started with. When a running server lists another `task_dir` than the setting, the starter says so in its line and changes nothing; the person stops and starts the monitor.
+- `monitor-config.json` holds four keys: `autostart` (default off), `report_open` (default off), `open` (`window`, the default, or `tab`) and `browser` (`default`, `safari`, `chrome`). A missing or broken value means the default.
+- A shell (the menu bar app) finds the monitor through `port` in `monitor.json`, then the port range, and accepts only the health answer above. It launches the starter from the `root` of that answer, else from `root` in `monitor.json`.
 
-1. It sends `GET /api/health` to ports 8765 through 8775 in turn. A port that answers `{"app": "my-agent-monitor", "root": <this plugin's monitor folder>}` means the monitor is already running. It prints the URL and ends.
-2. Ports used by other programs are skipped and left alone.
-3. On the first free port it starts `server.py --port <port>` in a new session (`start_new_session`). The folder it uses is the data folder (4.7): `$MA_DATA_DIR`, else the setting (`--data-dir` or `CLAUDE_PLUGIN_OPTION_DATA_DIR`), else `~/.my-agent-data`. It passes the folder to the server in `CLAUDE_PLUGIN_OPTION_DATA_DIR` and the task subfolder (`task_dir`, default `.my-agent`) in `CLAUDE_PLUGIN_OPTION_TASK_DIR`, so the server reads the same project list, run index and task folders. `/api/health` also answers `task_dir`; a running server of ours whose `task_dir` (missing: `docs/agent`) differs from the setting is reused but `start` prints `monitor: <URL> (task folder mismatch: the server lists <theirs>, the setting is <mine>; …)` and changes nothing. Output goes to `<data folder>/monitor.log`. If health answers within 3 seconds, it writes `<data folder>/monitor.json` (`port`, `pid`, `root`, `started`) and prints the URL.
-4. It opens the monitor only when it started it just now. If it was already running, it does not open it. `--open` always opens, `--no-open` never does. How to open is decided in this order: `--window`/`--tab`, `open` in `<data folder>/monitor-config.json`, default `window`. `window` is a sized new Safari window when the default browser is Safari, and an app window for Chrome-family browsers. If the default browser was never changed (no http entry in LaunchServices), it is treated as Safari. Any other browser, an unreadable LaunchServices setting, or denied Safari automation (or no answer within 5 seconds) gives a tab. On other platforms it opens one tab through `webbrowser.open` and reports `failed` when that returns false or raises; the one-line output is unchanged. `--task <key>` opens with that task selected via `/#task=<key>`. The browser is decided in this order: `--browser default|safari|chrome`, `browser` in the config file, default `default`. With `safari`/`chrome` it opens in that browser whatever the default browser is (on failure, a tab in the default browser), and the menu bar app's `Browser ▸` menu changes this value.
-5. It always ends with exit 0. On failure it prints the reason in one line.
+**What it shows**
 
-**Server lifetime**
+| Tab | Purpose |
+|---|---|
+| Dashboard | Every listed task: profile, status, current step, waiting popup, elapsed time, and the cost per step and per model. |
+| Architecture | The four levels with the agents and hooks of the selected task. The hooks component lists the `guard:` lines as `<hook> <decision> · <tool>` with the reason. |
+| Deliverables | The files of the task folder. |
+| Log | A replay of the run-log, step by step. |
+| Report | One page for the selected task, and the gate view (below). |
 
-- The server keeps running after the session ends. Several sessions and tasks share one server. The server reads files only when the page asks, so with the page closed it does almost nothing.
-- It listens only on `127.0.0.1` and only reads (monitor doc section 3).
-- To stop it, use `/my-agent:monitor stop`.
-- The menu bar app is not part of the core: it lives in the separate `my-agent-tray` plugin (`plugins/my-agent-tray/macos/menubar/`, `windows/tray/` reserved), shows the number of running tasks and runs `monitor-up.py --open --task <key>` per task. Build and login item steps are in `plugins/my-agent-tray/macos/menubar/README.md`.
-- **How a shell finds the monitor:** the port comes from `port` in `monitor.json`, then the range 8765 to 8775, accepted only when `/api/health` answers `app == "my-agent-monitor"`. The launch folder is the `/api/health` `root` of the monitor found, else `root` in `monitor.json`, counted only when `<root>/monitor-up.py` exists. With neither, the shell shows the server as off and cannot launch it. `/my-agent:monitor stop` deletes `monitor.json`, so after `stop` the shell cannot start the monitor until `/my-agent:monitor` runs once.
+- Status colors are the same on every tab and in the menu bar app: running, waiting for an answer, done, stopped.
+- The page shows cost in USD only; token counts stay in the run-log and `main-usage.json`.
+- The page polls the server; a running task updates without a reload.
 
 **Report tab and `open-html.py`**
 
-- The page has a fifth tab, `Report` (the `5` is a label, not a shortcut). It is one page for the selected task: Overview (paragraph or list), Takeaway (four counters, criteria and work unit rows that open on click, the phase timeline with gate marks and back-to points), Follow-up (the gate report's suggested improvements), then collapsed sections (request, cost per stretch, review findings, plan-review verdicts, decisions, gate report, task chain). A running task is re-rendered on the poll without replaying the entry motion.
-- **Gate view:** the same page is the gate view. A banner comes first: for a done task the verdict (status, commit, key numbers `N of M criteria pass · BLOCKER n/m · SHOULD-FIX n/m · NITPICK n/m · duration · $cost`), for an aborted task the reason, for a running task the waiting gate (an `ask: gate=G1-A|G1-B|G3` run-log line with no later `answer:` of that gate) or else the current phase and step. Then Overview as the labeled rows Background and Purpose, Key Takeaway as the lines Scope / Delivered / Next, and the disclosure rows Completion criteria, Work units, Phase timeline (open), Follow-up and Decisions · review · cost, each with a one-line summary; open rows stay open across polls and the banner numbers count up once per task. The macOS system font stack applies to the Report tab only; the other tabs keep their look. The banner tones are the dashboard's status colors (running orange, waiting red, aborted grey, done green), and the top bar's theme switch (`Auto` / `Light` / `Dark`, remembered per browser) applies to the whole page. The hash `#task=<key>&tab=report` selects the task and the tab.
-- **Phase timeline return marks:** a return (a `step … back=` line or a `revision` line) is one ↵ arrow mark on the row of the step run the task left, placed after that row's bar, with no text beside it. The target step code and the reason show on hover and are also the accessible name; an empty reason shows the target only. Two returns on one row sit side by side, the chart keeps room at its right end in pixels, so a mark after a bar that ends at the chart's end stays inside the chart, and a return recorded before any step run has no mark. The legend has one general line, "went back to an earlier step", shown only when some return has a row. The report JSON gains `timeline.steps[].end`, `secs`, `left` and `width` (percentages of the chart span), `timeline.backs[].row` and `slot`, `timeline.slots` and `timeline.chart_end` (the latest row end). The last row ends at the latest G3 `ask` line at or after its start, else at the last run-log line, so a task whose steps continue after the first G3 popup has no negative duration. The row summary (start → end, total) runs to `timeline.chart_end`, the same span as the chart.
-- **Background research:** the Report tab shows it in three places. The Phase timeline row of `step n=1B name=Background-research` is named `1B Background research` (exact match; other rows keep their names). The G1-A overview has a Background research row (question count and ids) and the G1-B overview one with the question count and the `Not found` count (the `- Not found:` lines of the notes in `background/`), as in the chat report. A group above the work units lists each `b<n>` question with its state (pending, running, stopped, done) and its run time, read from the `call:` and `stop:` lines with `unit=b<n>`. The report JSON gains `background_research` and `gate.background_research` (`null` without question lines in `scope.md`).
-- A G3 answered by L1 under delegated approval is named in the Phase timeline as delegated: the G3 wait of the report JSON carries `timeline.wait.by = 'L1'` when the G3 `answer` line has `by=L1`, and the tally counts it under `Delegated answers`.
-- The data comes from `GET /api/tasks/<key>/report` (the key is `<hash>/<task-id>`; `monitor/report.py`, parsers in `ma_schema`). The JSON has `overview` (with `background` and `purpose`), `timeline`, `criteria`, `units`, `review`, `plan_review` (per run, with `found` and `fixed`), `decisions`, `gate_report`, `verdict`, `gate` (the waiting gate's payload, `null` when none waits), `takeaway` (`scope`, `delivered`, `next`) and `review_totals` (BLOCKER, SHOULD-FIX, NITPICK, each with found, fixed and open, counted over the current and archived Review rounds); a missing source is `null` and the page shows `Not written yet: <file>`. An unknown key is 404, other methods are 405; the endpoint only reads files.
-- `monitor/open-html.py <file> [--data-dir DIR]` sits next to `monitor-up.py` and opens a local HTML file with the monitor's opener (`open`/`browser` of `monitor-config.json`). It prints one line (`window`, `tab` or `failed: <reason>`), exits 0 and writes nothing. L1 uses it for the prototype (4.4).
-- **`GET /api/tasks/<key>/prototype`:** serves the task's `prototype/index.html` as `text/html` (read-only, same host, with `X-Content-Type-Options: nosniff` and `Content-Security-Policy: sandbox allow-scripts`, so the prototype runs in an opaque origin apart from the monitor page). An unknown task is `404 {"error": "no such task"}`, a task without the file `404 {"error": "no prototype"}`. `gate.prototype` of the G1-B payload holds this path or `null`; `gate.summary` is the plan lead paragraph and is `null` when the lead is missing or starts with `Profile:`.
-- **`open-html.py --report <task folder> [--url | --pointer] [--ports A-B] [--data-dir DIR]`:** finds the running monitor (it never starts one) by asking `/api/health` and comparing the answer with `monitor/locate.py` (`is_ours`, shared with `monitor-up.py`), and, only when `monitor-config.json` has `"report_open": true` (default off), opens `http://127.0.0.1:<port>/#task=<key>&tab=report` in a window or tab per `monitor-config.json`. It prints the same one line as above, or `not opened` when the setting is off, and exits 0; `--url` prints the URL and opens nothing. `--pointer` does what `--report` does and prints the gate report's pointer line instead (`Report: <URL> (opened in the browser: <window|tab>)`, `Report: <URL> (not opened: report_open is off; open it yourself)`, `Report: <URL> (not opened: no browser opened; open it yourself)`, or `Report: not opened (<reason>); task folder: <absolute task folder>` when there is no URL), so L1 needs one call per gate. When the monitor is not running or does not list the task it prints `failed: <reason>`. L1 runs it at G1-A, G1-B and G3 (SKILL.md "Gate reports"); it uses nothing specific to Claude Code.
+- The Report tab shows, for one task: a banner, Overview (background and purpose), Key Takeaway (scope, delivered, next), then the completion criteria, the work units, the phase timeline, the follow-up and the decisions, review findings and cost.
+- The banner is the verdict of a done task, the reason of an aborted task, or for a running task the waiting gate, else the current phase and step. A gate waits when an `ask:` line of G1-A, G1-B or G3 has no later `answer:` of that gate.
+- As the gate view it shows what the chat report of that gate shows (4.4): the scope at G1-A, the plan and the prototype link at G1-B, the Verify and Review results at G3.
+- The phase timeline marks each return to an earlier step (a `step … back=` or a `revision:` line) on the row of the step the task left.
+- Background research shows as the `1B Background research` row of the timeline, as a row of the G1-A and G1-B overview, and as one line per `b<n>` question with its state.
+- A G3 answered by L1 under delegated approval (`by=L1`) is shown as delegated.
+- The data is one JSON object from `GET /api/tasks/<key>/report`, where the key is `<hash>/<task-id>`. A part whose source file does not exist yet is `null`, and the page says `Not written yet: <file>`.
+- `GET /api/tasks/<key>/prototype` serves the task's `prototype/index.html`.
+- The hash `#task=<key>&tab=report` selects the task and the tab.
+- At G1-A, G1-B and G3 the pre-gate call (`pre-gate.py`) runs `open-html.py --report <task folder> --pointer`. It never starts the monitor. It opens the Report tab only with `"report_open": true`, and prints the pointer line `Report: …`, which carries the URL into the chat or says why there is none.
+- `open-html.py <file>` opens a local HTML file with the monitor's opener (the `open` and `browser` settings). L1 uses it for the prototype (4.4). `report_open` does not apply to it.
+- `open-html.py` prints one line, always exits 0 and uses nothing specific to one host.
 
-**`/my-agent:monitor` skill (`skills/monitor/SKILL.md`)**
+**Data it reads**
 
-- frontmatter: `name: monitor`, `disable-model-invocation: true` (direct calls only), `argument-hint: [status|stop]`.
-- No argument: `monitor-up.py --open`. Starts the monitor if it is not running and opens the monitor window.
-- `status`: shows whether it is running, the URL and the start time. Does not start it.
-- `stop`: only when the port in `monitor.json` answers health with this plugin's root, it ends that `pid` and deletes `monitor.json`. It never ends other programs.
+| Data | Source |
+|---|---|
+| Which projects to list | `<data folder>/projects.txt` (4.8.2) |
+| Tasks | `<task_dir>/*/` of each project: the run-log, parsed with `ma_schema.split_line`, and the task files, with the parsers of `ma_schema` |
+| Main-session usage | `main-usage.json` in the task folder when it exists, else the Claude Code transcript or the Codex session record of the `step:` lines' session |
+| Subagent usage | The `stop:` lines of the run-log |
 
 **Price table**
 
-- The default is `l4-tools-guards/lib/prices.json`. If `<data folder>/prices.json` exists, that one is used. This keeps price edits out of the plugin files. The monitor and `usage-snapshot.py` read it through `l4-tools-guards/lib/ma_prices.py`, so both apply the same rates and the same override.
+- The default is `l4-tools-guards/lib/prices.json`. When `<data folder>/prices.json` exists, that one is used, so a price edit stays out of the plugin files.
+- The monitor and `usage-snapshot.py` both read it through `l4-tools-guards/lib/ma_prices.py`, so both apply the same rates and the same override.
+
+**Accepted limits**
+
+- A G2 denial has no run-log line (4.7.2); the monitor infers it and shows "not run".
+- The host deletes old transcripts. A finished task without `main-usage.json` then shows `–` for its main session.
+- A model with no price row is costed as `–`.
+- The sized window exists on macOS for Safari and Chrome-family browsers only. Any other browser or platform gets one tab.
+- After `stop` there is no `monitor.json`, so a shell cannot start the monitor until `/my-agent:monitor` runs once.
+- Tasks moved to `<task_dir>/.archived/` leave the list (4.8.2).
+
+Detail (under `plugins/my-agent/`): `monitor/README.md`, `monitor/monitor-up.py`, `monitor/open-html.py`, `monitor/server.py`, `monitor/monitor/*.py`, `monitor/web/index.html`, `skills/monitor/SKILL.md`, `l1-orchestration/new-task.md`, `l1-orchestration/resume.md`, `l1-orchestration/gates.md`, `l4-tools-guards/scripts/intake.py`, `l4-tools-guards/scripts/pre-gate.py`, `l4-tools-guards/lib/ma_prices.py`. The menu bar app: `plugins/my-agent-tray/README.md`.
