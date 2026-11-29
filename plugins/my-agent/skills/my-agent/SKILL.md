@@ -15,7 +15,7 @@ Codex: before the first question or command, read `l1-orchestration/hosts.md` in
 
 ### Question rules
 
-- Speak to the person in their request's language (popups, reports), also for the English popup labels in phase and profile files (same meaning, order and `(Recommended)` place); record `rec=`/`choice=` as written. Write `scope.md`, the `## Decisions` lines and the scope summary in English; L1 translates a working file when it shows it. File-format headings and marker lines (`## Completion criteria`, `Work unit: u1` …) stay in English.
+- Speak to the person in their request's language (popups, reports), also for the English popup labels in phase and profile files (same meaning, order and `(Recommended)` place); record `rec=`/`choice=` as written. One exception: the G3 take choice labels (`Commit`, `Commit and push`, `Commit and merge into <branch>`, each with ` (Recommended)` where it stands) stay in English in every request language, and only the question and the option descriptions are translated (the permission guard counts the answer by its exact label). Write `scope.md`, the `## Decisions` lines and the scope summary in English; L1 translates a working file when it shows it. File-format headings and marker lines (`## Completion criteria`, `Work unit: u1` …) stay in English.
 - Ask the person **everything** through an `AskUserQuestion` popup, never in prose. If they ask back in prose, answer, then ask the decision again in a popup.
 - No Codex popup answer: `hosts.md` “Waiting for Codex popup responses”.
 - 2–4 choices; put the recommended one first with `(Recommended)`.

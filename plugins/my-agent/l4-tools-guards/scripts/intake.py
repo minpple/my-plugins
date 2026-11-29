@@ -53,8 +53,13 @@ updates). On Codex it first runs the hook-health check of
 work-branch: runs `git switch -c my-agent-task/<id>` at the location (uncommitted changes come along), where <id> is
   the task ID `create` would make from the same slug (`<date>-<slug>`, then `-b`, `-c` ... for an existing folder;
   one function). L1 runs it only after the person picked `Fix it first` for `main`, `master` or a detached HEAD, and
-  gives `create` the printed ID with `--task-id`. Prints one line: `work-branch: switched to my-agent-task/<id> (from
-  <short sha>)` (exit 0); `work-branch: not switched: branch my-agent-task/<id> exists` (exit 1, no switch); or
+  gives `create` the printed ID with `--task-id`. After the switch it records the branch with `git config` (the
+  repository's config, on the branch itself, because no task folder exists yet): `branch.my-agent-task/<id>.my-agent-base`
+  = the branch it came from (`git branch --show-current` before the switch, or `(detached)`) and
+  `branch.my-agent-task/<id>.my-agent-task` = <id>; `task-branch.py cleanup` reads them, and `git branch -d` removes
+  them with the branch. Prints one line: `work-branch: switched to my-agent-task/<id> (from <short sha>)` (exit 0;
+  `; not recorded: <first stderr line>` follows when a config write failed, and the branch is then never touched at the
+  end); `work-branch: not switched: branch my-agent-task/<id> exists` (exit 1, no switch, no keys); or
   `work-branch: not switched: <first stderr line of git>` for any other git failure (exit 1, HEAD unchanged).
   An invalid argument or a location that is not a git work tree is exit 2 (stderr, nothing changed).
 
@@ -110,6 +115,7 @@ STAMPED = re.compile(r'\d{4}-\d\d-\d\d \d\d:\d\d:\d\d ')
 SLUG_MAX = 30
 MAX_PATHS = 10
 FETCH_TIMEOUT = 10   # seconds for each network call of the `behind:` count
+DETACHED = '(detached)'   # the `my-agent-base` of a work branch made from a detached HEAD
 SCRIPTS = Path(__file__).resolve().parent
 
 
@@ -495,12 +501,22 @@ def work_branch(args) -> int:
     code, out, err = git(loc, 'rev-parse', '--short', 'HEAD')
     if code == 0:
         sha = out.strip()
+        base = git(loc, 'branch', '--show-current')[1].strip() or DETACHED   # read before the switch
         code, _, err = git(loc, 'switch', '-c', branch)
     if code != 0:
         first = next((line.strip() for line in err.splitlines() if line.strip()), f'git exited {code}')
         print(f'work-branch: not switched: {first}')
         return 1
-    print(f'work-branch: switched to {branch} (from {sha})')
+    # the record `task-branch.py cleanup` reads; the `my-agent-task` key goes last, because it is the one that lets the
+    # branch be touched at the end
+    note = ''
+    for name, value in (('my-agent-base', base), ('my-agent-task', task)):
+        code, _, err = git(loc, 'config', f'branch.{branch}.{name}', value)
+        if code != 0:
+            first = next((line.strip() for line in err.splitlines() if line.strip()), f'git exited {code}')
+            note = f'; not recorded: {first}'
+            break
+    print(f'work-branch: switched to {branch} (from {sha}){note}')
     return 0
 
 

@@ -880,6 +880,56 @@ class WorkBranchTest(CreateBase):
         git(repo, 'checkout', '-q', '--detach')
         self.switched(repo, 'main')
 
+    def keys(self, repo, branch):
+        """{key name: value} of `branch.<branch>.*` in the repository's git config."""
+        r = git(repo, 'config', '--get-regexp', rf'^branch\.{branch}\.', check=False)
+        return dict(line.split(' ', 1) for line in r.stdout.splitlines())
+
+    def test_records_the_task_and_the_base_branch(self):
+        repo = init_repo(self.root / 'k', branch='main')
+        branch = self.switched(repo, 'main')
+        task = branch.split('/', 1)[1]
+        self.assertEqual(self.keys(repo, branch), {f'branch.{branch}.my-agent-task': task,
+                                                   f'branch.{branch}.my-agent-base': 'main'})
+
+    def test_records_another_base_name(self):
+        repo = init_repo(self.root / 'kf', branch='feature/x')
+        branch = self.switched(repo, 'feature/x')
+        self.assertEqual(self.keys(repo, branch)[f'branch.{branch}.my-agent-base'], 'feature/x')
+
+    def test_detached_head_records_detached_base(self):
+        repo = init_repo(self.root / 'kd', branch='main')
+        git(repo, 'checkout', '-q', '--detach')
+        branch = self.switched(repo, 'main')
+        self.assertEqual(self.keys(repo, branch)[f'branch.{branch}.my-agent-base'], '(detached)')
+
+    def test_a_branch_the_person_made_has_no_keys(self):
+        repo = init_repo(self.root / 'kp', branch='main')
+        git(repo, 'switch', '-q', '-c', 'my-agent-task/by-hand')
+        self.assertEqual(self.keys(repo, 'my-agent-task/by-hand'), {})
+
+    def test_refusals_write_no_keys(self):
+        repo = init_repo(self.root / 'kr', branch='main')
+        branch = f'my-agent-task/{self.today}-probe-task'
+        git(repo, 'branch', branch)
+        self.assertEqual(self.branch_call(repo).returncode, 1)
+        self.assertEqual(self.keys(repo, branch), {})
+        other = init_repo(self.root / 'kr2', branch='main')
+        git(other, 'branch', 'my-agent-task')
+        self.assertEqual(self.branch_call(other).returncode, 1)
+        self.assertEqual(git(other, 'config', '--get-regexp', r'^branch\.my-agent-task', check=False).stdout, '')
+
+    def test_config_failure_is_reported_and_the_switch_stands(self):
+        repo = init_repo(self.root / 'kc', branch='main')
+        (repo / '.git' / 'config.lock').write_text('')   # git config cannot write while the lock exists
+        r = self.branch_call(repo)
+        branch = f'my-agent-task/{self.today}-probe-task'
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn(f'work-branch: switched to {branch} (from ', r.stdout)
+        self.assertIn('; not recorded: ', r.stdout)
+        self.assertEqual(len(r.stdout.splitlines()), 1)
+        self.assertEqual(self.head(repo), branch)
+
     def test_id_gets_suffix_when_folder_exists(self):
         repo = init_repo(self.root / 's', branch='main')
         (repo / TASK_DIR / f'{self.today}-probe-task').mkdir(parents=True)

@@ -870,7 +870,7 @@ claude plugin install my-agent@my-plugins</pre>
        `<tr><td>G1-A 범위 확인</td><td>범위 정리가 끝날 때</td><td>확인 / 수정 / 중단</td></tr>` +
        `<tr><td>G1-B 계획 승인</td><td>계획 검토 끝, 목업 전체를 채팅에 붙인 뒤</td><td>승인 / 변경 요청 / 중단</td></tr>` +
        `<tr><td>G2 위험한 행동</td><td>위험한 도구 호출 직전, Claude Code 권한 대화상자</td><td>한 번 허용 / 거부</td></tr>` +
-       `<tr><td>G3 최종 인수</td><td>검증 ALL PASS, 리뷰 BLOCKER 0일 때</td><td>수락 / 재작업 / 중단 (dev: 커밋 / 재작업 / 중단)</td></tr>` +
+       `<tr><td>G3 최종 인수</td><td>검증 ALL PASS, 리뷰 BLOCKER 0일 때</td><td>수락 / 재작업 / 중단 (dev: Commit / 재작업 / 중단)</td></tr>` +
        `<tr><td>E 에스컬레이션</td><td>검증 3회 연속 FAIL 등</td><td>방향 제시 / 범위 변경 / 중단</td></tr>` +
        `</tbody></table></div>`],
       ['G1-B 전에는 위임과 쓰기가 제한됩니다.',
@@ -905,7 +905,7 @@ claude plugin install my-agent@my-plugins</pre>
        '사람이 켜면 일상적인 팝업을 L1이 추천 선택지로 대신 답합니다.',
        ['시작은 플래그(<code>--auto</code>) 또는 "묻지 말고 진행해" 같은 메시지이며, 메시지로 시작할 때는 한 번 확인 팝업을 거칩니다.',
         'G2와 E, 세 번째 <code>REVISE</code> 뒤의 G1-B 팝업, 추천 선택지가 없는 팝업은 켜져 있어도 사람에게 갑니다.',
-        'G3에서는 SHOULD-FIX나 NITPICK 항목이 열려 있는 동안 L1이 "재작업: 열린 항목 모두 수정"으로 답하고, 남은 것이 없으면 수락합니다(dev: 커밋). 열린 위험은 수락을 막지 않으며, L1이 채팅에 적습니다.',
+        'G3에서는 SHOULD-FIX나 NITPICK 항목이 열려 있는 동안 L1이 "재작업: 열린 항목 모두 수정"으로 답하고, 남은 것이 없으면 수락합니다(dev: Commit). 열린 위험은 수락을 막지 않으며, L1이 채팅에 적습니다.',
         '같은 반복 고리가 5번 돌면 6번째 전에 E로 넘어갑니다. G3 수정 고리는 한도가 따로 있습니다. 3회 고친 뒤에도 항목이 열려 있으면 E로 넘어갑니다.'],
        'plugins/my-agent/skills/my-agent/SKILL.md, plugins/my-agent/l1-orchestration/gates.md']
     ]},
@@ -936,7 +936,7 @@ claude plugin install my-agent@my-plugins</pre>
         '플러그인은 권한 규칙을 실을 수 없으므로 <code>permission-guard.py</code> 훅이 이 목록을 적용하며, 작업이 진행 중일 때 그 작업을 수행하는 세션에만 적용합니다. 사용자 설정에는 아무것도 병합하지 않습니다.'],
        'plugins/my-agent/l4-tools-guards/hooks/scope-guard.py · plugins/my-agent/l4-tools-guards/hooks/permission-guard.py · plugins/my-agent/l4-tools-guards/permissions/permissions.json'],
       ['위험한 동작은 권한 규칙으로 확인을 받거나 거부합니다 (G2).',
-       '작업 중에는 커밋·푸시·설치·외부 쓰기 도구는 사람에게 확인을 받고, 강제 푸시와 검증 우회는 거부합니다. 작업 밖에서는 이 규칙이 작동하지 않습니다.',
+       '작업 중에는 커밋·푸시·설치·외부 쓰기 도구는 사람에게 확인을 받고, 강제 푸시와 검증 우회는 거부합니다. 작업 밖에서는 이 규칙이 작동하지 않습니다. Claude Code의 dev 프로필에서는 사람이 G3에서 직접 고른 답(<code>Commit</code>, <code>Commit and push</code>, <code>Commit and merge into &lt;branch&gt;</code>) 바로 뒤의 작업 커밋은 다시 묻지 않습니다. 그 커밋 뒤에 정리 단계가 직접, 가능하면 작업을 시작한 브랜치를 그 커밋으로 fast-forward한 다음 작업이 만든 작업 브랜치와 작업 worktree를 지웁니다(worktree 안의 git이 무시하는 파일도 함께 사라집니다). 안전하게 할 수 없으면 이유를 적은 채팅 한 줄과 함께 남겨 둡니다.',
        ['확인(<code>ask</code>) 대상은 git commit·push, <code>rm -rf</code>, npm·pip·brew 설치, Slack 메시지 보내기, GitHub PR 생성·파일 푸시, Vercel 배포 생성 등입니다.',
         '확인 목록은 작업이 진행 중일 때 <code>permission-guard.py</code> 훅이 Claude Code에서 적용하며, <code>bypassPermissions</code> 모드에서는 확인이 거부로 바뀝니다. 강제 푸시와 검증 우회는 <code>git-guard.py</code> 훅이 거부하며, 작업 중에 모든 호스트에서 파싱한 명령을 판단합니다: 강제 푸시(<code>+</code> refspec과 <code>--mirror</code> 포함), 원격 ref를 지우는 푸시, <code>git commit -n</code>, <code>--no-verify</code>, 훅 경로 덮어쓰기는 막고, <code>--force-with-lease</code>는 먼저 묻습니다.',
         'G2에서는 "세션 동안 허용"을 권하지 않고 위험한 동작을 한 번에 하나씩 허용하게 합니다. 허용·거부 여부를 정하는 것은 L4 규칙이며, L4는 판단하지 않고 실행·기록·차단만 합니다.'],
@@ -1038,7 +1038,7 @@ claude plugin install my-agent@my-plugins</pre>
        ['항상 explorer가 먼저 관련 파일·호출하는 곳·검사 명령·커밋 안 된 변경을 살피고, 범위 인터뷰로 목적·완료 기준·제약·예외·데이터·하지 않을 일·UX 선호 일곱 가지를 정합니다. G1-A 전에 scope-reviewer가 <code>scope.md</code>를 요청과 대조해 판정하고, 지적 사항은 L1이 고칩니다.',
         '바꿀 파일이 3개 미만이고 요청이 목적·완료 기준·하지 않을 일을 이미 답했으면 범위 인터뷰와 범위 검토, G1-A, 계획 검토를 건너뛰는 작은 작업 예외가 있습니다.',
         '작업 단위 하나가 코드 한 조각(coder)입니다. 병렬 그룹의 coder는 각자 자기 작업 단위 복사본에서 일하고, 복사본은 차례로 메인 트리에 병합합니다. 병합 뒤 검사 명령을 돌립니다.',
-        'G3에서는 작업의 Report 탭을 열고, 한 줄 diff 통계와 제안 커밋 메시지를 표 행으로 보여 준 뒤 커밋 / 재작업 / 중단을 묻습니다. 커밋 메시지에는 완료 기준 번호가 들어갑니다.'],
+        'G3에서는 작업의 Report 탭을 열고, 한 줄 diff 통계와 제안 커밋 메시지를 표 행으로 보여 준 뒤 Commit / 재작업 / 중단을 묻습니다. 커밋 메시지에는 완료 기준 번호가 들어갑니다.'],
        'plugins/my-agent/l1-orchestration/profiles/dev.md'],
       ['프로필마다 부르는 에이전트가 다릅니다.',
        '프로필 파일의 "Agents used" 표가 단계별 담당을 정합니다.',

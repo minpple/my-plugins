@@ -435,5 +435,156 @@ class RecordDenyTest(unittest.TestCase):
         self.assertEqual(json.loads(r.stdout)['hookSpecificOutput']['permissionDecisionReason'], self.reason)
 
 
+G3_RECORD_REASON = ('Only the my-agent G3 hook writes g3-answer.json (task {task}); '
+                    'the person\'s G3 answer comes from the popup itself')
+G3_UNKNOWN_REASON = ('While the person\'s G3 answer is unused, a command whose write targets cannot be told is not run '
+                     '(task {task}); write it with literal paths, or commit first')
+
+
+class G3RecordDenyTest(unittest.TestCase):
+    """The G3 record `T/g3-answer.json` (architecture 4.4 "Record deny for the G3 answer", Q49): every call of the task,
+    the main session and subagents alike, is denied a write of it and a run of the hook `g3-answer.py`; a command whose
+    write targets cannot be told is denied while the person's G3 answer is unused."""
+    CALLERS = (('main', {}), ('my-agent subagent', {'agent_id': 'a1', 'agent_type': 'my-agent:coder'}),
+               ('other subagent', {'agent_id': 'a2', 'agent_type': 'general-purpose'}))
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name).resolve()
+        self.L = self.root / 'proj'
+        self.L.mkdir()
+        subprocess.run(['git', 'init', '-q', str(self.L)], check=True)
+        self.T = make_task(self.L, task=TASK, git=False, session='s-test')
+        self.env = dict(CLAUDE_HOOK_ENV, MA_DATA_DIR=str(self.root / 'agent-tasks'))
+        self.reason = G3_RECORD_REASON.format(task=TASK)
+        self.unknown = G3_UNKNOWN_REASON.format(task=TASK)
+        self.record = self.T / 'g3-answer.json'
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def live(self, **kw):
+        import ma_g3
+        from test_g3_answer import record
+        self.assertTrue(ma_g3.write(self.T, record(session='s-test', **kw)))
+
+    def call(self, tool, ti, **extra):
+        payload = dict({'hook_event_name': 'PreToolUse', 'tool_name': tool, 'tool_input': ti, 'session_id': 's-test'}, **extra)
+        return run_hook('verdict-fresh-check.py', None, payload, self.L, env=self.env)
+
+    def bash(self, command, **extra):
+        return self.call('Bash', {'command': command}, **extra)
+
+    def guard_lines(self):
+        p = self.T / 'run-log.md'
+        return [x for x in p.read_text(encoding='utf-8').splitlines() if ' guard: ' in x] if p.exists() else []
+
+    def decision(self, r):
+        self.assertEqual(r.returncode, 0, r.stderr)
+        if not r.stdout:
+            return None, None
+        out = json.loads(r.stdout)['hookSpecificOutput']
+        return out['permissionDecision'], out['permissionDecisionReason']
+
+    def assertDenied(self, r, reason):
+        self.assertEqual(self.decision(r), ('deny', reason))
+
+    def test_every_write_of_the_record_is_denied_for_every_caller(self):
+        R = self.record
+        calls = (('Write', {'file_path': str(R), 'content': 'x'}), ('Edit', {'file_path': str(R), 'old_string': 'a', 'new_string': 'b'}),
+                 ('NotebookEdit', {'notebook_path': str(R)}), ('Bash', {'command': f'echo x > {R}'}),
+                 ('Bash', {'command': f'cp x {R}'}), ('Bash', {'command': f'rm {R}'}),
+                 ('Bash', {'command': f'python3 -c "open(\'{R}\',\'w\')"'}))
+        n = 0
+        for who, extra in self.CALLERS:
+            for tool, ti in calls:
+                with self.subTest(who=who, tool=tool, ti=ti):
+                    n += 1
+                    self.assertDenied(self.call(tool, ti, **extra), self.reason)
+                    self.assertEqual(len(self.guard_lines()), n)
+
+    def test_the_guard_line_names_the_caller(self):
+        self.call('Write', {'file_path': str(self.record), 'content': 'x'})
+        self.call('Write', {'file_path': str(self.record), 'content': 'x'}, agent_id='a1', agent_type='my-agent:coder')
+        main, sub = self.guard_lines()
+        self.assertIn('hook=verdict-fresh-check agent=main id=- tool=Write decision=deny', main)
+        self.assertIn('hook=verdict-fresh-check agent=my-agent:coder id=a1 tool=Write decision=deny', sub)
+
+    def test_a_run_of_the_writer_is_denied_for_every_caller(self):
+        import ma_g3
+        W = Path(__file__).resolve().parents[1] / 'l4-tools-guards' / 'hooks' / ma_g3.WRITER
+        for who, extra in self.CALLERS:
+            for cmd in (f'python3 {W} post < x.json', f'{W} pre', f'bash -c "python3 {W} post < x.json"',
+                        f'python3 -c "import runpy; runpy.run_path(\'{W}\')"'):
+                with self.subTest(who=who, cmd=cmd):
+                    self.assertDenied(self.bash(cmd, **extra), self.reason)
+
+    def test_reading_the_record_or_the_writer_is_not_denied(self):
+        import ma_g3
+        W = Path(__file__).resolve().parents[1] / 'l4-tools-guards' / 'hooks' / ma_g3.WRITER
+        self.live()
+        for who, extra in self.CALLERS:
+            for cmd in (f'cat {self.record}', f'grep -n x {W}', f'git diff -- {W}', 'ls'):
+                with self.subTest(who=who, cmd=cmd):
+                    self.assertEqual(self.decision(self.bash(cmd, **extra)), (None, None))
+            self.assertEqual(self.decision(self.call('Read', {'file_path': str(self.record)}, **extra)), (None, None))
+
+    def test_unknown_targets_are_denied_while_the_answer_is_unused(self):
+        self.live()
+        for who, extra in self.CALLERS:
+            for cmd in ('cp $F somewhere', 'cp $F /tmp/x', 'cp a $D/x', 'git checkout -- .', 'git reset --hard', 'echo x > "$F"'):
+                with self.subTest(who=who, cmd=cmd):
+                    self.assertDenied(self.bash(cmd, **extra), self.unknown)
+        self.assertEqual(len(self.guard_lines()), 18)
+
+    def test_no_window_without_a_counted_unused_answer(self):
+        import ma_g3
+        from test_g3_answer import record
+        cases = {'no record': None, 'rework': record(answer='Rework'), 'abort': record(answer='Abort'),
+                 'no answer': record(answer=None), 'prefilled': record(prefilled=True),
+                 'used': record(used={'at': '2026-11-29T10:02:00', 'how': 'allowed'})}
+        for name, rec in cases.items():
+            if rec is None:
+                self.record.unlink(missing_ok=True)
+            else:
+                ma_g3.write(self.T, dict(rec, session='s-test'))
+            for who, extra in self.CALLERS:
+                with self.subTest(name=name, who=who):
+                    for cmd in ('cp $F x', 'cp a $D/x', 'git checkout -- .'):
+                        self.assertEqual(self.decision(self.bash(cmd, **extra)), (None, None), cmd)
+        self.assertEqual(self.guard_lines(), [])
+
+    def test_git_add_the_commit_and_the_flow_commands_are_not_denied_in_the_window(self):
+        self.live()
+        for who, extra in self.CALLERS:
+            for cmd in ('git add a b', "git commit -m 'x' -m 'criteria: 1'", 'git status --porcelain', 'git diff --stat',
+                        'git diff -U0 -- docs/blueprint/', 'git add a && git commit -m x', 'git push origin HEAD',
+                        'python3 "${CLAUDE_PLUGIN_ROOT}/l4-tools-guards/scripts/secret-scan.py" a.py b.py',
+                        'echo hi > out.txt'):
+                with self.subTest(who=who, cmd=cmd):
+                    self.assertNotEqual(self.decision(self.bash(cmd, **extra))[0], 'deny')
+
+    def test_a_malformed_record_and_an_unreadable_transcript_never_exit_two(self):
+        from test_g3_answer import record
+        texts = (json.dumps(record(answer=['Commit'])), json.dumps(record(used='yes')), 'nope', '[1]', '', '{"format": 1')
+        for who, extra in self.CALLERS:
+            for text in texts:
+                self.record.write_text(text, encoding='utf-8')
+                for cmd in ('cp a $D/x', "git commit -m 'x'", 'ls'):
+                    with self.subTest(who=who, text=text, cmd=cmd):
+                        r = self.bash(cmd, transcript_path=str(self.root / 'missing.jsonl'), **extra)
+                        self.assertEqual((r.returncode, r.stderr), (0, ''))
+                        self.assertNotEqual(self.decision(r)[0], 'deny')
+
+    def test_the_check_record_deny_and_the_other_sessions_stay(self):
+        self.live()
+        r = self.call('Write', {'file_path': str(self.T / 'checks.md'), 'content': 'x'})
+        self.assertEqual(self.decision(r), ('deny', RECORD_REASON.format(task=TASK, folder=self.T)))
+        self.assertEqual(self.decision(self.call('Write', {'file_path': str(self.record), 'content': 'x'}, session_id='s-other')),
+                         (None, None))
+        (self.T.parent / '.active').unlink()
+        self.assertEqual(self.decision(self.bash('cp a $D/x')), (None, None))
+
+
 if __name__ == '__main__':
     unittest.main()

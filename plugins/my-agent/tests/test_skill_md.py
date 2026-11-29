@@ -947,7 +947,7 @@ class SkillMdTest(unittest.TestCase):
         self.assertIn('gitignore:', self.intake_item(5))
         self.assertIn('("Task worktree" in `changes.md`)', self.intake_item(1))
         section = self.section('## Task worktree', None, self.changes)
-        for word in ('my-agent-task/', 'git worktree add', 'task ID'):
+        for word in ('my-agent-task/', 'task-branch.py" worktree', 'task ID'):
             self.assertIn(word, section, word)
         self.assertIn('`New task in a worktree` (Intake item 1)', self.changes.split('\n## ')[0])
         self.assertLess(len(self.new_task), PROCEDURE_CHARS)
@@ -1802,7 +1802,7 @@ class PlanFindingRouteTest(unittest.TestCase):
         """Criterion 11."""
         for text in (self.accept, (L1 / 'profiles' / 'dev.md').read_text(encoding='utf-8'), self.changes, self.plan):
             self.assertLess(len(text), 15000)
-        self.assertLessEqual(len(self.gates), 13000)   # 12,550 before the Q48 moves into gates.md
+        self.assertLessEqual(len(self.gates), 13100)   # 12,550 before the Q48 moves into gates.md; 13,000 before Q49 added one clause
         self.assertLessEqual(len(SKILL.read_text(encoding='utf-8')), SKILL_CHARS)
 
 
@@ -2261,6 +2261,123 @@ class CheckScriptAndTogetherRulesTest(unittest.TestCase):
             for word in ('codex', 'antigravity', 'invoke_subagent', 'collaborationspawn_agent'):
                 self.assertNotIn(word, text.lower(), f'{name}: {word}')
             self.assertLess(len(text), PROCEDURE_CHARS, name)
+
+
+class G3CommitAndTaskBranchRulesTest(unittest.TestCase):
+    """Q49 (plugin 0.38.0): the first commit after the person's own G3 answer runs without a second dialog; the work branch
+    and task worktree are cleaned up last of all (architecture 4.4 "Permission guard", "Task branch cleanup after the commit")."""
+    CLEANUP = ('python3 "${CLAUDE_PLUGIN_ROOT}/l4-tools-guards/scripts/task-branch.py" cleanup '
+               '--location "<task location>" --task "<absolute task folder>"')
+
+    def read(self, *parts):
+        return L1.joinpath(*parts).read_text(encoding='utf-8')
+
+    def dev_g3(self):
+        dev = self.read('profiles', 'dev.md')
+        return dev[dev.index('## G3 in the dev profile'):dev.index('## Upstream check')]
+
+    def test_dev_g3_commit_runs_without_the_second_dialog_after_the_persons_answer(self):
+        """Criterion 10."""
+        g3 = self.dev_g3()
+        self.assertNotIn('second G2 dialog', g3)
+        self.assertNotIn('deliberate', g3)
+        for text in ("The first commit after the person's own `Commit` (or remote-take) answer runs without the G2 dialog",
+                     "`git commit -m '<first line>' -m 'criteria: 1, 2, 3'`", "no `'` in the message",
+                     "every other commit, every push and a commit after L1's own G3 answer ask as before",
+                     'the hook (`verdict-fresh-check.py`) asks (the G2 dialog) and names the stale judgment',
+                     'Never use `--no-verify`', 'redo from Verify'):
+            self.assertIn(text, g3, text)
+
+    def test_gates_l1_answer_leaves_no_popup_answer_so_the_commit_asks(self):
+        """Criterion 10: the pinned wording stays, with the reason added."""
+        gates = self.read('gates.md')
+        self.assertIn("the commit's G2 dialog still goes to the person", gates)
+        self.assertIn("L1's answer leaves no popup answer", gates)
+
+    def test_retro_task_branch_section(self):
+        """Criterion 10."""
+        retro = self.read('retro.md')
+        self.assertLess(retro.index('## Remote update'), retro.index('## Retrospective'))
+        # a `###` part of the retrospective file: SKILL.md's `retro.md` row names only the two `##` sections (decision 8)
+        self.assertLess(retro.index('## Retrospective'), retro.index('### Task branch'))
+        self.assertEqual(re.findall(r'^## (.+)$', retro, re.M), ['Remote update', 'Retrospective'])
+        self.assertIn('Task branch', retro[:retro.index('## Remote update')])
+        section = retro[retro.index('### Task branch'):]
+        for text in (self.CLEANUP, 'last of all', "after `.active` and this task's index line are deleted", '`continue`',
+                     'show its one line', 'close this session', 'Never undo the commit', 'nothing else to do'):
+            self.assertIn(text, section, text)
+        # the worktree removed but the branch delete refused: the kept line ends with the close-this-session note
+        item2 = next(l for l in section.splitlines() if l.startswith('2. '))
+        for text in ('`removed worktree`', "`this session's folder is gone, close this session`", 'branch delete was refused'):
+            self.assertIn(text, item2, text)
+        item3 = next(l for l in section.splitlines() if l.startswith('3. '))
+        self.assertIn('say nothing more', item3)
+        self.assertIn('item 2', item3)
+        # the worktree goes with its git-ignored files; a tip past the task commit, or an unresolvable commit, is kept
+        self.assertIn('the task worktree is removed with its git-ignored files (such as `.env.local`); only the task folder '
+                      'was copied to the main checkout first', section)
+        self.assertIn('has commits after the task commit', item3)
+        self.assertIn('the task commit <sha> cannot be resolved', item3)
+        self.assertIn('no longer holds the task commit (amended or reset)', item3)
+        self.assertIn('kept with one line like any other kept case', item3)
+
+    def test_dev_end_order_ends_with_the_task_branch_cleanup(self):
+        """Criterion 10: worktree.py cleanup, delete `.active` and the index line, then the task branch cleanup."""
+        item = next(l for l in self.read('profiles', 'dev.md').splitlines() if 'do its "Retrospective"' in l)
+        remove = 'worktree.py" cleanup --location "<task location>" --task "<absolute task folder>"'
+        for text in (remove, 'delete `.active`', 'retro.md "Task branch"', '`task-branch.py cleanup`'):
+            self.assertIn(text, item, text)
+        self.assertLess(item.index(remove), item.index('delete `.active`'))
+        self.assertLess(item.index('delete `.active`'), item.index('retro.md "Task branch"'))
+        self.assertTrue(item.rstrip().endswith('show its line.'), item[-80:])
+
+    def test_resume_continue_runs_the_task_branch_cleanup_after_the_active_deletion(self):
+        """Criterion 10 (decision 8)."""
+        resume = self.read('resume.md')
+        item = next(l for l in resume[resume.index('## continue'):].splitlines() if l.startswith('1. '))
+        self.assertLess(item.index('delete `.active`'), item.index('retro.md "Task branch"'))
+        for text in ('only `.active` and the `Cd(...)` rule cleared, and the task branch cleaned up when it can be',
+                     'show its line after the cleanup lines', 'do not redo the retrospective',
+                     'Do not touch the task folder or the run-log'):
+            self.assertIn(text, item, text)
+
+    def test_changes_task_worktree_runs_the_script(self):
+        """Criterion 10."""
+        changes = self.read('changes.md')
+        section = changes[changes.index('## Task worktree'):]
+        self.assertIn('python3 "${CLAUDE_PLUGIN_ROOT}/l4-tools-guards/scripts/task-branch.py" worktree '
+                      '--location "<task location>" --task-id <task-id>', section)
+        self.assertNotIn('git worktree add -b', section)
+        item4 = next(l for l in section.splitlines() if l.startswith('4. '))
+        self.assertIn('open a new session in that folder', item4)
+        self.assertIn('removed after the task commit, git-ignored files in it (such as `.env.local`) included', item4)
+        self.assertIn('only the task folder is copied to the main checkout first', item4)
+
+    def test_new_task_git_check_records_the_work_branch(self):
+        """Criterion 10."""
+        new_task = self.read('new-task.md')
+        start = new_task.index('**Git check (item 2)**')
+        git_check = new_task[start:new_task.index('**Models preset', start)]
+        self.assertIn('records that the task made the branch and the branch it came from', git_check)
+
+    def test_g3_take_choice_labels_stay_in_english_in_every_language(self):
+        """Criterion 1 (rule side): the architecture's Language exception is in SKILL.md "Question rules" and in the dev G3 popup."""
+        skill = SKILL.read_text(encoding='utf-8')
+        rules = skill[skill.index('### Question rules'):]
+        bullet = next(l for l in rules.splitlines() if l.startswith('- Speak to the person'))
+        popup = next(l for l in self.dev_g3().splitlines() if l.lstrip().startswith('- Popup:'))
+        for name, text in (('SKILL.md', bullet), ('dev.md', popup)):
+            for span in ('`Commit`', '`Commit and push`', '`Commit and merge into <branch>`',
+                         'stay in English in every request language', 'only the question and the option descriptions'):
+                self.assertIn(span, text, f'{name}: {span}')
+        self.assertIn('` (Recommended)` where it stands', bullet)
+
+    def test_changed_rule_files_stay_within_the_size_limits(self):
+        """Criterion 12."""
+        self.assertLess(len(SKILL.read_text(encoding='utf-8')), SKILL_CHARS)
+        for name in ('profiles/dev.md', 'gates.md', 'retro.md', 'resume.md', 'new-task.md', 'changes.md', 'hosts.md'):
+            self.assertLess(len(self.read(*name.split('/'))), PROCEDURE_CHARS, name)
+        self.assertLess(len(self.read('hosts-antigravity.md')), 11500)
 
 
 if __name__ == '__main__':

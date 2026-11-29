@@ -2,9 +2,16 @@
 """Plugin hook (hooks.json, PreToolUse: Bash|Edit|Write|NotebookEdit): commit or deliver only on fresh verdicts
 (architecture 4.4 G3, P11); also the main session's write guard for the check record (4.4 "Record deny").
 
-Runs in every session where the plugin is on, so it first narrows down: a call from inside a subagent (`agent_id` in
-the input) passes; no task found passes (a `.active` without `task:` warns, before the session check); a `.active`
-whose `session:` differs from the input `session_id` (both set) passes.
+Runs in every session where the plugin is on, so it first narrows down: no task found passes (a `.active` without
+`task:` warns, before the session check); a `.active` whose `session:` differs from the input `session_id` (both set)
+passes. Then the G3 record deny below, for the main session and for subagents alike; only then a call from inside a
+subagent (`agent_id` in the input) passes.
+
+G3 record deny (architecture 4.4 "Record deny for the G3 answer", Q49): a call that writes `<task folder>/g3-answer.json`
+or runs the hook `g3-answer.py` is denied (`ma_g3.RECORD_DENY`); so is a Bash command whose write targets cannot be told
+while the person's G3 answer is unused (`ma_g3.UNKNOWN_DENY`, `ma_g3.deny_reason`). Each deny writes one `guard:` line
+(`agent=main`, or the subagent's type and id); a failed write never changes the decision. The `checks.md` deny and the
+freshness logic below stay main-session only.
 
 Record deny: while a task is active, a main-session call that writes `<task folder>/checks.md` or a path under
 `<task folder>/checks/` is denied before the freshness logic (Edit, Write and NotebookEdit by their path; Bash by
@@ -44,6 +51,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'lib'))
 import ma_active  # noqa: E402
 import ma_bash  # noqa: E402
 import ma_blueprint  # noqa: E402
+import ma_g3  # noqa: E402
 import ma_host  # noqa: E402
 import ma_logline  # noqa: E402
 import ma_schema  # noqa: E402
@@ -213,15 +221,23 @@ def judge(inp):
     """Hook output (deny, ask or a system message) for one Claude-shaped input, or None to let the call through."""
     if not isinstance(inp, dict):
         raise ValueError('hook input is not an object')
-    if ma_active.in_subagent(inp):
-        return None
+    sub = ma_active.in_subagent(inp)
     broken = []
     active = ma_active.find_active(inp.get('cwd') or os.getcwd(), broken=broken)
     if active is None:
-        return {'systemMessage': ma_active.BROKEN.format(path=broken[0])} if broken else None
+        return {'systemMessage': ma_active.BROKEN.format(path=broken[0])} if broken and not sub else None
     if not ma_active.owns(active, inp):
         return None
     cwd = Path(inp.get('cwd') or os.getcwd()).resolve()
+    why = ma_g3.deny_reason(inp.get('tool_name'), inp.get('tool_input'), cwd, active)   # main session and subagents
+    if why:
+        ma_logline.log_guard(active, 'verdict-fresh-check', (inp.get('agent_type') or 'subagent') if sub else 'main',
+                             (inp.get('agent_id') or '-') if sub else '-', inp.get('tool_name') or '-', 'deny', why,
+                             inp.get('cwd') or '-')
+        return {'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'permissionDecision': 'deny',
+                                       'permissionDecisionReason': why}}
+    if sub:
+        return None
     if writes_record(inp.get('tool_name'), inp.get('tool_input') or {}, cwd, active):
         why = ma_schema.RECORD_DENY.format(task=active.task, folder=active.task_dir)
         ma_logline.log_guard(active, 'verdict-fresh-check', 'main', '-', inp.get('tool_name') or '-', 'deny', why,

@@ -1150,5 +1150,113 @@ class RecordDenyTest(unittest.TestCase):
         self.assertEqual((out['decision'], out['reason']), ('deny', self.reason_for()))
 
 
+class G3RecordDenyTest(unittest.TestCase):
+    """The G3 record `T/g3-answer.json` (architecture 4.4 "Record deny for the G3 answer", Q49): no my-agent role writes
+    it or runs the hook `g3-answer.py`; a Bash command whose write targets cannot be told is denied while the person's
+    G3 answer is unused. The check follows the secret-path check and the check-record deny."""
+    setUp, tearDown = ScopeGuardTest.setUp, ScopeGuardTest.tearDown
+    hook, denied, guard_lines = ScopeGuardTest.hook, ScopeGuardTest.denied, ScopeGuardTest.guard_lines
+    ROLES = ('coder', 'writer', 'researcher', 'verifier', 'reviewer', 'architect', 'explorer')
+
+    @property
+    def reason(self):
+        return 'scope-guard: ' + ('Only the my-agent G3 hook writes g3-answer.json (task %s); '
+                                  'the person\'s G3 answer comes from the popup itself' % TASK)
+
+    @property
+    def unknown(self):
+        return 'scope-guard: ' + ('While the person\'s G3 answer is unused, a command whose write targets cannot be told is '
+                                  'not run (task %s); write it with literal paths, or commit first' % TASK)
+
+    def live(self, **kw):
+        import ma_g3
+        from test_g3_answer import record
+        self.assertTrue(ma_g3.write(self.T, record(**kw)))
+
+    def why(self, agent, tool, ti):
+        r = self.hook(agent, tool, ti)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return json.loads(r.stdout)['hookSpecificOutput']['permissionDecisionReason'] if r.stdout else None
+
+    def test_every_role_is_denied_a_write_of_the_record(self):
+        R = self.T / 'g3-answer.json'
+        n = 0
+        for role in self.ROLES:
+            for tool, ti in (('Write', {'file_path': str(R), 'content': 'x'}), ('Edit', {'file_path': str(R)}),
+                             ('Bash', {'command': f'echo x > {R}'}), ('Bash', {'command': f'cp x {R}'}),
+                             ('Bash', {'command': f'python3 -c "open(\'{R}\',\'w\')"'})):
+                with self.subTest(role=role, tool=tool, ti=ti):
+                    n += 1
+                    self.assertEqual(self.why(f'my-agent:{role}', tool, ti), self.reason)
+                    self.assertEqual(len(self.guard_lines()), n)
+
+    def test_a_run_of_the_writer_is_denied(self):
+        W = L4 / 'hooks' / 'g3-answer.py'
+        for role in self.ROLES:
+            for cmd in (f'python3 {W} post < x.json', f'{W} pre', f"bash -c 'python3 {W} post'",
+                        f'python3 -c "import runpy; runpy.run_path(\'{W}\')"'):
+                with self.subTest(role=role, cmd=cmd):
+                    self.assertEqual(self.why(f'my-agent:{role}', 'Bash', {'command': cmd}), self.reason)
+
+    def test_the_task_folder_files_around_the_record_are_not_affected(self):
+        self.assertFalse(self.denied('my-agent:writer', 'Write', {'file_path': str(self.T / 'work' / 'g3-answer.json'), 'content': 'x'}))
+        self.assertFalse(self.denied('my-agent:coder', 'Bash', {'command': f'cat {self.T}/g3-answer.json'}))
+        self.assertNotEqual(self.why('my-agent:writer', 'Write', {'file_path': str(self.T / 'work' / 'g3-answer.json'),
+                                                                 'content': 'x'}), self.reason)
+
+    def test_unknown_targets_are_denied_while_the_answer_is_unused(self):
+        self.live()
+        for role in ('coder', 'writer'):
+            for cmd in ('git checkout -- .', 'git reset --hard', 'xargs rm < list'):
+                with self.subTest(role=role, cmd=cmd):
+                    self.assertEqual(self.why(f'my-agent:{role}', 'Bash', {'command': cmd}), self.unknown)
+
+    def test_a_copy_from_a_variable_is_denied_while_the_answer_is_unused(self):
+        # `ma_bash.write_targets` names the literal destination of `cp $F somewhere`; the G3 check still calls it unknown.
+        # (`cp a $D/x` reads a path built from a variable: scope-guard's own "Cannot tell what this command reads" comes first.)
+        self.live()
+        for role in ('coder', 'writer'):
+            for cmd in ('cp $F somewhere', 'cp $F /tmp/x'):
+                with self.subTest(role=role, cmd=cmd):
+                    self.assertEqual(self.why(f'my-agent:{role}', 'Bash', {'command': cmd}), self.unknown)
+            self.assertEqual(self.why(f'my-agent:{role}', 'Bash', {'command': 'cp a $D/x'}), CANNOT_READ)
+
+    def test_no_window_without_a_counted_unused_answer(self):
+        import ma_g3
+        from test_g3_answer import record
+        for name, rec in {'rework': record(answer='Rework'), 'abort': record(answer='Abort'), 'no answer': record(answer=None),
+                          'used': record(used={'at': '2026-11-29T10:02:00', 'how': 'allowed'})}.items():
+            ma_g3.write(self.T, rec)
+            with self.subTest(name=name):
+                self.assertNotEqual(self.why('my-agent:coder', 'Bash', {'command': 'cp a $D/x'}), self.unknown)
+        (self.T / 'g3-answer.json').unlink()
+        self.assertNotEqual(self.why('my-agent:coder', 'Bash', {'command': 'cp a $D/x'}), self.unknown)
+
+    def test_git_add_and_a_commit_are_not_unknown_in_the_window(self):
+        self.live()
+        for cmd in ('git add a b', "git commit -m 'x' -m 'criteria: 1'", 'git status --porcelain', 'git diff --stat'):
+            with self.subTest(cmd=cmd):
+                self.assertNotIn(self.why('my-agent:writer', 'Bash', {'command': cmd}), (self.unknown, self.reason))
+
+    def test_a_malformed_record_never_exits_two(self):
+        from test_g3_answer import record
+        for text in (json.dumps(record(answer=['Commit'])), json.dumps(record(used='yes')), 'nope', '[1]', ''):
+            (self.T / 'g3-answer.json').write_text(text, encoding='utf-8')
+            for cmd in ('cp a $D/x', "git commit -m 'x'", 'ls src'):
+                with self.subTest(text=text, cmd=cmd):
+                    r = self.hook('my-agent:coder', 'Bash', {'command': cmd})
+                    self.assertEqual(r.returncode, 0, r.stderr)
+                    if r.stdout:
+                        self.assertNotIn(json.loads(r.stdout)['hookSpecificOutput']['permissionDecisionReason'],
+                                         (self.unknown, self.reason))
+
+    def test_the_check_record_deny_comes_first_and_the_secret_check_before_both(self):
+        import ma_schema
+        self.live()
+        self.assertEqual(self.why('my-agent:coder', 'Write', {'file_path': str(self.T / 'checks.md'), 'content': 'x'}),
+                         'scope-guard: ' + ma_schema.RECORD_DENY.format(task=TASK, folder=self.T))
+        self.assertIn('Secret paths', self.why('my-agent:coder', 'Bash', {'command': 'cat ~/.ssh/id_rsa'}))
+
+
 if __name__ == '__main__':
     unittest.main()

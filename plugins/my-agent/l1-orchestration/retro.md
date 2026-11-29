@@ -1,6 +1,6 @@
-# After G3: remote update · retrospective
+# After G3: remote update · retrospective · task branch
 
-L1 reads this file after G3 `Accept` (dev profile: `Commit`), before the retrospective, and in the dev profile before the G3 popup for "Remote update" (SKILL.md "Procedure files").
+L1 reads this file after G3 `Accept` (dev profile: `Commit`), before the retrospective, and in the dev profile before the G3 popup for "Remote update" (SKILL.md "Procedure files"). "Task branch" is the last step of a dev task, also on the `continue` path (`resume.md`).
 
 ## Remote update
 
@@ -31,3 +31,11 @@ After Accept (or Commit) and before deleting `.active`, do these in this order. 
 8. Note in the retrospective each `mode not auto:` line from the item 7 output (a `stop:` line whose `mode=` is not auto).
 9. Run `python3 "${CLAUDE_PLUGIN_ROOT}/l4-tools-guards/scripts/usage-snapshot.py" --data-dir "<data folder>" --task-dir "<task_dir>"`. It saves the main session's tokens per step to `main-usage.json` in the task folder, because Claude Code deletes transcripts after a while (architecture 4.8.2 "Task records over time"). On exit 3, state the printed cause in one line; do not undo the Accept or Commit.
 10. Task worktree only (a task started with `New task in a worktree`; the script prints `nothing to do` anywhere else): last of all, bring the task log back to the main checkout. Do gates.md "Check before anything leaves" on `<absolute task folder>`, then run `python3 "${CLAUDE_PLUGIN_ROOT}/l4-tools-guards/scripts/task-log-copy.py" --location "<task location>" --task "<absolute task folder>"` and show its line. On `Abort` of that popup, do not run the script: the task log stays only in the worktree. It copies the task folder to the same place in the main worktree (`<main>/<task_dir>/<task-id>`) and the worktree's `<task_dir>/.gitignore` when the main checkout has none. It deletes nothing it did not create and never overwrites. On exit 1 state the cause in one line; do not undo the Accept or Commit.
+
+### Task branch
+
+Dev profile only. After the commit, the work branch Intake made (`intake.py work-branch`) or the task worktree the person chose (`New task in a worktree`) goes back to the branch the task started from. It runs last of all: after the retrospective, after `worktree.py cleanup` (dev.md) and after `.active` and this task's index line are deleted (`.active` lives inside a task worktree, so it goes first), and also on the `continue` path (`resume.md` item 1). In a worktree case the task worktree is removed with its git-ignored files (such as `.env.local`); only the task folder was copied to the main checkout first.
+
+1. Run `python3 "${CLAUDE_PLUGIN_ROOT}/l4-tools-guards/scripts/task-branch.py" cleanup --location "<task location>" --task "<absolute task folder>"` and show its one line (`task-branch: …`). Exit 0 is done or nothing to do, exit 1 is kept (the line names the reason), exit 2 is bad arguments.
+2. After a `removed worktree` line, tell the person to close this session: its folder is gone. Do the same after a `kept` line that ends with `this session's folder is gone, close this session` (the worktree was removed but the branch delete was refused).
+3. Never undo the commit. A branch or worktree whose tip has commits after the task commit, or no longer holds it (the line says `no longer holds the task commit (amended or reset)`), or whose task commit cannot be resolved (the line says `the task commit <sha> cannot be resolved`), is kept with one line like any other kept case. On any other kept branch or worktree there is nothing else to do: say nothing more (item 2 aside), and do not switch, merge, delete or force anything by hand.

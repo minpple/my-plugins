@@ -202,6 +202,16 @@ class HostsTest(unittest.TestCase):
             self.assertIn(text, row[2])
         self.assertNotIn('not available', row[1])
 
+    def test_g3_commit_is_asked_on_codex(self):
+        """Q49, criterion 10: the commit exception is Claude Code only; the branch cleanup is the same; dev.md names no host."""
+        row = self.find('Commit after the G3 answer')
+        self.assertIn('G2 permission dialog', ' '.join(row))
+        for text in ('asked as before', 'only on Claude Code', '`task-branch.py cleanup` runs as on Claude Code'):
+            self.assertIn(text, row[2], text)
+        dev = (helpers.REPO / 'l1-orchestration' / 'profiles' / 'dev.md').read_text(encoding='utf-8').lower()
+        for word in ('codex', 'antigravity', 'claude code'):
+            self.assertNotIn(word, dev, word)
+
     def test_rows_present(self):
         for word in ('AskUserQuestion', '`Workflow`', '`SendMessage`', 'hand-back', '`Bash`', 'WebFetch',
                      'CLAUDE_CODE_SESSION_ID', 'G2', '/my-agent:monitor', '.claude/worktrees', 'isolation',

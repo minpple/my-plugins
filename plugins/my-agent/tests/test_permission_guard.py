@@ -2,12 +2,17 @@
 while a task is active, for the session that owns it, on Claude Code."""
 import importlib.util
 import json
+import os
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
-from helpers import CLAUDE_HOOK_ENV, L4, make_task, run_hook
+from helpers import CLAUDE_HOOK_ENV, L4, clean_task_env, make_task, run_hook
+import ma_active
+import ma_g3
+from test_g3_answer import G3Q, TASK, bash_entry, call_entry, filler, good_entries, record, result_entry, write_transcript
 
 SID = 's-owner'
 SCRIPT = 'permission-guard.py'
@@ -204,6 +209,253 @@ class ErrorTest(Base):
             with self.subTest(rule=rule):
                 with self.assertRaises(ValueError):
                     pg.hit(rule, 'Read', ['x'], ['x'], self.L)
+
+
+ASKED = 'my-agent permission rules: `Bash(git commit:*)` asks before '
+
+
+class G3CommitTest(Base):
+    """The person's G3 answer approves one qualifying commit (architecture 4.4 "Permission guard", Q49): the record
+    `g3-answer.json`, the session transcript at `transcript_path`, the use-up rule. Everything else still asks."""
+    COMMIT = "git commit -m 'parser: accept empty lines' -m 'criteria: 1, 2'"
+
+    def setUp(self):
+        super().setUp()
+        self.T = self.task()
+        self.path = self.root / 'transcript.jsonl'
+        self.reset()
+
+    def reset(self, rec=None, entries=None):
+        write_transcript(self.path, entries if entries is not None else good_entries())
+        self.put(rec if rec is not None else record())
+
+    def put(self, rec):
+        (self.T / ma_g3.RECORD).write_text(rec if isinstance(rec, str) else json.dumps(rec), encoding='utf-8')
+
+    def used(self):
+        rec = ma_g3.read(self.T)
+        return rec['used'] and rec['used']['how']
+
+    def commit(self, cmd=None, **kw):
+        kw.setdefault('transcript_path', str(self.path))
+        kw.setdefault('tool_use_id', 'toolu_cur')
+        kw.setdefault('permission_mode', 'default')
+        return self.bash(cmd or self.COMMIT, **kw)
+
+    def assertAsked(self, got):
+        decision, reason = got
+        self.assertEqual(decision, 'ask')
+        # today's reason: `git commit:*`, or `git * commit*` for `git -C x commit`
+        self.assertTrue(reason.startswith('my-agent permission rules: `Bash(git ') and ' asks before `git ' in reason
+                        and reason.endswith(' (G2)'), reason)
+
+    def test_a_qualifying_commit_is_allowed_in_every_mode_but_bypass(self):
+        for mode in ('default', 'acceptEdits', 'plan', 'auto', 'dontAsk'):
+            with self.subTest(mode=mode):
+                self.reset()
+                decision, reason = self.commit(permission_mode=mode)
+                self.assertEqual(decision, 'allow')
+                self.assertEqual(reason, 'my-agent permission rules: the person\'s G3 answer `Commit` (10:01) '
+                                         f'approves this one commit (task {TASK})')
+                self.assertEqual(self.used(), 'allowed')
+                self.assertTrue(ma_g3.read(self.T)['used']['at'])
+
+    def test_bypass_permissions_stays_a_deny(self):
+        decision, reason = self.commit(permission_mode='bypassPermissions')
+        self.assertEqual(decision, 'deny')
+        self.assertIn('bypassPermissions', reason)
+        self.assertEqual(self.used(), 'asked')
+
+    def test_the_other_remote_takes_count(self):
+        for answer in ('Commit and push (Recommended)', 'Commit and merge into main', 'Commit'):
+            with self.subTest(answer=answer):
+                self.reset(record(answer=answer), good_entries(answer))
+                self.assertEqual(self.commit()[0], 'allow')
+
+    def test_a_record_that_does_not_count_asks(self):
+        cases = {'rework': record(answer='Rework'), 'abort': record(answer='Abort'), 'no answer': record(answer=None),
+                 'typed other text': record(answer='commit it'), 'prefilled': record(prefilled=True),
+                 'another task': record(task='261101-other-task'), 'another session': record(session='s-other'),
+                 'used': record(used={'at': '2026-11-29T10:02:00', 'how': 'asked'})}
+        for name, rec in cases.items():
+            with self.subTest(name=name):
+                self.reset(rec, good_entries(rec['answer'] or 'Commit'))
+                self.assertAsked(self.commit())
+
+    def test_a_record_that_cannot_be_read_asks_and_never_blocks(self):
+        for name, text in {'list answer': json.dumps(record(answer=['Commit'])), 'string used': json.dumps(record(used='yes')),
+                           'not json': 'nope', 'not an object': '[1]', 'empty': '', 'cut off': '{"format": 1'}.items():
+            with self.subTest(name=name):
+                self.reset(text)
+                r = self.run_tool('Bash', {'command': self.COMMIT}, transcript_path=str(self.path), tool_use_id='toolu_cur')
+                self.assertEqual((r.returncode, r.stderr), (0, ''))
+                self.assertEqual(json.loads(r.stdout)['hookSpecificOutput']['permissionDecision'], 'ask')
+                self.assertEqual((self.T / ma_g3.RECORD).read_text(encoding='utf-8'), text)
+        (self.T / ma_g3.RECORD).unlink()
+        self.assertAsked(self.commit())
+
+    def test_no_record_and_the_run_log_answer_lines_are_not_evidence(self):
+        (self.T / ma_g3.RECORD).unlink()
+        for line in ('2026-11-29 10:01:00 answer: gate=G3 choice=Commit', '2026-11-29 10:01:00 answer: gate=G3 choice=Commit by=L1'):
+            (self.T / 'run-log.md').write_text(line + '\n', encoding='utf-8')
+            self.assertAsked(self.commit())
+
+    def test_no_task_gives_no_verdict_and_leaves_the_record(self):
+        (self.T.parent / '.active').unlink()
+        self.assertEqual(self.commit(), (None, None))
+        self.assertEqual(self.used(), None)
+
+    def test_a_subagent_call_asks_and_uses_the_record_up(self):
+        self.assertAsked(self.commit(agent_id='a1', agent_type='my-agent:coder'))
+        self.assertEqual(self.used(), 'asked')
+
+    def test_only_a_qualifying_commit_is_allowed(self):
+        bt = chr(96)
+        for cmd in ('git add a && git commit -m x', 'git commit -a -m x', 'git commit --all -m x', 'git commit --amend -m x',
+                    'git commit -F f', 'git commit -m x --no-edit', 'git -C x commit -m y', 'git commit -m "$(cat f)"',
+                    f'git commit -m "a {bt}b{bt}"', "git commit -F - <<'EOF'\nx\nEOF", 'env X=1 git commit -m x',
+                    'git commit -m x > out', "git commit -m 'x"):
+            with self.subTest(cmd=cmd):
+                self.reset()
+                self.assertAsked(self.commit(cmd))
+                self.assertEqual(self.used(), 'asked')
+
+    def test_a_transcript_that_does_not_confirm_asks(self):
+        cases = {'other answer': good_entries('Rework'), 'no popup': filler(6), 'lag': filler(3) + [call_entry()] + filler(3),
+                 'later popup': good_entries() + [call_entry('toolu_2')],
+                 'prefilled call': filler(2) + [call_entry(answers={G3Q: 'Commit'}), result_entry()],
+                 'replay': good_entries() + [bash_entry('toolu_old', "git commit -m 'x'")],
+                 'replay, asked form': good_entries() + [bash_entry('toolu_old', 'git add a && git commit -m x')]}
+        for name, entries in cases.items():
+            with self.subTest(name=name):
+                self.reset(entries=entries)
+                self.assertAsked(self.commit())
+                self.assertEqual(self.used(), 'asked')
+
+    def test_no_transcript_path_asks(self):
+        for kw in ({'transcript_path': ''}, {'transcript_path': str(self.root / 'missing.jsonl')}):
+            with self.subTest(kw=kw):
+                self.reset()
+                self.assertAsked(self.commit(**kw))
+        self.reset()
+        self.assertAsked(self.bash(self.COMMIT, tool_use_id='toolu_cur', permission_mode='default'))   # no key at all
+
+    def test_the_current_call_in_the_transcript_is_not_a_replay(self):
+        self.reset(entries=good_entries() + [bash_entry('toolu_cur', self.COMMIT)])
+        self.assertEqual(self.commit()[0], 'allow')
+
+    def test_the_first_attempt_uses_the_answer_up(self):
+        self.assertEqual(self.commit()[0], 'allow')
+        self.assertAsked(self.commit("git commit -m 'fix'"))
+        self.assertEqual(self.used(), 'allowed')   # the first mark stays
+        self.reset()
+        self.assertAsked(self.commit('git commit -a -m x'))   # an asked attempt uses it up too
+        self.assertAsked(self.commit())
+        self.assertEqual(self.used(), 'asked')
+
+    def test_a_record_rewritten_after_an_earlier_attempt_does_not_count_again(self):
+        self.assertEqual(self.commit()[0], 'allow')
+        self.reset(entries=good_entries() + [bash_entry('toolu_cur', self.COMMIT)])   # the script puts `used: null` back
+        self.assertAsked(self.commit("git commit -m 'second' -m 'criteria: 1'", tool_use_id='toolu_second'))
+
+    def why(self):
+        return (ma_g3.read(self.T)['used'] or {}).get('why')
+
+    def test_an_asked_use_keeps_the_reason_and_the_ask_text_stays(self):
+        bt = chr(96)
+        causes = {'no transcript_path': ({'transcript_path': ''}, self.COMMIT, 'the session transcript does not confirm'),
+                  'no matching entry': ({}, self.COMMIT, 'the session transcript does not confirm', filler(6)),
+                  'not a qualifying commit': ({}, f'git commit -m "a {bt}b{bt}"', 'not a qualifying commit'),
+                  'a subagent call': ({'agent_id': 'a1', 'agent_type': 'my-agent:coder'}, self.COMMIT, 'a subagent call'),
+                  'bypassPermissions': ({'permission_mode': 'bypassPermissions'}, self.COMMIT, 'bypassPermissions')}
+        for name, (kw, cmd, why, *entries) in causes.items():
+            with self.subTest(name=name):
+                self.reset(entries=entries[0] if entries else None)
+                decision, reason = self.commit(cmd, **kw)
+                self.assertEqual(decision, 'deny' if 'bypass' in name else 'ask')
+                self.assertEqual(self.used(), 'asked')
+                self.assertIn(why, self.why())
+                self.assertLessEqual(len(self.why()), 120)
+                if decision == 'ask':
+                    self.assertAsked((decision, reason))   # the dialog text is the one every other commit gets
+                    self.assertNotIn(self.why(), reason)
+                self.assertEqual(sorted(ma_g3.read(self.T)['used']), ['at', 'how', 'why'])
+
+    def test_an_allowed_use_has_no_reason(self):
+        self.assertEqual(self.commit()[0], 'allow')
+        self.assertEqual(sorted(ma_g3.read(self.T)['used']), ['at', 'how'])
+
+    def test_the_allow_text_comes_from_the_record_that_was_marked_used(self):
+        self.reset(record(answer='Commit and push (Recommended)', answered='2026-11-29T11:22:00'),
+                   good_entries('Commit and push (Recommended)'))
+        real = ma_g3.evidence
+
+        def swapped(active, inp):   # the record is replaced while the evidence is tested
+            out = real(active, inp)
+            self.put(record(answer='Commit', answered='2026-11-29T12:34:00'))
+            return out
+        inp = {'tool_name': 'Bash', 'tool_input': {'command': self.COMMIT}, 'session_id': SID, 'cwd': str(self.L),
+               'permission_mode': 'default', 'transcript_path': str(self.path), 'tool_use_id': 'toolu_cur'}
+        with clean_task_env(MA_HOST='claude'):
+            active = ma_active.find_active(str(self.L))
+            with mock.patch.object(ma_g3, 'evidence', swapped):
+                out = pg.g3_commit(inp, active)
+        self.assertEqual(out['hookSpecificOutput']['permissionDecision'], 'allow')
+        self.assertIn('`Commit` (12:34)', out['hookSpecificOutput']['permissionDecisionReason'])
+        self.assertEqual(self.used(), 'allowed')
+
+    def test_a_record_replaced_by_another_popup_between_evidence_and_mark_is_not_used_up(self):
+        self.reset(record(answer='Commit (Recommended)'), good_entries())
+        real = ma_g3.evidence
+
+        def swapped(active, inp):   # another popup's record replaces the one the evidence was for
+            out = real(active, inp)
+            self.put(record(tool_use_id='toolu_other', answer='Commit and push', answered='2026-11-29T12:34:00'))
+            return out
+        inp = {'tool_name': 'Bash', 'tool_input': {'command': self.COMMIT}, 'session_id': SID, 'cwd': str(self.L),
+               'permission_mode': 'default', 'transcript_path': str(self.path), 'tool_use_id': 'toolu_cur'}
+        with clean_task_env(MA_HOST='claude'):
+            active = ma_active.find_active(str(self.L))
+            with mock.patch.object(ma_g3, 'evidence', swapped):
+                out = pg.g3_commit(inp, active)
+        self.assertIsNone(out)   # not allowed: the commit is asked
+        self.assertIsNone(self.used())   # and the new record is still live
+        self.assertTrue(ma_g3.live(self.T))
+
+    def test_a_record_that_cannot_be_marked_used_asks(self):
+        if os.geteuid() == 0:
+            self.skipTest('root can write a read-only folder')
+        os.chmod(self.T, 0o555)
+        try:
+            self.assertAsked(self.commit())
+        finally:
+            os.chmod(self.T, 0o755)
+        self.assertEqual(self.used(), None)
+
+    def test_a_push_asks_and_leaves_the_record_live(self):
+        for cmd in ('git push origin HEAD:main', 'git push', 'git status'):
+            with self.subTest(cmd=cmd):
+                decision, _ = self.commit(cmd)
+                self.assertEqual(decision, 'ask' if 'push' in cmd else None)
+                self.assertTrue(ma_g3.live(self.T))
+
+    def test_other_hosts_give_no_output_and_leave_the_record(self):
+        for host in ('codex', 'antigravity'):
+            with self.subTest(host=host):
+                r = self.run_tool('Bash', {'command': self.COMMIT}, env={'MA_HOST': host}, transcript_path=str(self.path),
+                                  tool_use_id='toolu_cur')
+                self.assertEqual((r.returncode, r.stdout, r.stderr), (0, '', ''))
+                self.assertTrue(ma_g3.live(self.T))
+
+    def test_a_deny_rule_still_wins(self):
+        self.assertEqual(self.commit('cat .env && ' + self.COMMIT)[0], 'deny')
+
+    def test_the_step_never_exits_two(self):
+        (self.T / ma_g3.RECORD).unlink()
+        (self.T / ma_g3.RECORD).mkdir()   # a folder where the record should be: unreadable
+        r = self.run_tool('Bash', {'command': self.COMMIT}, transcript_path=str(self.path), tool_use_id='toolu_cur')
+        self.assertEqual((r.returncode, r.stderr), (0, ''))
+        self.assertEqual(json.loads(r.stdout)['hookSpecificOutput']['permissionDecision'], 'ask')
 
 
 class MatcherTest(unittest.TestCase):

@@ -20,6 +20,13 @@ Rules, in the permission rule syntax (a rule in any other form is an error):
 Verdicts: a `deny` rule is a deny and wins over any ask; an `ask` rule is a G2 ask. With `permission_mode`
 `bypassPermissions` an ask becomes a deny (Claude Code may run a hook ask there without a prompt).
 
+The one exception to "every `git commit` asks" (architecture 4.4 "Permission guard", Q49): after the deny rules and in
+front of the ask rules, a commit-shaped Bash command while the G3 record `g3-answer.json` is live (the person's counted
+popup answer, written by the hook `g3-answer.py`) gets `allow` when `ma_g3.evidence` holds (a qualifying
+`git commit -m '…'`, this task and session, no subagent, not `bypassPermissions`, and a session transcript that
+confirms the record) and `ma_g3.use_up` could mark the record used. The first commit attempt uses the answer up,
+allowed or asked. Every other case, an error included, falls through to the ask rules. Pushes are never touched.
+
 It acts on Claude Code only: on Codex and Antigravity it prints nothing and exits 0. Any error → exit 2 with
 `permission-guard: <Type>: <message>`, so the call is blocked.
 """
@@ -32,6 +39,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'lib'))
 import ma_active  # noqa: E402
 import ma_bash  # noqa: E402
+import ma_g3  # noqa: E402
 import ma_host  # noqa: E402
 
 RULES = Path(__file__).resolve().parents[1] / 'permissions' / 'permissions.json'
@@ -40,6 +48,7 @@ TEXT_MAX = 200
 
 DENY = 'my-agent permission rules: `{rule}` denies {what}; not allowed during a my-agent task'
 ASK = 'my-agent permission rules: `{rule}` asks before {what} (G2)'
+ALLOW = ('my-agent permission rules: the person\'s G3 answer `{answer}` ({at}) approves this one commit (task {task})')
 BYPASS = ('my-agent permission rules: `{rule}` asks before {what}; the bypassPermissions mode may run an ask without '
           'the G2 dialog, so it is denied')
 
@@ -143,8 +152,36 @@ def output(decision: str, reason: str) -> dict:
                                    'permissionDecisionReason': reason}}
 
 
+def g3_commit(inp: dict, active):
+    """The person's G3 answer approves one commit (architecture 4.4, Q49): for a commit-shaped Bash command while the
+    record `g3-answer.json` is live, test the evidence (`ma_g3.evidence`) and use the record up (`allowed` when it held,
+    else `asked`: the first commit attempt after the answer uses it up, and the reason the evidence gave is kept as
+    `used.why`). Returns an `allow` output only when the evidence held and the record was marked used; None otherwise, so
+    the ask rules run unchanged. `mark_used` reads the record again and marks it only when it is still the record the
+    evidence was for (the same `tool_use_id`); a record another popup replaced in between is not used up and the commit
+    is asked. It is a check, not a lock. The allow text comes from the record `mark_used` wrote, not from an earlier
+    read. Any error gives None."""
+    try:
+        ti = inp.get('tool_input')
+        if inp.get('tool_name') != 'Bash' or not isinstance(ti, dict) or not ma_g3.commit_shaped(ti.get('command')):
+            return None
+        T = active.task_dir
+        before = ma_g3.read(T)
+        if before is None or not ma_g3.live(T):
+            return None
+        ok, why = ma_g3.evidence(active, inp)
+        uid = before['tool_use_id']
+        rec = ma_g3.mark_used(T, 'allowed', None, uid) if ok else ma_g3.mark_used(T, 'asked', why, uid)
+        if rec is None or not ok:
+            return None
+        return output('allow', ALLOW.format(answer=ma_g3.bare_label(rec['answer']), at=(rec['answered'] or '')[11:16],
+                                            task=active.task))
+    except Exception:
+        return None
+
+
 def judge(inp: dict, rules: dict = None):
-    """Hook output (deny or ask) for one Claude Code input, or None to let the call through."""
+    """Hook output (allow, deny or ask) for one Claude Code input, or None to let the call through."""
     cwd = inp.get('cwd') or os.getcwd()
     active = ma_active.find_active(cwd)
     if active is None or not ma_active.owns(active, inp):
@@ -157,6 +194,9 @@ def judge(inp: dict, rules: dict = None):
         what = hit(rule, tool, texts, paths, cwd)
         if what:
             return output('deny', DENY.format(rule=rule, what=what))
+    allowed = g3_commit(inp, active)
+    if allowed:
+        return allowed
     for rule in rules['ask']:
         what = hit(rule, tool, texts, paths, cwd)
         if what:

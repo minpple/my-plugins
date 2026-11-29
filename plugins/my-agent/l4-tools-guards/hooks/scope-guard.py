@@ -40,6 +40,9 @@ Every role, the verifier and reviewer included, is denied a write to the check r
 `<task folder>/checks/` (architecture 4.4 "Record deny"): only `check-commands.py` writes them. This check follows the
 secret-path check and comes before every role rule; a Bash command whose write targets cannot be told is left to the
 checks after it.
+The same holds for the G3 record `<task folder>/g3-answer.json` (4.4 "Record deny for the G3 answer", `ma_g3.deny_reason`):
+every role is denied a write of it and a run of the hook `g3-answer.py`, and a Bash command whose write targets cannot
+be told is denied while the person's G3 answer is unused. This check sits right after the check-record deny.
 Paths compare without case (ma_path). Any error → exit 2, so the call is blocked
 (`onFailure: block` covers a crash or timeout).
 """
@@ -56,6 +59,7 @@ import ma_active  # noqa: E402
 import ma_bash  # noqa: E402
 import ma_blueprint  # noqa: E402
 import ma_data  # noqa: E402
+import ma_g3  # noqa: E402
 import ma_host  # noqa: E402
 import ma_logline  # noqa: E402
 import ma_plan  # noqa: E402
@@ -330,6 +334,9 @@ def check(inp: dict, role: str, active) -> Optional[str]:
     for p in writes or []:
         if ma_schema.is_record_path(p, active.task_dir):
             return ma_schema.RECORD_DENY.format(task=active.task, folder=active.task_dir)
+    g3 = ma_g3.deny_reason(tool, ti, cwd, active)   # the G3 record: its writes, the writer, unknown targets while live
+    if g3:
+        return g3
     for p in reads:
         if not (any(under(p, root) for root in r.read)
                 or (role != 'gate-analyst' and (in_scratchpad(p, inp.get('session_id'), inp)

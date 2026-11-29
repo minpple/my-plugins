@@ -69,6 +69,7 @@ ARTIFACTS = [
     ('verify.md', ['7'], 'my-agent:verifier', [('l2-design-judge/agents/verifier.md', 'h', '`verify.md` format')]),
     ('review.md', ['8'], 'my-agent:reviewer', [('l2-design-judge/agents/reviewer.md', 'h', '`review.md` format')]),
     ('deliverable/', ['8'], 'L1', [(ARCH, 'b', 'Storing the deliverable after G3')]),
+    ('g3-answer.json', ['8'], 'L4 g3-answer.py · permission-guard.py', [('l4-tools-guards/hooks/g3-answer.py', 'doc', None)]),
     ('gate-tally.md', ['R'], 'L4 gate-report.py tally', [('l2-design-judge/agents/gate-analyst.md', 'h', 'Input')]),
     ('gate-report.md', ['R'], 'my-agent:gate-analyst',
      [('l2-design-judge/agents/gate-analyst.md', 'h', '`gate-report.md` format')]),

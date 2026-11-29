@@ -624,6 +624,21 @@ class SessionFolderCheck(unittest.TestCase):
             self.assertIn(deletion, item, name)
             self.assertLess(item.index(remove), item.index(deletion), name)
 
+    def test_task_branch_cleanup_comes_after_the_active_deletion(self):
+        # Q49, criterion 10: `.active` lives inside a task worktree, so the branch cleanup is last, on both paths that end a dev task
+        l1 = REPO / 'l1-orchestration'
+        dev = (PROFILES / 'dev.md').read_text(encoding='utf-8')
+        resume = (l1 / 'resume.md').read_text(encoding='utf-8')
+        items = {
+            'dev': next(l for l in dev.splitlines() if 'do its "Retrospective"' in l),
+            'continue': next(l for l in resume[resume.index('## continue'):].splitlines() if l.startswith('1. ')),
+        }
+        for name, item in items.items():
+            self.assertIn('retro.md "Task branch"', item, name)
+            self.assertLess(item.index('delete `.active`'), item.index('retro.md "Task branch"'), name)
+        retro = (l1 / 'retro.md').read_text(encoding='utf-8')
+        self.assertIn('task-branch.py" cleanup', retro[retro.index('### Task branch'):])
+
 
 class UnitCopiesProfilesTest(unittest.TestCase):
     """2026-11-27: coder units of a parallel group run in per-unit copies in every profile (`unit-copies.md`)."""

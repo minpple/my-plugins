@@ -83,6 +83,6 @@ When the person picks `New task in a worktree` (Intake item 1):
 
 1. Compute the task ID first (Intake item 4: the facts call's `date:` and `ids:` lines and the slug).
 2. Make sure `.claude/worktrees/` is excluded (the `git check-ignore` / `info/exclude` step of `build.md` step 3A item 2).
-3. Run `git worktree add -b my-agent-task/<task-id> <task location>/.claude/worktrees/task-<task-id>` as one command (absolute path).
-4. Tell the person to open a new session in that folder and send the request again.
+3. Run `python3 "${CLAUDE_PLUGIN_ROOT}/l4-tools-guards/scripts/task-branch.py" worktree --location "<task location>" --task-id <task-id>` as one command. It makes the worktree `<task location>/.claude/worktrees/task-<task-id>` on `my-agent-task/<task-id>` and records the branch it came from. Show its printed line; on `not created`, say the cause in one line and stop.
+4. Tell the person to open a new session in that folder and send the request again, and that the task worktree is removed after the task commit, git-ignored files in it (such as `.env.local`) included; only the task folder is copied to the main checkout first.
 5. Create nothing else: no `.active`, task folder or run-log line, so the two-question popup (`qn=1`/`qn=2`) is not recorded here.

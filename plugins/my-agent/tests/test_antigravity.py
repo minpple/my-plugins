@@ -361,6 +361,14 @@ class AntigravityModelsAndDocsTest(unittest.TestCase):
         for bad in ('fallback', 'workaround'):
             self.assertNotIn(bad, text.lower())
 
+    def test_hosts_antigravity_g3_commit_is_asked(self):
+        """Q49, criterion 10: the commit exception is Claude Code only; the branch cleanup is the same."""
+        text = HOSTS_AGY.read_text(encoding='utf-8')
+        row = next(l for l in text.splitlines() if l.startswith('| Commit after the G3 answer'))
+        for word in ('force_ask', 'asked as before', 'only on Claude Code', '`task-branch.py cleanup` runs as on Claude Code'):
+            self.assertIn(word, row, word)
+        self.assertLess(len(text), 11500)
+
     def test_isolation_row_says_no_unit_copies(self):
         """Criterion 3: Antigravity does not use unit copies; coder units of one parallel group run one at a time."""
         row = next(l for l in HOSTS_AGY.read_text(encoding='utf-8').splitlines() if l.startswith('| `isolation: "worktree"`'))

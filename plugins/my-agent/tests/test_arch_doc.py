@@ -167,7 +167,7 @@ class ArchDocTest(unittest.TestCase):
     def test_decision_log_has_q39_and_q40_once_after_q38(self):
         rows = re.findall(r'^\| (Q\d+) \|', self.text, re.M)
         self.assertEqual(len(rows), len(set(rows)), rows)
-        self.assertEqual(rows[-8:], ['Q41', 'Q42', 'Q43', 'Q44', 'Q45', 'Q46', 'Q47', 'Q48'])
+        self.assertEqual(rows[-9:], ['Q41', 'Q42', 'Q43', 'Q44', 'Q45', 'Q46', 'Q47', 'Q48', 'Q49'])
         q39 = next(l for l in self.text.splitlines() if l.startswith('| Q39 |'))
         q40 = next(l for l in self.text.splitlines() if l.startswith('| Q40 |'))
         self.assertIn('capped at 3 rounds', q39)
@@ -271,7 +271,9 @@ class ArchDocTest(unittest.TestCase):
 
     def test_status_line_starts_with_the_newest_entry(self):
         line = re.search(r'^- Status: .*$', self.text, re.M).group(0)
-        self.assertTrue(line.startswith('- Status: design draft v0.87 (2026-11-28, plugin 0.37.1:'), line[:110])
+        self.assertTrue(line.startswith('- Status: design draft v0.88 (2026-11-29, plugin 0.38.0:'), line[:110])
+        self.assertIn('v0.87 (2026-11-28, plugin 0.37.1:', line)
+        self.assertNotIn('design draft v0.87', line)
         self.assertIn('v0.86 (2026-11-27, plugin 0.37.0:', line)
         self.assertNotIn('design draft v0.86', line)
         self.assertIn('v0.84 (2026-11-26, plugin 0.35.0:', line)
@@ -725,7 +727,8 @@ class ArchDocTest(unittest.TestCase):
     def test_interpreter_writes_and_their_limit(self):
         self.assertNotIn('For example, writing a file with `python -c`.', self.text)
         risk = self.bullet('### 4.4 ', '### 4.5 ', '- **remaining risk:**')
-        self.assert_words(risk, ('interpreter_writes', 'scope-guard', 'plan-approved-check', 'verdict'))
+        self.assert_words(risk, ('interpreter_writes', 'scope-guard', 'plan-approved-check', 'verdict',
+                                 '`g3-answer.py`', 'a script file that calls', 'transcript'))
         bullet = self.bullet('### 4.12 ', '### 4.13 ', '- **Inline interpreter code (2026-11-22, plugin 0.25.0; #92):**')
         self.assertGreater(len(bullet.splitlines()), 10)
         self.assert_words(bullet, (
@@ -1180,6 +1183,412 @@ class ArchDocTest(unittest.TestCase):
         self.assert_words(script, ('`work-branch`', '`--task-id`'))
         section = self.section('### 4.8.2 ', '### 4.9 ')
         self.assert_words(section, ('`intake.py work-branch`', 'my-agent-task/<task-id>'))
+
+    def test_g3_commit_exception_in_permission_guard(self):
+        """Criteria 1-5, 10: the exception, its evidence, the record, the transcript check and the use-up rule."""
+        guard = self.bullet('### 4.4 ', '### 4.5 ', '- **Permission guard (2026-11-23, plugin 0.26.0):**')
+        lines = guard.splitlines()
+
+        def sub(prefix):
+            return next(l for l in lines if l.startswith(prefix))
+
+        self.assert_words(sub("  - **The person's G3 commit (2026-11-29, plugin 0.38.0, Q49):**"), (
+            '`allow`', 'no G2 dialog', '`git commit` with one or more `-m <message>` options and nothing else',
+            'single quotes', 'after its deny rules', 'in front of its ask rules', 'only when the evidence held',
+            'marked used', 'falls through to the ask rules', 'every permission mode but `bypassPermissions`'))
+        self.assert_words(sub('  - **The G3 record'), (
+            '`g3-answer.json`', '`g3-answer.py`', '`AskUserQuestion`', '`PreToolUse`', '`PostToolUse`', 'timeout 10',
+            'no `onFailure: block`', 'temporary file and a rename', '`prefilled`', '`tool_use_id`', '`answer`', '`used`',
+            '` (Recommended)`', '`Commit and push`', '`Commit and merge into <branch>`', '· G3', 'live',
+            'two G3 questions', 'replaces', "L1's run-log `answer gate=G3` lines are never evidence"))
+        self.assert_words(sub('  - **Evidence'), (
+            'no `agent_id`', '`permission_mode` not `bypassPermissions`', '`session_id`', '`.active` `session:`',
+            '`prefilled` false', '`transcript_path`', 'stays a deny'))
+        self.assert_words(sub('  - **The transcript check'), (
+            '`transcript_path`', 'written by Claude Code, not by the hook', '`isSidechain`', '`toolUseResult.answers`',
+            'no non-empty `answers`', 'no later main-session `AskUserQuestion`', 'replay', 'commit-shaped',
+            'the block whose `id` is the current call', 'lag', 'there is no retry', 'the commit is asked'))
+        self.assert_words(sub('  - **Use-up'), (
+            'first commit attempt', 'allowed or asked', 'rewrote', '`used: null`', 'the transcript shows',
+            'cannot write the record', 'the commit is asked', 'commit that fails after the allow'))
+        self.assert_words(sub('  - **Still asked'), (
+            '`git push`', "the remote take's push", 'delegated approval', 'a subagent', 'another task', '`Rework`',
+            '`Abort`', 'typed in Other', 'neither allowed nor blocked', 'no helper raises', '`bypassPermissions`', 'a deny'))
+        self.assert_words(sub('  - **Hosts:**'), ('Claude Code only', 'Codex', 'Antigravity'))
+        relation = next(l for l in self.git_guard_bullet().splitlines() if '**Relation to the permission guard:**' in l)
+        self.assertIn("except the one commit after the person's own G3 answer", relation)
+        commit = self.line_of('- **Commit after G3 (2026-11-29, plugin 0.38.0, Q49):**')
+        self.assert_words(commit, ("person's own G3", 'no G2 dialog', 'every other commit', 'every `git push`'))
+        self.assertNotIn('This double check is intended', self.text)
+        self.assertNotIn('Even then, commit and push go through the G2 `ask`', self.text)
+
+    def test_g3_take_labels_stay_english_in_design(self):
+        """Criterion 1: the G3 take labels stay English in every request language, in the language rule, 4.4 and Q49."""
+        words = ('`Commit`', '`Commit and push`', '`Commit and merge into <branch>`', '` (Recommended)`',
+                 'stay in English in every request language', 'only the question and the option descriptions',
+                 '`커밋 (Recommended)`', 'not counted')
+        language = self.line_of('- **Language (v0.28, 2026-10-28):**')
+        self.assert_words(language, words[:5] + ('G3',))
+        guard = self.bullet('### 4.4 ', '### 4.5 ', '- **Permission guard (2026-11-23, plugin 0.26.0):**')
+        record = next(l for l in guard.splitlines() if l.startswith('  - **The G3 record'))
+        self.assert_words(record, words[4:])
+        self.assert_words(self.line_of('| Q49 |'), words[4:6] + words[7:])
+        bullet = self.bullet('### 4.4 ', '### 4.5 ', '- **Record deny for the G3 answer (2026-11-29, plugin 0.38.0, Q49):**')
+        self.assert_words(bullet, ('outside that window such a command is run as before', 'nothing is denied for an unknown target'))
+
+    def test_g3_writer_run_limit_is_a_general_class_in_design(self):
+        """Criterion 2: the deny covers the forms the guards recognise from the command; any other run of the writer is an
+        accepted limit as a class (examples, not a closed list), inside and outside the live window alike."""
+        deny = self.bullet('### 4.4 ', '### 4.5 ', '- **Record deny for the G3 answer (2026-11-29, plugin 0.38.0, Q49):**')
+        runs = next(l for l in deny.splitlines() if l.startswith('  - **`RECORD_DENY`:**'))
+        self.assert_words(runs, ('the forms the guards recognise from the command', 'the writer\'s file name'))
+        limit = next(l for l in deny.splitlines() if l.startswith('  - **Limit:**'))
+        self.assert_words(limit, (
+            'the forms the guards recognise from the command', "does not show the writer's file name that way",
+            'an accepted limit', 'a script path built from a variable', 'a glob', 'a pipe into a runner', '`xargs`',
+            '`python3 -m`', 'an unlisted runner such as `pypy3`', 'a renamed copy of the writer',
+            'a script file that calls the writer', 'examples of the class, not a closed list',
+            'inside and outside the live window alike', 'does not count unless it agrees with the transcript',
+            'a forged transcript is the separate accepted limit',
+            "a shell function that wraps a listed runner (`f() { bash; }; f <<< 'python3 /x/g3-answer.py post'`",
+            '`f` is not a listed runner, so the here-string is not counted'))
+        risk = self.bullet('### 4.4 ', '### 4.5 ', '- **remaining risk:**')
+        record = next(l for l in risk.splitlines() if l.startswith('  - **The G3 record'))
+        sec = self.section('### 4.12 ', '## 5. ')
+        head = "- Remaining risk, the hook `allow` for the person's G3 commit (2026-11-29, plugin 0.38.0, Q49):"
+        a = sec.index(head)
+        twelve = sec[a:sec.index('\n- ', a + 4)]
+        q49 = self.line_of('| Q49 |')
+        guard = self.bullet('### 4.4 ', '### 4.5 ', '- **Permission guard (2026-11-23, plugin 0.26.0):**')
+        g3_record = next(l for l in guard.splitlines() if l.startswith('  - **The G3 record'))
+        check = next(l for l in guard.splitlines() if l.startswith('  - **The transcript check'))
+        for name, text in (('remaining risk', record), ('4.12', twelve)):
+            with self.subTest(place=name):
+                self.assert_words(text, ('the forms the guards recognise from the command', 'a pipe into a runner', '`xargs`',
+                                         '`python3 -m`', 'inside and outside the live window alike',
+                                         'a forged transcript is the separate accepted limit'))
+        self.assert_words(q49, ('the forms the guards recognise from the command', 'accepted limit',
+                                'a script file that calls the writer'))
+        self.assert_words(g3_record, ('the forms the guards recognise from the command',))
+        self.assert_words(check, ('does not count unless it agrees with the transcript',))
+        for text in (self.text,):
+            self.assertNotIn('Such a run outside the live window passes', text)
+            self.assertNotIn('passes like any unknown-target command', text)
+
+    def test_g3_transcript_limit_and_third_label_in_design(self):
+        """Criteria 2, 9, 10: what the transcript check stops and what it does not, the run forms the deny misses, the use-up reason."""
+        deny = self.bullet('### 4.4 ', '### 4.5 ', '- **Record deny for the G3 answer (2026-11-29, plugin 0.38.0, Q49):**')
+        limit = next(l for l in deny.splitlines() if l.startswith('  - **Limit:**'))
+        self.assert_words(limit, (
+            'stops a forged record alone', 'forges both the record and the transcript entries', 'is not stopped',
+            '`git commit` itself', 'an accepted limit', 'does not see', 'a script path built from a variable',
+            'other than `${CLAUDE_PLUGIN_ROOT}`', 'an unlisted runner', '`uv`', 'a renamed copy of the writer',
+            'and that check stops a forged record alone'))
+        risk = self.bullet('### 4.4 ', '### 4.5 ', '- **remaining risk:**')
+        record = next(l for l in risk.splitlines() if l.startswith('  - **The G3 record'))
+        self.assert_words(record, ('stops a forged record alone', 'forges both the record and the transcript entries', 'an accepted limit'))
+        for text in (limit, record):
+            self.assertNotIn('no command of the task can', text)
+            self.assertNotIn('not a hook or a command of the task', text)
+        sec = self.section('### 4.12 ', '## 5. ')
+        head = "- Remaining risk, the hook `allow` for the person's G3 commit (2026-11-29, plugin 0.38.0, Q49):"
+        a = sec.index(head)
+        end = sec.index('\n- ', a + 4)
+        self.assert_words(sec[a:end], ('script file of the task that forges both the record and the transcript entries',
+                                       'an accepted limit', '`git commit` itself'))
+        guard = self.bullet('### 4.4 ', '### 4.5 ', '- **Permission guard (2026-11-23, plugin 0.26.0):**')
+        use_up = next(l for l in guard.splitlines() if l.startswith('  - **Use-up'))
+        self.assert_words(use_up, ('the reason (`why`) from the evidence check', 'permission-guard allowed it',
+                                   'verdict-fresh-check.py', 'can still raise the dialog', 'stale judgment'))
+        record = next(l for l in guard.splitlines() if l.startswith('  - **The G3 record'))
+        self.assert_words(record, ('`why`',))
+        for label in ('`Commit and merge into <branch>`',):
+            self.assertIn(label, record)
+            self.assertIn(label, self.line_of('| Q49 |'))
+        self.assertNotIn('`Commit and merge into <default branch>`', record)
+        self.assertNotIn('`Commit and merge into <default branch>`', self.line_of('| Q49 |'))
+
+    def test_task_worktree_remove_runs_with_untracked_visible_in_design(self):
+        """Criterion 9: the worktree removal shows untracked files whatever the person's git config says; the kept line after a refused delete."""
+        cleanup = self.bullet('### 4.4 ', '### 4.5 ', '- **Task branch cleanup after the commit (2026-11-29, plugin 0.38.0, Q49):**')
+        worktree = next(l for l in cleanup.splitlines() if l.startswith('  - **Task worktree ('))
+        self.assert_words(worktree, (
+            '`git -c status.showUntrackedFiles=normal worktree remove <path>`', "the person's git config cannot hide an untracked file",
+            'the worktree was removed but the branch delete is refused', "`this session's folder is gone, close this session`"))
+        self.assert_words(self.line_of('| Q49 |'), ('`git -c status.showUntrackedFiles=normal worktree remove <path>`',))
+
+    def test_g3_record_deny_in_design(self):
+        """Criterion 2: only the hook writes the record; a run of the writer and an unknown target in the live window are denied."""
+        bullet = self.bullet('### 4.4 ', '### 4.5 ', '- **Record deny for the G3 answer (2026-11-29, plugin 0.38.0, Q49):**')
+        self.assert_words(bullet, (
+            '`g3-answer.json`', '`g3-answer.py`', '`verdict-fresh-check.py`', '`scope-guard.py`', 'subagents',
+            'before its `in_subagent` return', 'every `my-agent:` role', 'right after the secret-path check',
+            '`RECORD_DENY`', '`UNKNOWN_DENY`', '`ma_bash.write_targets`', '`ma_bash.interpreter_writes`',
+            'with any input', 'read forms', 'live', 'the window between the counted answer and the first commit attempt',
+            '`git add`', '`git checkout -- .`', '`Rework` or `Abort` answer', 'one `guard:` line'))
+        risk = self.bullet('### 4.4 ', '### 4.5 ', '- **remaining risk:**')
+        self.assertIn('the record deny reads the same write forms', risk)
+
+    def test_hook_allow_dependence_and_probe_in_design(self):
+        """Criterion 10: F7 and the 4.12 remaining risk say what a hook allow rests on, the probe, and the transcript lag."""
+        f7 = next(l for l in self.text.splitlines() if l.startswith('| F7 |'))
+        self.assert_words(f7, ('hook `allow`', 'permission guard', 'not as a tested fact', '4.12 remaining risk'))
+        sec = self.section('### 4.12 ', '## 5. ')
+        head = "- Remaining risk, the hook `allow` for the person's G3 commit (2026-11-29, plugin 0.38.0, Q49):"
+        a = sec.index(head)
+        risk = sec[a:sec.index('\n- ', a + 4)]
+        self.assert_words(risk, (
+            '`permissionDecision: allow`', 'skips the permission prompt', 'PreToolUse decision control',
+            'precedence is `deny` > `defer` > `ask` > `allow`', 'settings `ask` rule', 'a dependence on Claude Code',
+            'not a tested fact', 'probe of 2026-11-29', 'Claude Code 2.1.332', 'auto mode', 'one run',
+            '`tool_response.answers`', 'other modes', 'multi-select', 'other versions', '`transcript_path`',
+            "not in the probe's key list", 'written asynchronously', 'a missing result entry makes the check false',
+            'the commit is asked', 'no retry', 'every commit is asked as today', 'lag window', 'subagent', 'sidechain',
+            'the record alone', 'backlog'))
+
+    def test_hosts_commit_exception_claude_code_only(self):
+        """Criterion 10: 4.14 and 4.15 say the commit exception is Claude Code only and the branch cleanup is the same."""
+        for start, end in (('### 4.14 ', '### 4.15 '), ('### 4.15 ', '## 5. ')):
+            sec = self.section(start, end)
+            row = next(l for l in sec.splitlines() if l.startswith('| Commit after the G3 answer |'))
+            self.assert_words(row, ('Claude Code only', 'the commit asks', '`task-branch.py`', 'the same on'))
+
+    def test_task_branch_record_and_cleanup_in_design(self):
+        """Criteria 6-10: the work-branch and task-worktree records, the cleanup steps and where the rules put it."""
+        git = self.line_of('  - **Git check at Intake (2026-11-10):**')
+        self.assert_words(git, ('`my-agent-base`', '`branch.my-agent-task/<task-id>.my-agent-task`', '`(detached)`',
+                                '`git config`', '`task-branch.py cleanup`', 'not recorded:'))
+        worktree = self.line_of("  - **The person's task worktree (2026-11-01, item 19):**")
+        self.assert_words(worktree, ('`task-branch.py worktree --location', '`.my-agent-worktree`',
+                                     '`branch.my-agent-task/<task-id>.', 'close this session'))
+        copy_back = self.line_of('  - **Task log copy back (2026-11-23, plugin 0.27.0):**')
+        self.assertNotIn("that stays the person's step", copy_back)
+        cleanup = self.bullet('### 4.4 ', '### 4.5 ', '- **Task branch cleanup after the commit (2026-11-29, plugin 0.38.0, Q49):**')
+        self.assert_words(cleanup, (
+            '`task-branch.py cleanup`', '`Delivered: commit:<sha>`', 'the leftover check comes first',
+            '`git status --porcelain=v1 -z -uall`', 'git-ignored', 'paths under the task folder', '`(detached)`',
+            '`refs/remotes/origin/HEAD`', '`git fetch --no-recurse-submodules . <work branch>:refs/heads/<target>`', 'fast-forward',
+            'no merge commit', '`git switch <target>`', '`git branch -d <work branch>`', 'never `-D`',
+            'refused step stops the cleanup', 'nothing to do', '`git worktree list --porcelain`', 'the task log copy',
+            '`git merge --ff-only <work branch>`', '`git worktree remove <worktree path>`', 'no `--force`',
+            'does not compare the task ID', 'no push', 'no network call', 'close this session',
+            'task-branch: kept my-agent-task/<task-id>: uncommitted changes', 'exit 1', 'exit 2'))
+        order = self.line_of('3. Last, remove the `Cd(...)` rule with `worktree.py cleanup`')
+        self.assertLess(order.index('delete `.active`'), order.index('`task-branch.py cleanup`'))
+        cont = self.text[self.text.index('**If `Status: done` (the session was cut off'):]
+        cont = cont[:cont.index('\n')]
+        self.assertLess(cont.index('`worktree.py cleanup`'), cont.index('delete only `.active`'))
+        self.assertLess(cont.index('delete only `.active`'), cont.index('`task-branch.py cleanup`'))
+        self.assertNotIn('so only `.active` and the `Cd(...)` rule cleared"', cont)
+        q17 = next(l for l in self.text.splitlines() if l.startswith('| Q17 |'))
+        self.assertLess(q17.index('deletes only `.active`'), q17.index('`task-branch.py cleanup`'))
+        self.assertIn('`task-branch.py cleanup`', self.section('### 4.8.2 ', '### 4.9 '))
+
+    def test_task_worktree_cleanup_cases_in_design(self):
+        """Criteria 9, 10: the task worktree cleanup by whether the base already holds the commit, and the safe delete."""
+        cleanup = self.bullet('### 4.4 ', '### 4.5 ', '- **Task branch cleanup after the commit (2026-11-29, plugin 0.38.0, Q49):**')
+        lines = [l for l in cleanup.splitlines() if l.startswith('  - **Task worktree (')]
+        self.assertEqual(len(lines), 1)
+        worktree = lines[0]
+        self.assert_words(worktree, (
+            'the task log copy', 'in both cases',
+            'When the base lacks the commit', 'the main checkout is on the recorded base', 'leftover check',
+            '`git merge --ff-only <work branch>`',
+            'When the base already holds the commit', 'whatever the main checkout is on', 'whatever change it has',
+            'nothing is moved', '`git worktree remove <worktree path>`', 'no `--force`', 'the safe delete',
+            '`git branch -d <work branch>`', '`-c branch.<work>.remote=. -c branch.<work>.merge=refs/heads/<base>`',
+            'no upstream of its own', 'for that one command', 'no config is written', 'still refuses',
+            "plain `-d` compares", "main checkout's HEAD"))
+        self.assertLess(worktree.index('When the base lacks the commit'), worktree.index('When the base already holds the commit'))
+        self.assertLess(worktree.index('When the base already holds the commit'), worktree.index('`git worktree remove <worktree path>`'))
+        row = self.line_of('| Q49 |')
+        self.assert_words(row, ('already holds the commit', '`-c branch.<work>.remote=. -c branch.<work>.merge=refs/heads/<base>`'))
+
+    def test_g3_deny_code_of_a_runner_and_limit_wording_in_design(self):
+        """Criterion 2: what counts as the code of a runner, the hidden file name of the limit, the transcript sentence once."""
+        deny = self.bullet('### 4.4 ', '### 4.5 ', '- **Record deny for the G3 answer (2026-11-29, plugin 0.38.0, Q49):**')
+        runs = next(l for l in deny.splitlines() if l.startswith('  - **`RECORD_DENY`:**'))
+        self.assert_words(runs, (
+            'a bare argument or input file whose basename is `g3-answer.py` (any case',
+            'after any word shaped like a code flag', '`--eval`, `--print`, `--split-string`',
+            'every later word that names `g3-answer`, `key=value` words included, whatever options or values come before it',
+            'the body of `eval`', 'a heredoc into the runner',
+            'a spaced word that is not `key=value` and names `g3-answer` counts',
+            '`run-log.py fix files=hooks/g3-answer.py`', '`run-log.py fix what="g3-answer hook text"`',
+            'are not runs', 'a second reading', 'a listed runner\'s name as a whole word', 'except for a commit-shaped command'))
+        limit = next(l for l in deny.splitlines() if l.startswith('  - **Limit:**'))
+        self.assert_words(limit, (
+            'a script path built from a variable', 'that hides the file name itself (`python3 "$W"`',
+            '`python3 "$D/g3-answer.py" post` is seen', '`python3 -m` with a module that imports the writer',
+            '`find -exec`, `parallel`, `watch`, `ssh`', 'names the writer only without `.py`'))
+        self.assertNotIn('`python3 -m`,', limit)
+        self.assertEqual(limit.count('agrees with the'), 1)
+        self.assertNotIn('unless it agrees with the session transcript', limit)
+        self.assertNotIn('still keeps the record alone from counting', limit)   # said once, with the unless-it-agrees sentence
+
+    def test_g3_deny_accepted_over_deny_and_script_text_in_design(self):
+        """Criterion 2: code after a code flag is read as a run (an accepted over-deny); after a literal script path later
+        spaced words are script text; a heredoc counts only when it feeds a listed runner; the spaced-word sentence has a referent."""
+        deny = self.bullet('### 4.4 ', '### 4.5 ', '- **Record deny for the G3 answer (2026-11-29, plugin 0.38.0, Q49):**')
+        runs = next(l for l in deny.splitlines() if l.startswith('  - **`RECORD_DENY`:**'))
+        self.assert_words(runs, (
+            'Code after a code flag is the accepted over-deny', "`bash -c 'grep … g3-answer.py'`",
+            "`python3 -c 'print(open(…).read())'`", 'cannot be told from a run without parsing it',
+            "After a literal script path as the runner's first operand", 'the word right after `uv run`',
+            'does not make it a variable', "`uv run pytest -k 'g3-answer and deny'` is not a run",
+            'an `--option="…"` value, except `--eval=`, `--print=` and `--split-string=`',
+            'counts only when it feeds a listed runner', 'Without a code flag, a spaced word that is not `key=value`'))
+        self.assertNotIn('For the other runners', runs)
+        self.assertLess(runs.index('Code after a code flag is the accepted over-deny'), runs.index('Outside these'))
+
+    def test_g3_script_operand_and_here_string_in_design(self):
+        """Criterion 10: only the runner's first operand is the script path (an option value or a `$` word is not);
+        a here-string into a listed runner counts like a heredoc, one into another command does not."""
+        deny = self.bullet('### 4.4 ', '### 4.5 ', '- **Record deny for the G3 answer (2026-11-29, plugin 0.38.0, Q49):**')
+        runs = next(l for l in deny.splitlines() if l.startswith('  - **`RECORD_DENY`:**'))
+        self.assert_words(runs, (
+            "Only a word that is the runner's first operand is the script path",
+            'the value of a runner option', '`--rcfile /x/rc`', '`--directory /x/y`', '`--project /x`', '`-W ignore::x.Warning`',
+            'does not switch the spaced-code reading off', 'a `$` word', '`"$F"`', 'leaves the spaced words read as code',
+            "`uv run --directory /x/y 'python3 x/g3-answer.py post'`", '`bash --rcfile /x/rc "$F" \'python3 /x/g3-answer.py post\'`',
+            "`uv run --project /x python3 \"$F\" 'import g3-answer'`", '`python3 tools/x.py "fix the g3-answer hook"`',
+            'A here-string (`<<<`) on a listed runner', 'counts like a heredoc into the runner',
+            "`bash <<< 'python3 /x/g3-answer.py post'`", "`python3 <<< 'import runpy; …g3-answer…'`",
+            "`cat <<< '…g3-answer…'`", '`grep g3-answer <<< "$x"`'))
+        self.assertLess(runs.index('does not switch the spaced-code reading off'), runs.index('Code after a code flag is the accepted over-deny'))
+
+    def test_g3_option_value_compound_redirect_and_hidden_code_in_design(self):
+        """Criterion 10: an option word takes the next word as its value unless the runner family lists it as flag-only (an
+        unknown option only adds code readings); a non-path word in the operand place ends the scan; a redirect on a compound
+        command counts when the compound holds a listed runner; the Limit names single-word code after a hidden operand and an
+        option with two values."""
+        deny = self.bullet('### 4.4 ', '### 4.5 ', '- **Record deny for the G3 answer (2026-11-29, plugin 0.38.0, Q49):**')
+        runs = next(l for l in deny.splitlines() if l.startswith('  - **`RECORD_DENY`:**'))
+        self.assert_words(runs, (
+            'An option word takes the next word as its value unless the runner family lists it as taking no value',
+            'an unknown option can only add code readings', 'an unlisted flag-only option makes the script read as a value and the text as code',
+            'an accepted over-deny', 'any other word in the operand place that is not a path', 'ends the scan with no script',
+            'A heredoc or here-string redirect on a compound command',
+            "`( bash ) <<< '…'`", "`{ bash; } <<< '…'`", "`while … done <<< '…'`",
+            'counts when the compound holds a listed runner', "`(cat) <<< 'g3-answer notes'; bash x.sh` is not a run"))
+        self.assertNotIn('a runner anywhere in it', runs)
+        self.assertNotIn('`-B`', runs)        # the flag letters stay in the code, not in the design
+        self.assertNotIn('BEIOPRSbdiqsuvx', runs)
+        self.assertLess(runs.index('An option word takes the next word'), runs.index("So `uv run --directory /x/y"))
+        self.assertLess(runs.index('A here-string (`<<<`) on a listed runner'), runs.index('A heredoc or here-string redirect on a compound command'))
+        self.assertLess(runs.index('A heredoc or here-string redirect on a compound command'), runs.index('Code after a code flag is the accepted over-deny'))
+        limit = next(l for l in deny.splitlines() if l.startswith('  - **Limit:**'))
+        self.assert_words(limit, ('an option that takes two values has only its first value skipped',))
+        self.assertNotIn('single-word code after a hidden operand', limit)
+        self.assertNotIn('the same class as `python3 "$W"`', limit)
+
+    def test_g3_hidden_operand_code_and_python_module_in_design(self):
+        """Criterion 10: after a `$` word (or another non-path word) in the script place every later word naming `g3-answer`,
+        one word or spaced, is code, so those are runs and not a Limit item; `python3 -m <module>` is read like `uv run <tool>`."""
+        deny = self.bullet('### 4.4 ', '### 4.5 ', '- **Record deny for the G3 answer (2026-11-29, plugin 0.38.0, Q49):**')
+        runs = next(l for l in deny.splitlines() if l.startswith('  - **`RECORD_DENY`:**'))
+        self.assert_words(runs, (
+            'every later word that names `g3-answer`, one word or spaced, counts as code (the code a hidden `-c` would run)',
+            "`python3 -X dev \"$F\" \"exec(open('/x/g3-answer.py').read())\"`", "`node \"$F\" 'require(\"/x/g3-answer.py\")'`",
+            '`python3 -m <module>` is read like `uv run <tool>`', 'the module is the script operand',
+            'its later spaced arguments are text', "`python3 -m pytest -k 'g3-answer and deny'` is not a run"))
+        self.assertLess(runs.index('every later word that names `g3-answer`, one word or spaced'), runs.index('A here-string (`<<<`) on a listed runner'))
+        self.assertLess(runs.index('`python3 -m <module>` is read like'), runs.index('Code after a code flag is the accepted over-deny'))
+        limit = next(l for l in deny.splitlines() if l.startswith('  - **Limit:**'))
+        self.assert_words(limit, ('`python3 -m` with a module that imports the writer',))
+        self.assertNotIn('require(', limit)
+
+    def test_g3_env_variable_option_uv_m_unpaired_heredoc_and_limit_in_design(self):
+        """Criterion 10 (supports 2): `env` with a `$` word for its command is a hidden script place; a runner option word
+        holding a `$` is a code flag before the first operand; `-m` is python's only (`uv run -m` is an over-deny run); text
+        that does not pair falls back to the whole-line reading; the Limit names the two forms the code leaves unseen."""
+        deny = self.bullet('### 4.4 ', '### 4.5 ', '- **Record deny for the G3 answer (2026-11-29, plugin 0.38.0, Q49):**')
+        runs = next(l for l in deny.splitlines() if l.startswith('  - **`RECORD_DENY`:**'))
+        self.assert_words(runs, (
+            'After an `env` with no listed runner, a `$` word (or a spaced word, or a word with code characters) where its command would stand',
+            'counts like a hidden script place', 'it may be a hidden `-S`', 'that word and every later word that names `g3-answer` count',
+            "`env \"$F\" 'python3 /x/g3-answer.py post'`", 'A literal command word after `env` leaves the words as text',
+            'Before the first operand, a runner option word that holds a `$` is read as a code flag',
+            "`python3 -$F \"exec(open('/x/g3-answer.py').read())\"`", '`-X$F`',
+            '`-m` is the module flag of the python family only',
+            "`uv run -m pytest -k 'g3-answer and deny'` is a run", 'an over-deny from the unlisted option that takes a value',
+            'Text that does not pair (a delimiter quote closed on a later line) falls back to the whole-line reading',
+            'a listed runner anywhere on the line counts there, an accepted over-deny'))
+        self.assertLess(runs.index('After an `env` with no listed runner'), runs.index('A here-string (`<<<`) on a listed runner'))
+        self.assertLess(runs.index('Before the first operand, a runner option word'), runs.index('A `$` word, or any other word in the operand place'))
+        self.assertLess(runs.index('`-m` is the module flag of the python family only'), runs.index('Code after a code flag is the accepted over-deny'))
+        self.assertLess(runs.index('Text that does not pair'), runs.index('Code after a code flag is the accepted over-deny'))
+        self.assertNotIn('a runner anywhere in it', runs)
+        limit = next(l for l in deny.splitlines() if l.startswith('  - **Limit:**'))
+        self.assert_words(limit, (
+            'an option value that names the writer as one word with no space', '`python3 -X g3-answer "$F"`',
+            'a `$` inside an `--option=…` word other than `--eval=`, `--print=` and `--split-string=`'))
+
+    def test_g3_run_not_denied_but_not_counted_in_design(self):
+        """Criterion 2: a run of the writer in an unrecognised form is not denied, and its record does not count."""
+        sec = self.section('### 4.12 ', '## 5. ')
+        a = sec.index('- **What the transcript check does not stop:**') if '- **What the transcript check does not stop:**' in sec \
+            else sec.index('  - **What the transcript check does not stop:**')
+        bullet = sec[a:sec.index('\n', a)]
+        self.assert_words(bullet, ('is not denied, but its record does not count unless it agrees with the transcript',
+                                   'stops a forged record alone'))
+        self.assertNotIn('neither is a run of the writer', bullet)
+
+    def test_g3_transcript_answers_and_use_up_check_in_design(self):
+        """Criteria 2, 7: no non-empty `answers`; `mark_used` reads the record again and is not a lock."""
+        guard = self.bullet('### 4.4 ', '### 4.5 ', '- **Permission guard (2026-11-23, plugin 0.26.0):**')
+        check = next(l for l in guard.splitlines() if l.startswith('  - **The transcript check'))
+        self.assert_words(check, ('has no non-empty `answers`',))
+        self.assertNotIn('no `answers` key', check)
+        self.assert_words(self.line_of('| Q49 |'), ('with no non-empty `answers` in its input',))
+        use_up = next(l for l in guard.splitlines() if l.startswith('  - **Use-up'))
+        self.assert_words(use_up, (
+            '`mark_used` reads the record again', 'only when it is still the record the evidence was for (the same `tool_use_id`)',
+            'otherwise the record is not used up and the commit is asked', 'It is a check, not a lock'))
+
+    def test_task_commit_and_ignored_files_in_cleanup_design(self):
+        """Criteria 7, 9, 10: the sha of `Delivered: commit:` is the task commit; the worktree removal deletes git-ignored
+        files; the fast-forward fetch follows no submodule config."""
+        cleanup = self.bullet('### 4.4 ', '### 4.5 ', '- **Task branch cleanup after the commit (2026-11-29, plugin 0.38.0, Q49):**')
+        commit = next(l for l in cleanup.splitlines() if l.startswith('  - **The task commit:**'))
+        self.assert_words(commit, (
+            'the sha of `Delivered: commit:<sha>` is the task commit', 'moves and deletes nothing', 'branch tip is that commit',
+            'made by the person or another session', '`<work> has commits after the task commit`', 'cannot be resolved',
+            'its own reason', 'before every step'))
+        for start in ('  - **Work branch:**', '  - **Task worktree ('):
+            line = next(l for l in cleanup.splitlines() if l.startswith(start))
+            self.assert_words(line, ('the task commit check',))
+        work = next(l for l in cleanup.splitlines() if l.startswith('  - **Work branch:**'))
+        self.assert_words(work, ('`git fetch --no-recurse-submodules . <work branch>:refs/heads/<target>`', '`--no-recurse-submodules`',
+                                 "no network call follows from the person's config"))
+        # the rejoined sentence: ancestor case and the kept case without the submodule sentence between them
+        self.assertRegex(work, r'moves it forward[^.]*\(git itself refuses[^)]*\); otherwise the branch is kept')
+        self.assertIn('no longer holds the task commit (amended or reset)', commit)
+        self.assertIn('no longer holds the task commit (amended or reset)', self.line_of('| Q49 |'))
+        worktree = next(l for l in cleanup.splitlines() if l.startswith('  - **Task worktree ('))
+        self.assert_words(worktree, (
+            'also deletes git-ignored files in the worktree', '`.env.local`', 'the folder of an earlier aborted task',
+            "only this task's folder is copied to the main checkout first", 'Until plugin 0.37.1 the person removed',
+            'the person is told at creation', 'changes.md "Task worktree"', 'retro.md "Task branch"'))
+        created = self.line_of("  - **The person's task worktree (2026-11-01, item 19):**")
+        self.assert_words(created, ('git-ignored files', 'changes.md "Task worktree"'))
+        q49 = self.line_of('| Q49 |')
+        self.assert_words(q49, ('`--no-recurse-submodules`', 'has commits after the task commit', 'The sha of `Delivered: commit:<sha>`',
+                                'git-ignored files'))
+
+    def test_g3_files_in_the_file_layout(self):
+        layout = self.section('### 4.7 ', '### 4.7.1 ')
+        self.assert_words(layout, ('g3-answer.json', 'g3-answer.py', 'ma_g3', 'task-branch'))
+
+    def test_q49_row(self):
+        row = self.line_of('| Q49 |')
+        self.assert_words(row, (
+            "Person's G3 commit without a second dialog; task branch cleanup", '2026-11-29', 'plugin 0.38.0',
+            'Not taken', 'run-log', 'the model writes it', 'record deny alone', 'does not meet', 'use-up in the record alone',
+            'replays', 'retry', 'delays every commit', '`transcript_path`', '`bare_label`', '`GIT_SAFE`', 'live window',
+            '`my-agent-task/<task-id>`', 'git config', '`git fetch --no-recurse-submodules . <work>:refs/heads/<target>`', '`git merge --ff-only`',
+            'task log copy', 'cut-off retrospective', 'Claude Code only', 'bypassPermissions', 'wrapped', 'fails safe',
+            '4.4', '4.6', '4.7', '4.7.1', '4.8.2', '4.11', '4.12', '4.14', '4.15'))
 
     def test_reference_articles_list_both_local_copies(self):
         ref = (REPO / 'docs' / 'reference.md').read_text(encoding='utf-8')
