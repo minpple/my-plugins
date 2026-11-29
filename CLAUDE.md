@@ -4,10 +4,20 @@ Claude Code plugin marketplace: `my-agent` and `my-agent-tray`.
 
 ## Layout
 
-- `plugins/my-agent/`: `skills/` (`my-agent/SKILL.md` core rules, `monitor`, `mock-up`), `l1-orchestration/` (procedures, phases, profiles, host notes), `l2-design-judge/agents/` (planner and judges), `l3-workers/agents/` (explorer, researcher, writer, coder), `l4-tools-guards/` (hooks, scripts, shared `lib/`), `codex/` and `antigravity/` (generated host copies), `monitor/` (read-only web monitor), `tests/`, `docs/build-guide/` (the architecture document).
+- `plugins/my-agent/`: `skills/` (`my-agent/SKILL.md` core rules, `monitor`, `mock-up`), `l1-orchestration/` (procedures, phases, profiles, host notes), `l2-design-judge/agents/` (planner and judges), `l3-workers/agents/` (explorer, researcher, writer, coder), `l4-tools-guards/` (hooks, scripts, shared `lib/`), `codex/` and `antigravity/` (generated host copies), `monitor/` (read-only web monitor), `tests/`, `docs/` (`agent-models.example.json`, `reference.md`).
 - `plugins/my-agent-tray/`: the menu bar app (macOS Swift, Windows).
-- `docs/`: GitHub Pages (`architecture.html` generated, `index.html` and `index-ko.html` by hand) and `blueprint/` (the project record).
+- `docs/`: GitHub Pages (`architecture.html` generated, `index.html` and `index-ko.html` by hand), `rules/` (`design/`: how my-agent is designed to work; `policy/`: principles for working here), `blueprint/` (the project record) and `archive/` (earlier documents, kept as they were).
 - `tools/`: `build-docs.py` and `docs-template.html` (the architecture page), `codex-probe/`, `claude-skill-check.py` (which skills a fresh session registers), `claude_mcp_server.py`. `tests/`: tests for `tools/`, the pages and the READMEs.
+
+## Rules to read
+
+`docs/rules/` is not loaded into a session by itself. Read the file before the work it covers.
+
+| Before | Read |
+|---|---|
+| Changing how my-agent behaves (a rule file, an agent definition, a hook, a script) | The design file for the topic; `docs/rules/design/README.md` lists them |
+| Writing or changing a test | `docs/rules/policy/testing.md` |
+| Saving a memory, a handoff note or a record | `docs/rules/policy/memory-and-records.md` |
 
 ## Commands
 
@@ -30,7 +40,8 @@ cd plugins/my-agent-tray && python3 -m unittest discover -s tests            # m
 
 | Changed | Run |
 |---|---|
-| `plugins/my-agent/docs/build-guide/my-agent-architecture.md` | `python3 tools/build-docs.py`, then the plugin suite (`test_agents`, `test_arch_doc`, `test_blueprint` read it) and the root suite |
+| `docs/rules/design/*.md` | `python3 tools/build-docs.py`, then the plugin suite (`test_arch_doc` reads every design file, `test_agents` and `test_blueprint` some) and the root suite. A new, renamed or removed design file: also the table in `docs/rules/design/README.md`, `DESIGN_FILES` in `tools/build-docs.py` and `FILES` in `test_arch_doc.py` |
+| `docs/rules/README.md`, `docs/rules/policy/*.md`, `docs/archive/` | nothing |
 | other files under `plugins/my-agent/docs/` (`reference.md`, `agent-models.example.json`) | the plugin suite (`test_arch_doc`, `test_agent_models`) |
 | `plugins/my-agent-tray/macos/menubar/README.md` | the tray suite (`test_menubar`) and the root suite |
 | `plugins/my-agent-tray/README.md`, `plugins/my-agent/monitor/README.md` | the root suite |
@@ -49,7 +60,7 @@ cd plugins/my-agent-tray && python3 -m unittest discover -s tests            # m
 | An agent definition | `build-codex.py --write` and `build-antigravity.py --write`; their `--check` fails while the copies differ |
 | `plugins/my-agent/l4-tools-guards/hooks/hooks.json` | Codex reads it directly (the manifest's `hooks` path). The Antigravity plugin-root `hooks.json` comes from the `ANTIGRAVITY_HOOKS` table in `build-antigravity.py`, which `--check` does not compare with this file: for a change that applies to Antigravity, edit the table, then run `build-antigravity.py --write` |
 | A manifest, agent frontmatter or a `hooks.json` | `claude plugin validate --strict` in the plugin folder and in the repository root (the marketplace) |
-| A file under `plugins/my-agent/` or `tools/docs-template.html` (the page reads the manifest, agent definitions, SKILL.md, phase, profile and procedure files, hooks, permissions, docstrings and the architecture document); `python3 tools/build-docs.py --check` tells whether the page is stale | `python3 tools/build-docs.py`; `tests/test_build_docs.py` fails while the page is out of date. A renamed heading the generator cuts by stops the build: update `ARTIFACTS`, `STEP_RULES` or `L1_SOURCES` in the generator |
+| A file under `plugins/my-agent/` or `docs/rules/design/`, or `tools/docs-template.html` (the page reads the manifest, agent definitions, SKILL.md, phase, profile and procedure files, hooks, permissions, docstrings and the design files); `python3 tools/build-docs.py --check` tells whether the page is stale | `python3 tools/build-docs.py`; `tests/test_build_docs.py` fails while the page is out of date. A renamed heading the generator cuts by stops the build: update `ARTIFACTS`, `STEP_RULES` or `L1_SOURCES` in the generator |
 | `README.md` or `README-ko.md` | the other one, with the same content (including the tool versions under requirements) |
 | `docs/index.html` or `docs/index-ko.html` | the other one, with the same content; both are maintained by hand and no generator touches them |
 
@@ -60,13 +71,14 @@ cd plugins/my-agent-tray && python3 -m unittest discover -s tests            # m
 ## Conventions
 
 - Write all documents, comments, prompts and messages in this repository in English. Exceptions: `README-ko.md` (the Korean README), `docs/index-ko.html` (the Korean feature page), the Korean UI strings of the monitor (`plugins/my-agent/monitor/web/index.html`), and Korean strings quoted as data in any file (UI text, output a rule, record or test cites, the `한국어` language links).
-- File and folder names: English, lowercase, hyphen-separated (`aa-bb-cc.md`); underscores only where a tool or format requires them (Python modules, `test_*.py`). This is the "CLAUDE.md naming rule" the architecture document cites.
+- File and folder names: English, lowercase, hyphen-separated (`aa-bb-cc.md`); underscores only where a tool or format requires them (Python modules, `test_*.py`). This is the "CLAUDE.md naming rule" the design files cite.
 - Plugin code is Python standard library only. `tools/claude_mcp_server.py` is the exception: a local tool that needs `.venv` with `anthropic` and `mcp`.
 - Write home paths in tracked files as `~/`, never as an absolute `/Users/<name>/` path (examples use `/Users/x/`).
 - Write every run-log command in a rule file in full, `python3 "${CLAUDE_PLUGIN_ROOT}/l4-tools-guards/scripts/run-log.py" <kind> …`: `test_run_log_templates_run` runs only commands written that way.
 - Keep `plugins/my-agent/skills/my-agent/SKILL.md` under 15,000 characters: it holds the core rules and the arguments only, and the procedures are in `plugins/my-agent/l1-orchestration/` (`new-task.md`, `resume.md`, `recorder.md`, `gates.md`, `retro.md`, `changes.md`). So does every file L1 reads in one go (those procedure files, the phase and profile files, `hosts.md`, `unit-copies.md`; `test_skill_md` checks both); `hosts-antigravity.md` has 11,500 (`test_antigravity`). Place rules by purpose, not by the room left; the reason for the limit is the size-limit line under `## Constraints` in `docs/blueprint/decisions.md`. Measure a size with Python `len()` on the UTF-8-decoded text; `wc -m` in a C locale counts bytes and reads high.
-- my-agent must behave only as designed in `plugins/my-agent/docs/build-guide/my-agent-architecture.md`: change the design there first, then the rules. Do not put temporary exceptions or workaround wording into the runtime rules.
-- Do not pin the wording of record documents (`docs/blueprint/*.md`, `docs/handoff/`) in tests; tests may pin the specification (`plugins/my-agent/docs/build-guide/my-agent-architecture.md`), rule files and generated pages.
+- my-agent must behave only as designed in `docs/rules/design/`: a change to a standard (what is guaranteed, asked, denied or capped) changes the design file first, then the rules; execution detail lives in the rule files and code only. Do not put temporary exceptions or workaround wording into the runtime rules.
+- `docs/rules/` holds only what is a standard or a rule now, stated briefly and with every important rule kept. Nothing with the character of a record goes there: no dates, versions, change history, what a task or review found, alternatives not taken or long explanations of why. Those belong in git and `docs/blueprint/`; delete them from a rules file when you find them.
+- Do not pin the wording of record documents (`docs/blueprint/*.md`, `docs/handoff/`) in tests; tests may pin the specification (`docs/rules/design/`), rule files and generated pages. The documents in `docs/archive/` are not updated and not pinned.
 - A new plugin goes in `plugins/<name>/` with an entry in `.claude-plugin/marketplace.json`; add it to `.agents/plugins/marketplace.json` only when it ships a Codex manifest, and update `test_codex_marketplace`, which pins both lists.
 
 ## Versioning
@@ -75,7 +87,7 @@ Each plugin has its own version. When you raise one, change all these places of 
 
 - my-agent: `"version"` in `plugins/my-agent/.claude-plugin/plugin.json`, in `plugins/my-agent/.codex-plugin/plugin.json` and in `plugins/my-agent/.antigravity-plugin/plugin.json` (`build-codex.py --write` and `build-antigravity.py --write` generate the Codex and Antigravity ones from the Claude one, so run both after raising the version, and after a merge that raised it), and the `my-agent` rows of the plugin tables in `README.md` and `README-ko.md`
 - my-agent-tray: `"version"` in `plugins/my-agent-tray/.claude-plugin/plugin.json`, and the `my-agent-tray` rows of the plugin tables in `README.md` and `README-ko.md`
-- Not shown by the `grep` below, also in the same commit: the version literals in `plugins/my-agent/tests/test_version_sync.py` (`test_every_version_place_shows_…`), and `test_status_line_starts_with_the_newest_entry` in `plugins/my-agent/tests/test_arch_doc.py` with the architecture document's status line (then `python3 tools/build-docs.py`).
+- Not shown by the `grep` below, also in the same commit: the version literals in `plugins/my-agent/tests/test_version_sync.py` (`test_every_version_place_shows_…`); then `python3 tools/build-docs.py`.
 
 Check that the values show the same version for each plugin:
 
@@ -89,7 +101,7 @@ Tag that commit `<plugin>-v<version>` (for example `git tag my-agent-v0.5.1`) an
 ## Records
 
 - `docs/blueprint/` (`features.md`, `decisions.md`, `backlog.md`) is the record of what the plugins are now, in the format of `plugins/my-agent/l3-workers/blueprint-format.md`: a my-agent task updates it after G3, and a direct edit in a normal session updates the entries it changes, with the ID `direct-<yymmdd>-<slug>`. A dependence on external behavior, a point to watch or an accepted limit goes into `decisions.md`; an open risk or a probe still to run goes into `backlog.md` as `[next]`.
-- There is no separate change log: what changed and when is in git and in the architecture document's status line.
+- There is no separate change log and no design version: what changed and when is in git.
 
 ## Don't
 

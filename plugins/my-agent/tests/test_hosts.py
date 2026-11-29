@@ -151,7 +151,7 @@ class HostsTest(unittest.TestCase):
         self.assertIn('Its popup is recorded after the create call as `run-log.py` ask/answer lines (the create call already wrote Intake\'s lines); the check line itself is not a run-log line.', note)
         self.assertNotIn('recorded in item 10', note)
         self.assertIn('New agents show in a new Codex session.', note)
-        self.assertIn('Codex agents: installed 9 (<version>)', note)
+        self.assertIn('Codex agents: installed 10 (<version>)', note)
 
     def test_tools_maxturns_row(self):
         row = self.find('`maxTurns`')

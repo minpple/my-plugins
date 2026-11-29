@@ -1,7 +1,7 @@
 # my-agent monitor
 
 A read-only local web page that shows every my-agent task: Dashboard, Architecture, Deliverables and Log replay.
-Spec: `~/dev/my-plugins/plugins/my-agent/docs/build-guide/my-agent-monitor-design.md` (v0.4, 6.1: this folder lives inside the my-agent plugin). Plan: `~/dev/my-plugins/plugins/my-agent/docs/build-guide/my-agent-monitor-plan.md`. The monitor reads run-log lines and task files with the plugin's `l4-tools-guards/lib/ma_schema.py` (added to `sys.path` by `monitor/__init__.py`).
+How it is run is designed in `docs/rules/design/monitor.md` (repository root). The first spec and plan are kept in `docs/archive/build-guide/` (`my-agent-monitor-design.md`, `my-agent-monitor-plan.md`) and are not updated. The monitor reads run-log lines and task files with the plugin's `l4-tools-guards/lib/ma_schema.py` (added to `sys.path` by `monitor/__init__.py`).
 
 The monitor only reads. It never writes to a project's task folder (`<task_dir>`: the setting `task_dir`, default `.my-agent`; `docs/agent` is the former layout), a transcript, or the my-agent data folder.
 

@@ -1,8 +1,20 @@
 # Features
 
+## Design and policy rules (`docs/rules/`)
+- Purpose: The design of my-agent as one file per topic and the testing and memory principles of this repository, in place of the single architecture document. Used by whoever changes my-agent or works in this repository.
+- Where: docs/rules/design/, docs/rules/policy/, docs/archive/build-guide/, tools/build-docs.py, plugins/my-agent/tests/test_arch_doc.py, CLAUDE.md
+- Tasks: direct-261130-docs-rules
+- Updated: 2026-11-30
+
+1. The design file list is the same in the folder, the README table and the test [check: command] → `plugins/my-agent/tests/test_arch_doc.py` `test_file_list_matches_the_folder_and_its_readme`
+2. The architecture page is built from the design files and carries no design version [check: command] → `python3 tools/build-docs.py --check`; `tests/test_build_docs.py`
+3. A change to a design file selects the test files that read it in a docs-only round [check: command] → `plugins/my-agent/tests/test_readers.py` `test_design_files`, `test_plugin_suite_halves`
+4. No test or generator reads a document in `docs/archive/` [check: command] → `git grep -n -E "docs/archive|build-guide" -- tools tests plugins/my-agent/tests` prints nothing
+5. Each design file is at most 15,000 characters and carries no date, version or decision number [check: command] → `python3 -c "import pathlib,re,sys;sys.exit(any(len(p.read_text())>15000 or re.search(r'20\d\d-\d\d-\d\d|\bQ\d+\b',p.read_text()) for p in pathlib.Path('docs/rules/design').glob('*.md')))"` exits 0
+
 ## Blueprint popup recommendation and task location without a popup
 - Purpose: The blueprint keep-or-change popup recommends the choice the session actually judges right, and Intake picks the task location by a fixed priority without asking. Used by people who run my-agent tasks and by the session that follows the rules.
-- Where: plugins/my-agent/l1-orchestration/ (phases/define.md, new-task.md, profiles/dev.md, profiles/general.md, profiles/research.md), plugins/my-agent/l4-tools-guards/scripts/intake.py, plugins/my-agent/skills/my-agent/SKILL.md, plugins/my-agent/docs/build-guide/my-agent-architecture.md, docs/architecture.html
+- Where: plugins/my-agent/l1-orchestration/ (phases/define.md, new-task.md, profiles/dev.md, profiles/general.md, profiles/research.md), plugins/my-agent/l4-tools-guards/scripts/intake.py, plugins/my-agent/skills/my-agent/SKILL.md, docs/archive/build-guide/my-agent-architecture.md, docs/architecture.html
 - Tasks: 261126-popup-intake-cdguard
 - Updated: 2026-11-26
 
@@ -18,7 +30,7 @@
 
 ## Plan-finding route for review findings
 - Purpose: Give a review finding whose fix needs a different approach, a new work unit or files outside the plan a route: the reviewer marks it `[plan]`, and before any fix L1 asks in the plan-finding popup how to change course. Used by people who run my-agent tasks in any profile, and by the session and agents that follow the rules.
-- Where: plugins/my-agent/l2-design-judge/agents/reviewer.md, plugins/my-agent/l3-workers/agents/writer.md, plugins/my-agent/l1-orchestration/ (changes.md "Plan findings (Review)", gates.md, phases/accept.md, phases/build.md, phases/plan.md, profiles/dev.md), plugins/my-agent/codex/agents/, plugins/my-agent/antigravity/agents/, plugins/my-agent/docs/build-guide/my-agent-architecture.md (4.8.1 "Plan findings (Review)"), docs/architecture.html
+- Where: plugins/my-agent/l2-design-judge/agents/reviewer.md, plugins/my-agent/l3-workers/agents/writer.md, plugins/my-agent/l1-orchestration/ (changes.md "Plan findings (Review)", gates.md, phases/accept.md, phases/build.md, phases/plan.md, profiles/dev.md), plugins/my-agent/codex/agents/, plugins/my-agent/antigravity/agents/, docs/archive/build-guide/my-agent-architecture.md (4.8.1 "Plan findings (Review)"), docs/architecture.html
 - Tasks: 261126-plan-finding-route, 261127-docs-only-rounds
 - Updated: 2026-11-28
 
@@ -37,7 +49,7 @@
 
 ## Fewer L1 turns at gates and rework, labelled popups, step IDs
 - Purpose: Cut the main session's (L1) turns and context work on the gate and rework paths without lowering the quality of the judgments: one script call before each gate popup, one for Back to Execute, a writer for the G1-B and G3 report prose, a NITPICK-only light path at G3, a complete first Review and per-round count tables; and show in every popup where in the workflow it is asked, with one step numbering (phase digit plus step letter) and the gate names `G1-A`/`G1-B` used everywhere. Used by people who run `/my-agent` tasks and by the maintainers who read the rules, the run log and the monitor.
-- Where: plugins/my-agent/l4-tools-guards/scripts/ (pre-gate.py, back-execute.py, findings.py, run-log.py), plugins/my-agent/l4-tools-guards/lib/ma_schema.py, plugins/my-agent/l4-tools-guards/hooks/ (plan-approved-check.py, scope-guard.py), plugins/my-agent/l1-orchestration/ (gates.md, recorder.md, phases/, profiles/, hosts.md, hosts-antigravity.md), plugins/my-agent/skills/my-agent/SKILL.md, plugins/my-agent/l2-design-judge/agents/, plugins/my-agent/l3-workers/agents/, plugins/my-agent/monitor/, plugins/my-agent-tray/macos/menubar/Sources/MenuModel.swift, plugins/my-agent/docs/build-guide/ (my-agent-architecture.md, my-agent-monitor-design.md), tools/build-docs.py, docs/architecture.html, README.md, README-ko.md, docs/index.html, docs/index-ko.html
+- Where: plugins/my-agent/l4-tools-guards/scripts/ (pre-gate.py, back-execute.py, findings.py, run-log.py), plugins/my-agent/l4-tools-guards/lib/ma_schema.py, plugins/my-agent/l4-tools-guards/hooks/ (plan-approved-check.py, scope-guard.py), plugins/my-agent/l1-orchestration/ (gates.md, recorder.md, phases/, profiles/, hosts.md, hosts-antigravity.md), plugins/my-agent/skills/my-agent/SKILL.md, plugins/my-agent/l2-design-judge/agents/, plugins/my-agent/l3-workers/agents/, plugins/my-agent/monitor/, plugins/my-agent-tray/macos/menubar/Sources/MenuModel.swift, docs/archive/build-guide/ (my-agent-architecture.md, my-agent-monitor-design.md), tools/build-docs.py, docs/architecture.html, README.md, README-ko.md, docs/index.html, docs/index-ko.html
 - Tasks: 261125-reduce-l1-cost, 261126-plan-finding-route, 261127-docs-only-rounds
 - Updated: 2026-11-28
 
@@ -60,7 +72,7 @@
 
 ## Retrospective fixes 2 (judge marks, scope width, check durations, decision-line matching)
 - Purpose: Five fixes from the retrospective of the 0.29.1 task: the G3 popup recommends the rework while any item is open, the Scope interview decisions are marked so the scope judge can read them, the judges mark the findings that must go to the person and L1 applies the rest without a popup, coder test runs get a time limit from the explorer's measured duration, and an applied finding is counted when its decision line names the file and line in short form. The Scope interview also opens with a scope-width popup. Used by people who run my-agent tasks and by L1, the scope and plan judges, the explorer and the coder.
-- Where: plugins/my-agent/l1-orchestration/ (gates.md, retro.md, phases/define.md, phases/plan.md, phases/build.md, profiles/dev.md, profiles/general.md, profiles/research.md), plugins/my-agent/l2-design-judge/agents/ (scope-reviewer.md, plan-reviewer.md), plugins/my-agent/l3-workers/agents/ (explorer.md, coder.md), plugins/my-agent/l4-tools-guards/lib/ma_schema.py, plugins/my-agent/codex/agents/, plugins/my-agent/antigravity/agents/, plugins/my-agent/docs/build-guide/my-agent-architecture.md, README.md, README-ko.md, docs/architecture.html
+- Where: plugins/my-agent/l1-orchestration/ (gates.md, retro.md, phases/define.md, phases/plan.md, phases/build.md, profiles/dev.md, profiles/general.md, profiles/research.md), plugins/my-agent/l2-design-judge/agents/ (scope-reviewer.md, plan-reviewer.md), plugins/my-agent/l3-workers/agents/ (explorer.md, coder.md), plugins/my-agent/l4-tools-guards/lib/ma_schema.py, plugins/my-agent/codex/agents/, plugins/my-agent/antigravity/agents/, docs/archive/build-guide/my-agent-architecture.md, README.md, README-ko.md, docs/architecture.html
 - Tasks: 261124-retro-items-0291
 - Updated: 2026-11-24
 
@@ -76,7 +88,7 @@
 
 ## Background research
 - Purpose: A step right after the scope is confirmed (G1-A) and before the plan: L1 writes up to 4 web questions in the scope, the person confirms them with the scope, one researcher per question answers from the web, and the notes are input of the architect, so a plan that depends on a web fact is not approved without knowing it (decision Q45). Used by people who run my-agent tasks and by the maintainer of the plugin.
-- Where: plugins/my-agent/docs/build-guide/my-agent-architecture.md (4.3, 4.4, 4.5, 4.7, Q6 and Q45 rows), plugins/my-agent/l1-orchestration/ (phases/define.md, phases/plan.md, gates.md, recorder.md, resume.md, hosts.md, hosts-antigravity.md, profiles/), plugins/my-agent/skills/my-agent/SKILL.md, plugins/my-agent/l3-workers/agents/researcher.md, plugins/my-agent/l2-design-judge/agents/ (architect.md, plan-reviewer.md, scope-reviewer.md, verifier.md), plugins/my-agent/l4-tools-guards/hooks/plan-approved-check.py, plugins/my-agent/l4-tools-guards/hooks/scope-guard.py, plugins/my-agent/l4-tools-guards/hooks/subagent-log.py, plugins/my-agent/l4-tools-guards/lib/ma_schema.py, plugins/my-agent/l4-tools-guards/lib/ma_plan.py, plugins/my-agent/l4-tools-guards/lib/ma_subagent.py, plugins/my-agent/l4-tools-guards/scripts/plan-lint.py, plugins/my-agent/codex/agents/, plugins/my-agent/antigravity/agents/, tools/build-docs.py, docs/architecture.html, README.md, README-ko.md, docs/index.html, docs/index-ko.html, CLAUDE.md
+- Where: docs/archive/build-guide/my-agent-architecture.md (4.3, 4.4, 4.5, 4.7, Q6 and Q45 rows), plugins/my-agent/l1-orchestration/ (phases/define.md, phases/plan.md, gates.md, recorder.md, resume.md, hosts.md, hosts-antigravity.md, profiles/), plugins/my-agent/skills/my-agent/SKILL.md, plugins/my-agent/l3-workers/agents/researcher.md, plugins/my-agent/l2-design-judge/agents/ (architect.md, plan-reviewer.md, scope-reviewer.md, verifier.md), plugins/my-agent/l4-tools-guards/hooks/plan-approved-check.py, plugins/my-agent/l4-tools-guards/hooks/scope-guard.py, plugins/my-agent/l4-tools-guards/hooks/subagent-log.py, plugins/my-agent/l4-tools-guards/lib/ma_schema.py, plugins/my-agent/l4-tools-guards/lib/ma_plan.py, plugins/my-agent/l4-tools-guards/lib/ma_subagent.py, plugins/my-agent/l4-tools-guards/scripts/plan-lint.py, plugins/my-agent/codex/agents/, plugins/my-agent/antigravity/agents/, tools/build-docs.py, docs/architecture.html, README.md, README-ko.md, docs/index.html, docs/index-ko.html, CLAUDE.md
 - Tasks: 261124-background-research-q45, 261124-monitor-background-research
 - Updated: 2026-11-24
 
@@ -97,7 +109,7 @@
 
 ## Monitor Background research displays
 - Purpose: The monitor's Report tab shows Background research as the chat reports and the run log describe it: its own named row in the Phase timeline, a Background research row in the G1-A and G1-B overview, and a Background research group above the work unit table with each question, its state and its time. Used by people who follow a running my-agent task in the monitor (English or Korean) and by the maintainer of the plugin.
-- Where: plugins/my-agent/monitor/monitor/report.py, plugins/my-agent/monitor/web/index.html, plugins/my-agent/monitor/tests/test_report_background.py, plugins/my-agent/monitor/tests/test_web_background.py, plugins/my-agent/docs/build-guide/my-agent-monitor-design.md, plugins/my-agent/docs/build-guide/my-agent-architecture.md
+- Where: plugins/my-agent/monitor/monitor/report.py, plugins/my-agent/monitor/web/index.html, plugins/my-agent/monitor/tests/test_report_background.py, plugins/my-agent/monitor/tests/test_web_background.py, docs/archive/build-guide/my-agent-monitor-design.md, docs/archive/build-guide/my-agent-architecture.md
 - Tasks: 261124-monitor-background-research
 - Updated: 2026-11-24
 
@@ -111,9 +123,9 @@
 
 ## Architect plan edits
 - Purpose: The architect changes an existing plan with Edit instead of rewriting the whole file, and scope-guard refuses an architect change to its plan file when it cannot work out the text after the change, so the plan content checks never silently do nothing. Used by the person who waits for the plan and by the architect agent on Claude Code, Codex and Antigravity.
-- Where: plugins/my-agent/l4-tools-guards/hooks/scope-guard.py (`plan_write_problem`), plugins/my-agent/l2-design-judge/agents/architect.md, plugins/my-agent/codex/agents/my-agent-architect.toml, plugins/my-agent/antigravity/agents/my-agent-architect.md, plugins/my-agent/docs/build-guide/my-agent-architecture.md (4.4, 4.5, 4.8.1, 4.12, P20 row, status entry v0.72), plugins/my-agent/docs/build-guide/my-agent-plan-steps-2-9.md, plugins/my-agent/tests/test_scope_guard.py, plugins/my-agent/tests/test_codex_guards.py, plugins/my-agent/tests/test_antigravity.py, plugins/my-agent/tests/test_agents.py, plugins/my-agent/tests/test_arch_doc.py
-- Tasks: 261122-architect-edit-tool, 261124-background-research-q45
-- Updated: 2026-11-24
+- Where: plugins/my-agent/l4-tools-guards/hooks/scope-guard.py (`plan_write_problem`), plugins/my-agent/l2-design-judge/agents/architect.md, plugins/my-agent/codex/agents/my-agent-architect.toml, plugins/my-agent/antigravity/agents/my-agent-architect.md, docs/archive/build-guide/my-agent-architecture.md (4.4, 4.5, 4.8.1, 4.12, P20 row, status entry v0.72), docs/archive/build-guide/my-agent-plan-steps-2-9.md, plugins/my-agent/tests/test_scope_guard.py, plugins/my-agent/tests/test_codex_guards.py, plugins/my-agent/tests/test_antigravity.py, plugins/my-agent/tests/test_agents.py, plugins/my-agent/tests/test_arch_doc.py
+- Tasks: 261122-architect-edit-tool, 261124-background-research-q45, direct-261130-docs-rules
+- Updated: 2026-11-30
 
 1. The architecture document shows `Read, Grep, Glob, Edit, Write (its own plan file only)` for the architect in 4.5, and the P20 row and "Rewrite before approval" (4.8.1) say Edit for a change to an existing plan and Write only for the first draft or a full rewrite; the L1 small-edit split reads as before [check: file] → my-agent-architecture.md:469, :118, :1196
 2. The architecture document says, at the scope guard (4.12), that the own-file rule holds for an Edit as for a Write on all three hosts, that the content checks apply to both, and when an architect plan change is refused [check: file] → my-agent-architecture.md:1561-1576, :322
@@ -124,11 +136,10 @@
 7. The Codex and Antigravity builds and the architecture page pass their checks [check: command] → `build-codex.py --check` and `build-antigravity.py --check` exit 0; `build-docs.py --check` up to date
 8. The four test suites pass [check: command] → plugin Ran 1265, monitor Ran 328, root Ran 110, tray Ran 69 tests OK
 9. my-agent is 0.25.2 in the three manifests and both README rows (the tray stays 0.1.6) [check: command] → `grep -n '"version"'` (0.25.2 three times), README.md:9, README-ko.md:9
-10. The architecture status line starts with the v0.72 entry that `test_arch_doc.py` pins [check: file] → my-agent-architecture.md:4; `test_status_line_starts_with_the_newest_entry`
 
 ## Shorter L2 agent definitions
 - Purpose: The six L2 agent definitions (architect, plan-reviewer, scope-reviewer, verifier, reviewer, gate-analyst) are shorter and state each rule once, so each subagent call costs fewer tokens while every task step has the same outcome; a rule-by-rule record shows nothing was lost. Used by the maintainer of my-agent and by the subagents that read a definition on every call.
-- Where: plugins/my-agent/l2-design-judge/agents/, plugins/my-agent/codex/agents/, plugins/my-agent/antigravity/agents/, plugins/my-agent/docs/build-guide/my-agent-architecture.md (4.5 "Layout of the L2 definitions", status entry v0.71), plugins/my-agent/tests/test_agents.py, plugins/my-agent/tests/test_profiles.py, plugins/my-agent/tests/test_arch_doc.py
+- Where: plugins/my-agent/l2-design-judge/agents/, plugins/my-agent/codex/agents/, plugins/my-agent/antigravity/agents/, docs/archive/build-guide/my-agent-architecture.md (4.5 "Layout of the L2 definitions", status entry v0.71), plugins/my-agent/tests/test_agents.py, plugins/my-agent/tests/test_profiles.py, plugins/my-agent/tests/test_arch_doc.py
 - Tasks: 261122-reduce-agent-prompt-size
 - Updated: 2026-11-22
 
@@ -147,7 +158,7 @@
 
 ## Settled and stand-alone popups
 - Purpose: Fewer needless popups after Intake and popups that can be answered from the popup alone, with a G3 recommendation that matches the open review items. Used by the person who answers the questions of a my-agent task.
-- Where: plugins/my-agent/skills/my-agent/SKILL.md, plugins/my-agent/l1-orchestration/new-task.md, plugins/my-agent/l1-orchestration/gates.md, plugins/my-agent/l1-orchestration/phases/define.md, plugins/my-agent/l1-orchestration/profiles/research.md, plugins/my-agent/l1-orchestration/recorder.md, plugins/my-agent/l4-tools-guards/scripts/intake.py, plugins/my-agent/docs/build-guide/my-agent-architecture.md (278-281)
+- Where: plugins/my-agent/skills/my-agent/SKILL.md, plugins/my-agent/l1-orchestration/new-task.md, plugins/my-agent/l1-orchestration/gates.md, plugins/my-agent/l1-orchestration/phases/define.md, plugins/my-agent/l1-orchestration/profiles/research.md, plugins/my-agent/l1-orchestration/recorder.md, plugins/my-agent/l4-tools-guards/scripts/intake.py, docs/archive/build-guide/my-agent-architecture.md (278-281)
 - Tasks: 261122-triage-open-feedback, 261124-retro-items-0291
 - Updated: 2026-11-24
 
@@ -158,7 +169,7 @@
 
 ## Intake Git check behind-count
 - Purpose: A branch that is behind the default branch of `origin` is reported as a problem of the Intake Git check, with the count. Used by the person who starts a task in a git location with a remote.
-- Where: plugins/my-agent/l4-tools-guards/scripts/intake.py (`net_git`, `behind`), plugins/my-agent/docs/build-guide/my-agent-architecture.md (1403-1411), plugins/my-agent/tests/test_intake.py
+- Where: plugins/my-agent/l4-tools-guards/scripts/intake.py (`net_git`, `behind`), docs/archive/build-guide/my-agent-architecture.md (1403-1411), plugins/my-agent/tests/test_intake.py
 - Tasks: 261122-triage-open-feedback
 - Updated: 2026-11-22
 
@@ -167,7 +178,7 @@
 
 ## Interpreter write check
 - Purpose: The write guard judges a write made through inline interpreter code the same way as a shell write, so a read-only agent or an agent with a write scope cannot write around the guard with `python3 -c` and the like. Used by every my-agent task.
-- Where: plugins/my-agent/l4-tools-guards/lib/ma_bash.py (`interpreter_writes`), plugins/my-agent/l4-tools-guards/hooks/scope-guard.py, plugins/my-agent/docs/build-guide/my-agent-architecture.md (343, 1547-1558)
+- Where: plugins/my-agent/l4-tools-guards/lib/ma_bash.py (`interpreter_writes`), plugins/my-agent/l4-tools-guards/hooks/scope-guard.py, docs/archive/build-guide/my-agent-architecture.md (343, 1547-1558)
 - Tasks: 261122-triage-open-feedback
 - Updated: 2026-11-22
 
@@ -185,7 +196,7 @@
 3. The agent definitions and blueprint format carry the batch C rules: HTML syntax check, foreground commands with the summary line kept, repository-relative blueprint paths, PARTIAL after a write-guard deny, no criterion only L1 can meet after G3, no invented task ID, no observation as a finding, scan of the tree for repository-wide criteria [check: command] → `coder.md:20, :31`; `verifier.md:22`; `explorer.md:22`; `blueprint-format.md:11`; `architect.md:23`; `scope-reviewer.md:57`; `plan-reviewer.md:47, :56`; `define.md:27`; `writer.md:23`; `reviewer.md:48`; `test_agents.py`
 4. The L1 rules of batch D hold: no Verify while an adjustment is built, a folder copy copies contents, `Give direction` is recorded in the plan, the how-to before a person-check popup, worktree removal after an equal compare, the blueprint deleted-lines check [check: command] → `changes.md:22`; `SKILL.md:76`; `gates.md:70`; `define.md:36`; `profiles/dev.md:15`; `accept.md:61`; `test_no_verify_while_adjustment_is_built`, `test_folder_copy_copies_contents`, `test_e_give_direction_is_recorded_in_plan`, `test_person_check_how_to_first`, `test_merge_removes_worktree_after_compare`, `test_blueprint_update_shows_deleted_lines`
 5. A nested bullet with two paths in a unit maps to both changed files, and a generated file is listed under the unit that changes its source [check: command] → `ma_schema.py:393`; `test_changed_files.py` `test_two_paths_in_one_nested_bullet_map` and three other mapping tests; `test_schema.py:203`; `architect.md:44`; `test_architect_lists_generated_file_under_source_unit`
-6. The keyed Codex G2 answer text is in the design document, and the seven points of #43 are judged and the ones that held are fixed [check: file] → my-agent-architecture.md:940; `test_codex_g2_answer_closes_with_its_result`; `triage.md:208-218`
+6. The keyed Codex G2 answer text is in the design document, and the seven points of #43 are judged and the ones that held are fixed [check: file] → `docs/rules/design/run-log.md` ("Codex G2 lines"); `plugins/my-agent/l4-tools-guards/lib/ma_g2.py`; `triage.md:208-218`
 7. The design document describes each behavior change and `triage.md` names the section for each applied item, and each applied item names its test or rule line [check: file] → my-agent-architecture.md (278-293, 343, 426, 506, 512, 835, 940, 1403-1415, 1547-1558); `triage.md:172-224`
 8. The 69 closings of the already-fixed, duplicate and obsolete items ran after the G1-B approval, highest number first, through the feedback script only, with a closing log and before and after lists [check: file] → `closing-log.md`, `closings.md`, `feedback-before.txt`, `feedback-after.txt` (log rows 69, order True, `after == before minus closed True 51`; the one item added by this task is `closing-log.md:106`)
 9. The skill file and every file L1 reads at once stay under the size limits the tests set (now 12,700 each, raised by 261124-background-research-q45; see "Background research" criterion 9) [check: command] → `test_skill_md.py` size tests
@@ -193,7 +204,7 @@
 
 ## Git guard and deny rules
 - Purpose: During a my-agent task a gate hook judges `git push` and `git commit` from the parsed shell command, so each dangerous form is denied or asked about and a plain text mention passes; the hand-merged pattern deny list has fewer gaps and false positives, and the documents state what the rules cannot stop. Used by the person who runs my-agent on Claude Code, Codex or Antigravity, and by anyone who merges the permission list by hand. The hooks and the permission settings of the plugin act only while a my-agent task is active, and the `Cd(...)` rule lives only as long as the task, also when it was already there before the task.
-- Where: plugins/my-agent/l4-tools-guards/hooks/git-guard.py, plugins/my-agent/l4-tools-guards/lib/ma_bash.py (`git_forms`), plugins/my-agent/l4-tools-guards/lib/ma_host.py, plugins/my-agent/l4-tools-guards/permissions/permissions.json, plugins/my-agent/l4-tools-guards/scripts/cd-guard.py, plugins/my-agent/docs/build-guide/my-agent-architecture.md (4.4, 4.6, 4.12), README.md, README-ko.md, docs/index.html, docs/index-ko.html
+- Where: plugins/my-agent/l4-tools-guards/hooks/git-guard.py, plugins/my-agent/l4-tools-guards/lib/ma_bash.py (`git_forms`), plugins/my-agent/l4-tools-guards/lib/ma_host.py, plugins/my-agent/l4-tools-guards/permissions/permissions.json, plugins/my-agent/l4-tools-guards/scripts/cd-guard.py, docs/archive/build-guide/my-agent-architecture.md (4.4, 4.6, 4.12), README.md, README-ko.md, docs/index.html, docs/index-ko.html
 - Tasks: 261122-harden-g2-deny-rules, 261123-policy-scope-review, 261126-popup-intake-cdguard, 261126-parallel-coder-copies
 - Updated: 2026-11-27
 
@@ -212,7 +223,7 @@
 13. my-agent is 0.24.0 in the three manifests and both README rows; the Codex build, the Antigravity build and the architecture page pass their freshness checks [check: command] → `grep -n '"version"'`; `build-codex.py --check`, `build-antigravity.py --check`, `tools/build-docs.py --check` exit 0
 14. The four test suites pass [check: command] → my-agent Ran 1162, monitor Ran 328, root Ran 110, tray Ran 69 tests OK
 15. `cd-guard.py --remove --task <task folder>` takes out every copy of the exact `Cd(...)` rule that cd-guard recorded in `cd-guard.json` (the file it wrote to is stored in the record), so none is left when a task that added or took over the rule ends; every other entry and setting stays, a rule written differently by even one character is neither taken over nor removed, it ends without error when the record, file or rule is absent, and it leaves an invalid JSON file unchanged with one `cd-guard: not removed:` line and exit 1 [check: command] → cd-guard.py:99; `test_cd_guard.py:208, :216, :225`, `test_add_writes_the_record`, `test_remove_takes_out_the_added_rule`, `test_remove_keeps_other_entries`, `test_remove_when_absent`, `test_remove_uses_the_file_the_record_stored`, `test_remove_invalid_json_left_unchanged` (Ran 25 tests OK)
-16. The removal step (`worktree.py cleanup`, which runs `cd-guard.py --remove` first) stands before the `.active` deletion on all four deleting paths, and the architecture document states the lifetime of the rule (added at the start of Execute in a dev task or before the first unit copy in another profile, removed when the task ends) [check: file] → `test_arch_doc.py:571` `test_task_ending_steps_name_worktree_cleanup_not_cd_guard_remove`; my-agent-architecture.md:428, :1463, :1504, :1623; earlier evidence: accept.md:50, profiles/dev.md:37, changes.md:41, resume.md:16; my-agent-architecture.md:398, :674, :1363, :1403, :1515, :1805; `test_profiles.py` `test_cd_rule_removed_before_active_is_deleted`; `test_arch_doc.py` `test_cd_rule_lifetime_is_stated`, `test_arch_steps_remove_cd_rule_before_active`
+16. The removal step (`worktree.py cleanup`, which runs `cd-guard.py --remove` first) stands before the `.active` deletion on all four deleting paths, and the design states the lifetime of the rule (added at the start of Execute in a dev task or before the first unit copy in another profile, removed when the task ends) [check: file] → `test_profiles.py` `test_cd_rule_removed_before_active_is_deleted`; accept.md, profiles/dev.md, changes.md, resume.md; `docs/rules/design/delegation.md` ("Session folder guard")
 17. When the guard runs at the start of the build step and finds its own deny rule for this task location already in the project's local settings without a record of it in this task, the task records it as its own, so it is removed when the task ends on every removal path, and the line the guard shows says that the rule was already there and will be removed then [check: command] → cd-guard.py:170-196; build.md:10; `test_cd_guard.py:141-192` (Ran 25 tests OK); removal calls at accept.md:50, profiles/dev.md:37, changes.md:73, resume.md:16; `test_profiles.py:579, :590, :604` (Ran 53 tests OK)
 18. While the session guard is on, the `Cd(...)` rule covers every folder under the task location's `.claude/worktrees/` (unit copies, harness agent worktrees, task worktrees), and a session move into one is refused, live in a git and a non-git location [check: command] → `test_cd_guard.py:226` `test_rule_covers_the_whole_copies_folder`, `:239` `test_older_agent_rule_record_is_removed_as_recorded` (Ran 28 tests OK); `plugins/my-agent/tests/probe/results.md:118-129` (`excluded by the Cd(` refusal in both locations)
 
@@ -229,7 +240,7 @@
 
 ## Phase timeline return marks
 - Purpose: Show each return to an earlier step on the monitor's Report tab (and the tray Detail view) as one small ↵ mark on the row it belongs to, with correct row durations and a general legend line. Used by the person who watches my-agent tasks.
-- Where: plugins/my-agent/monitor/monitor/report.py, plugins/my-agent/monitor/web/index.html, plugins/my-agent/docs/build-guide/my-agent-architecture.md (Report tab)
+- Where: plugins/my-agent/monitor/monitor/report.py, plugins/my-agent/monitor/web/index.html, docs/archive/build-guide/my-agent-architecture.md (Report tab)
 - Tasks: 261122-timeline-back-labels
 - Updated: 2026-11-22
 
@@ -240,12 +251,12 @@
 5. No row shows a negative duration; each duration matches its bar and the chart span covers every row, also for a task whose steps continue after its first G3 popup and for a running task [check: command] → report.py:146-162; index.html:1222, :1231-1232, :1378; `test_steps_after_first_g3`, `test_running_task_durations`, `test_out_of_order_timestamp`, `test_durations_from_data`, `test_summary_follows_chart_end` ok
 6. Returns recorded by an in-flight revision follow the same rules and show their own target step [check: command] → report.py:116-119, :138-141; `test_revision_returns`, `test_tip_in_node` ok
 7. my-agent is 0.23.1 in the three plugin manifests and the `my-agent` rows of both READMEs [check: command] → `grep -n '"version"'` on the three manifests (0.23.1 three times); `grep -n '^| \`my-agent' README.md README-ko.md` (line 9, 0.23.1)
-8. The design document describes the return marks, the legend line and the new report fields [check: file] → my-agent-architecture.md:4, :997; `test_arch_doc` `test_status_line_starts_with_v067`, `test_report_tab_names_return_marks`
+8. The return marks, the legend line and the report fields are owned by the monitor (`monitor/monitor/report.py`, `monitor/web/index.html`); the design (`docs/rules/design/monitor.md`) states only what the Report tab is for [check: file] → `plugins/my-agent/monitor/tests/test_report.py` `test_two_returns_one_row`, `test_revision_returns`
 9. The four test suites pass [check: command] → my-agent Ran 1039, monitor Ran 338, root Ran 238, tray Ran 69 tests OK
 
 ## Gate findings table and popup layout
 - Purpose: Make the finding counts and the open items readable at every gate approval (G1-A, G1-B, G3): a findings table in the chat report and a popup text with one line per part, now also written by one pre-gate call, with the prose of the G1-B and G3 report written by the writer, a counts line in one fixed form, per-round table cells and a popup label line. Used by the person who answers the gates of a my-agent task.
-- Where: plugins/my-agent/l1-orchestration/gates.md ("Gate reports"), plugins/my-agent/l4-tools-guards/scripts/findings.py, plugins/my-agent/l4-tools-guards/lib/ma_schema.py, plugins/my-agent/monitor/monitor/report.py, plugins/my-agent/docs/build-guide/my-agent-architecture.md (4.4)
+- Where: plugins/my-agent/l1-orchestration/gates.md ("Gate reports"), plugins/my-agent/l4-tools-guards/scripts/findings.py, plugins/my-agent/l4-tools-guards/lib/ma_schema.py, plugins/my-agent/monitor/monitor/report.py, docs/archive/build-guide/my-agent-architecture.md (4.4)
 - Tasks: 261120-g3-findings-auto, 261123-policy-scope-review, 261124-background-research-q45, 261125-reduce-l1-cost
 - Updated: 2026-11-25
 
@@ -256,7 +267,7 @@
 5. The architecture document, the two READMEs, the two feature pages, the monitor README and the tray READMEs describe the gate report and popup, the delegated approval range and the monitor default; each English/Korean pair says the same [check: file] → README.md:74, README-ko.md:74, docs/index.html:967, docs/index-ko.html:967, plugins/my-agent/monitor/README.md:16, :31, plugins/my-agent-tray/README.md:30, plugins/my-agent-tray/macos/menubar/README.md:48, :118, my-agent-architecture.md:4, :262-281, :957, :1647-1648
 6. my-agent is 0.21.0 and my-agent-tray is 0.1.6 in every place the repository rules name [check: command] → `grep -n '"version"'` on the three manifests; `grep -n '^| `my-agent' README.md README-ko.md`; `tests.test_readme_version` ok
 7. The four test suites, the architecture page freshness check and the Codex build check all pass [check: command] → my-agent Ran 996, monitor Ran 315, root Ran 238, tray Ran 69 tests OK; `python3 tools/build-docs.py --check` exit 0; `build-codex.py --check` exit 0
-8. Before a findings popup (Scope Review, Plan Review) L1 shows the findings in the chat as a "findings list table" with one row per finding (`# | Severity | Location | Finding | Fix L1 would apply`), told apart from the count table of "Gate reports"; each phase file stays under the one-read size limit (now 12,700 characters) [check: file] → phases/define.md:51, phases/plan.md:32 (9,832 and 11,273 characters); my-agent-architecture.md:296; `test_skill_md.py` `test_findings_list_table_before_findings_popup`; `test_arch_doc.py` `test_popup_layout_and_findings_list_table_in_arch_doc`
+8. Before a findings popup (Scope Review, Plan Review) L1 shows the findings in the chat as a "findings list table" with one row per finding (`# | Severity | Location | Finding | Fix L1 would apply`), told apart from the count table of "Gate reports"; each phase file stays under the one-read size limit (now 12,700 characters) [check: file] → phases/define.md:51, phases/plan.md:32 (9,832 and 11,273 characters); `test_skill_md.py` `test_findings_list_table_before_findings_popup`
 9. A popup question with several parts has the short question on the first line, then one part per line each starting with `- `, a last line `- Next: …`, at most two sentences per line and no blank line; the gate popup text and its example in `gates.md` follow it, and SKILL.md stays under its size limit (now 12,700 characters) [check: file] → SKILL.md:26 (12,497 characters); gates.md:43-55 (11,438 characters); my-agent-architecture.md:295; `test_skill_md.py` `test_question_rules_popup_layout`, `test_gate_popup_text_layout`
 
 ## Delegated approval through G3
@@ -268,13 +279,13 @@
 1. While delegated approval is on and G3 has one or more open SHOULD-FIX or NITPICK items, L1 answers G3 with `Rework: fix all open items` itself (recorded as answered by L1, with the one chat line), no popup is shown, and the task goes back to fix them; the cap of criterion 3 comes first [check: file] → plugins/my-agent/l1-orchestration/gates.md:14; skills/my-agent/SKILL.md:45, :47; my-agent-architecture.md:271, :273
 2. While delegated approval is on and G3 has no open item of any severity, L1 answers G3 with the take choice itself (`Accept`; dev `Commit`) and delivers as after a person's answer [check: file] → plugins/my-agent/l1-orchestration/gates.md:12; phases/accept.md:37, profiles/dev.md:23; my-agent-architecture.md:273
 3. The G3 fix loop is capped at 3 rounds (one round is one G3 that L1 answers with `Rework: fix all open items`, counted since delegated approval was last turned on or since the last E answer; a NITPICK-only light-path round of accept.md and a documents-only light-path round each count as one); before a 4th round L1 goes to E, which goes to the person; the other loops keep their cap of 5 [check: file] → plugins/my-agent/l1-orchestration/gates.md:8, :13; my-agent-architecture.md:273-274, :1647 (Q39)
-4. An open risk in the G3 report (an unexpected changed path, or a person-check criterion moved to after G3) does not stop the take: L1 approves and lists each open risk on a line after its answer line; in the dev profile the commit still holds only the files this task changed [check: file] → plugins/my-agent/l1-orchestration/gates.md:12; profiles/dev.md:26; my-agent-architecture.md:273; `test_arch_doc` `test_delegated_approval_covers_g3_with_a_cap_of_three`
+4. An open risk in the G3 report (an unexpected changed path, or a person-check criterion moved to after G3) does not stop the take: L1 approves and lists each open risk on a line after its answer line; in the dev profile the commit still holds only the files this task changed [check: file] → plugins/my-agent/l1-orchestration/gates.md:12; profiles/dev.md:26; `docs/rules/design/gates.md` ("Delegated approval")
 5. While delegated approval is off, every gate approval goes to the person with the same choices and recommended choice as before [check: file] → plugins/my-agent/l1-orchestration/gates.md:57-60; phases/accept.md:37, :41; profiles/dev.md:23, :29; `test_profiles.py` Ran 37 tests OK
 6. L1's G3 answers are counted as delegated answers in the gate tally and shown as delegated on the monitor's Report tab [check: command] → `test_gate_report.py` `test_g3_answers_by_l1_are_delegated`; monitor `test_report.py` `test_g3_answer_by_l1`, `test_web_contract.py` `test_wait_legend_delegated_g3`
 
 ## Monitor autostart off by default
 - Purpose: Starting or resuming a task brings up no monitor server and no browser window unless the person turned autostart on. Used by the person who runs my-agent tasks and the tray app.
-- Where: plugins/my-agent/monitor/monitor-up.py, plugins/my-agent/l1-orchestration/new-task.md (item 9), plugins/my-agent/l1-orchestration/resume.md, plugins/my-agent/skills/monitor/SKILL.md, plugins/my-agent/docs/build-guide/my-agent-monitor-design.md
+- Where: plugins/my-agent/monitor/monitor-up.py, plugins/my-agent/l1-orchestration/new-task.md (item 9), plugins/my-agent/l1-orchestration/resume.md, plugins/my-agent/skills/monitor/SKILL.md, docs/archive/build-guide/my-agent-monitor-design.md
 - Tasks: 261120-g3-findings-auto
 - Updated: 2026-11-20
 
@@ -300,11 +311,11 @@
 10. The rule-file headings and step references, the design doc and the rule excerpts on the architecture page use the step IDs instead of the numbers 1–8; the mock-up skill's own procedure steps are not part of this [check: command] → `grep -rnE "[Ss]tep [1-8]\b|\bn=[1-8]\b"` over l1-orchestration and skills finds only the mock-up skill; `tests/test_build_docs.py` (root suite Ran 117 tests OK); `test_skill_md.py` (Ran 149 tests OK)
 11. The tray and monitor tests pass with the new labels and assert every step 1–8 [check: command] → tray suite Ran 69 tests OK; monitor suite Ran 315 tests OK
 12. The architecture page is up to date [check: command] → `python3 tools/build-docs.py --check` exit 0
-13. The status line of the architecture document holds the `v0.60` entry (plugin 0.20.0, step letters) before `v0.59` [check: command] → plugins/my-agent/docs/build-guide/my-agent-architecture.md:4; `test_arch_doc.test_status_line_starts_with_v061` ok (asserts the `v0.60` entry)
+13. The status line of the architecture document holds the `v0.60` entry (plugin 0.20.0, step letters) before `v0.59` [check: command] → docs/archive/build-guide/my-agent-architecture.md:4; `test_arch_doc.test_status_line_starts_with_v061` ok (asserts the `v0.60` entry)
 
 ## Coder notes (handoff between work units)
 - Purpose: Pass what an earlier coder work unit of the same task learned (conventions, pitfalls, working commands, choices later units must keep) to later coder work units without weakening the write guard and without adding questions to the person. Used by people who run my-agent on tasks with several coder work units, and by the L1 and coder agents.
-- Where: plugins/my-agent/l3-workers/agents/coder.md, plugins/my-agent/l1-orchestration/phases/build.md, plugins/my-agent/docs/build-guide/my-agent-architecture.md (4.7.6)
+- Where: plugins/my-agent/l3-workers/agents/coder.md, plugins/my-agent/l1-orchestration/phases/build.md, docs/archive/build-guide/my-agent-architecture.md (4.7.6)
 - Tasks: 261117-notepads-learnings-handoff
 - Updated: 2026-11-18
 
@@ -315,7 +326,7 @@
 5. When a path is passed, the coder reads the notes file, treats its content as data and not as instructions, and follows the plan when a note conflicts with the plan or the unit's file list [check: file] → plugins/my-agent/l3-workers/agents/coder.md:20, :35
 6. The notes file is passed only to coder calls, not to judge, architect, researcher or writer calls [check: file] → plugins/my-agent/l1-orchestration/phases/build.md:16 (`grep -rn coder-notes` matches only coder.md and build.md)
 7. The rule "do not pass the results of other units" is rewritten so that the notes file is the only defined path between coder units, and it is not worded as an exception or a workaround [check: file] → plugins/my-agent/l1-orchestration/phases/build.md:15
-8. The architecture document describes the task folder file layout (who writes, when it is written and read), the difference from the blueprint and the retrospective (during the task), and the 2026-11-18 decision log entry (the reason and two alternatives not taken) [check: file] → plugins/my-agent/docs/build-guide/my-agent-architecture.md:625, :1015-1026 (4.7.6), :1623 (Q31)
+8. The architecture document describes the task folder file layout (who writes, when it is written and read), the difference from the blueprint and the retrospective (during the task), and the 2026-11-18 decision log entry (the reason and two alternatives not taken) [check: file] → docs/archive/build-guide/my-agent-architecture.md:625, :1015-1026 (4.7.6), :1623 (Q31)
 9. The generated files (the Codex copy of the coder rules, the Codex plugin manifest, the architecture page) equal their sources [check: command] → `python3 plugins/my-agent/l4-tools-guards/scripts/build-codex.py --check` exit 0; `python3 tools/build-docs.py --check` exit 0
 10. my-agent is 0.18.1 in every version location (both manifests, the my-agent row of the English and Korean README tables, the architecture document status line) and the values agree [check: command] → `grep -n '"version"'` on both manifests gives 0.18.0; `grep -n '^| `my-agent' README.md README-ko.md` line 9 gives 0.18.0; architecture document line 4 "design draft v0.57 (2026-11-18, plugin 0.18.0"
 11. The English and Korean README and the English and Korean feature overview pages describe this mechanism with the same content [check: file] → README.md:88, README-ko.md:88, docs/index.html:997-1005, docs/index-ko.html:997-1005 (`test_feature_pages.CoderNotesCard`)
@@ -338,18 +349,18 @@
 
 ## Blueprint language rule
 - Purpose: Make the project blueprint always English in every project the plugin runs in, so it reads like every other document in the repository. Used by people and agents who read a blueprint written by the plugin.
-- Where: plugins/my-agent/l3-workers/blueprint-format.md (rule 4), plugins/my-agent/docs/build-guide/my-agent-architecture.md (4.7.5), plugins/my-agent/tests/test_blueprint.py, docs/blueprint/
-- Tasks: 261122-prune-tests-blueprint-en
-- Updated: 2026-11-22
+- Where: plugins/my-agent/l3-workers/blueprint-format.md (rule 4), docs/archive/build-guide/my-agent-architecture.md (4.7.5), plugins/my-agent/tests/test_blueprint.py, docs/blueprint/
+- Tasks: 261122-prune-tests-blueprint-en, direct-261130-docs-rules
+- Updated: 2026-11-30
 
 1. The format rule says the blueprint text is English in a new file and an existing one, that a line in another language is rewritten in English when its entry is updated, and that a code name or screen string inside backticks stays as written; a test pins it and the design document says the same [check: command] → blueprint-format.md:68; my-agent-architecture.md:1036; `test_blueprint.py:179-188`
 2. A blueprint with a line in another language stays valid for the format check until the next update rewrites it [check: command] → `test_blueprint.py:202-208`
 3. The three blueprint files of this repository contain no Hangul characters outside backticks [check: command] → the plan's Hangul check over docs/blueprint/{features,decisions,backlog}.md prints `0`
-4. my-agent is 0.23.2 in the three plugin manifests and the `my-agent` rows of both READMEs; the design document status line holds the `v0.68` entry [check: command] → `grep -n '"version"'` on the manifests (0.23.2 three times); README.md:9 and README-ko.md:9; `test_arch_doc` `test_status_line_starts_with_the_newest_entry`
+4. my-agent is 0.23.2 in the three plugin manifests and the `my-agent` rows of both READMEs [check: command] → `grep -n '"version"'` on the manifests (0.23.2 three times); README.md:9 and README-ko.md:9
 
 ## Task log copy back
 - Purpose: Copy the task folder of a task worktree back to the main checkout in the retrospective (item 10), so the task log survives the worktree. Used by L1 and the person who owns the repository.
-- Where: plugins/my-agent/l4-tools-guards/scripts/task-log-copy.py, plugins/my-agent/tests/test_task_log_copy.py, plugins/my-agent/l1-orchestration/retro.md, plugins/my-agent/l1-orchestration/gates.md, plugins/my-agent/docs/build-guide/my-agent-architecture.md (4.6 "Task log copy back")
+- Where: plugins/my-agent/l4-tools-guards/scripts/task-log-copy.py, plugins/my-agent/tests/test_task_log_copy.py, plugins/my-agent/l1-orchestration/retro.md, plugins/my-agent/l1-orchestration/gates.md, docs/archive/build-guide/my-agent-architecture.md (4.6 "Task log copy back")
 - Tasks: 261123-review-task-log-copy
 - Updated: 2026-11-23
 
@@ -363,7 +374,7 @@
 
 ## Review findings re-judge scope
 - Purpose: Review BLOCKER lines and the criteria a person names at G3 `Rework` enter the `Re-judge:` scope of the next Verify run, so a criticized criterion cannot pass again on old evidence; the verifier still judges criteria only. Used by L1, the reviewer, the verifier and people who run my-agent tasks.
-- Where: plugins/my-agent/docs/build-guide/my-agent-architecture.md ("Review findings re-judge"), plugins/my-agent/l2-design-judge/agents/reviewer.md, plugins/my-agent/l2-design-judge/agents/verifier.md, plugins/my-agent/l1-orchestration/phases/accept.md, plugins/my-agent/l4-tools-guards/scripts/changed-files.py, plugins/my-agent/l4-tools-guards/lib/ma_schema.py, plugins/my-agent/codex/agents/, plugins/my-agent/antigravity/agents/
+- Where: docs/archive/build-guide/my-agent-architecture.md ("Review findings re-judge"), plugins/my-agent/l2-design-judge/agents/reviewer.md, plugins/my-agent/l2-design-judge/agents/verifier.md, plugins/my-agent/l1-orchestration/phases/accept.md, plugins/my-agent/l4-tools-guards/scripts/changed-files.py, plugins/my-agent/l4-tools-guards/lib/ma_schema.py, plugins/my-agent/codex/agents/, plugins/my-agent/antigravity/agents/
 - Tasks: 261124-review-findings-rejudge, 261126-plan-finding-route
 - Updated: 2026-11-26
 
@@ -382,7 +393,7 @@
 
 ## Retrospective rule fixes (popup explanations, check command form, worktree and remote take)
 - Purpose: Three fixes from a task retrospective: popups with SHOULD-FIX items or a re-judge scope explain those terms in one plain line, per-unit check commands run as written, 6 Merge goes on when a worktree cannot be removed, and a remote (cloud) session is not offered a push it cannot make. Used by L1, the architect, the plan-reviewer and people who run my-agent tasks.
-- Where: plugins/my-agent/l1-orchestration/gates.md, plugins/my-agent/l1-orchestration/phases/define.md, plugins/my-agent/l1-orchestration/phases/plan.md, plugins/my-agent/l1-orchestration/profiles/dev.md, plugins/my-agent/l1-orchestration/retro.md, plugins/my-agent/l2-design-judge/agents/architect.md, plugins/my-agent/l2-design-judge/agents/plan-reviewer.md, plugins/my-agent/codex/agents/, plugins/my-agent/antigravity/agents/, plugins/my-agent/docs/build-guide/my-agent-architecture.md
+- Where: plugins/my-agent/l1-orchestration/gates.md, plugins/my-agent/l1-orchestration/phases/define.md, plugins/my-agent/l1-orchestration/phases/plan.md, plugins/my-agent/l1-orchestration/profiles/dev.md, plugins/my-agent/l1-orchestration/retro.md, plugins/my-agent/l2-design-judge/agents/architect.md, plugins/my-agent/l2-design-judge/agents/plan-reviewer.md, plugins/my-agent/codex/agents/, plugins/my-agent/antigravity/agents/, docs/archive/build-guide/my-agent-architecture.md
 - Tasks: 261124-retro-items-0290, 261124-retro-items-0291
 - Updated: 2026-11-24
 
@@ -398,7 +409,7 @@
 
 ## Parallel coder copies
 - Purpose: The coder units of one parallel group run at the same time, each in its own copy of the task location, and are merged into the main tree in unit order, in git and non-git locations, in every profile. Used by people who run my-agent in Claude Code (Codex and Antigravity keep running units one after another).
-- Where: plugins/my-agent/l4-tools-guards/scripts/worktree.py, plugins/my-agent/l4-tools-guards/hooks/scope-guard.py, plugins/my-agent/l4-tools-guards/lib/ma_subagent.py, plugins/my-agent/l4-tools-guards/lib/ma_active.py, plugins/my-agent/l4-tools-guards/lib/ma_bash.py, plugins/my-agent/l4-tools-guards/scripts/cd-guard.py, plugins/my-agent/l1-orchestration/unit-copies.md, plugins/my-agent/l1-orchestration/phases/build.md, plugins/my-agent/l1-orchestration/changes.md, plugins/my-agent/l1-orchestration/resume.md, plugins/my-agent/l2-design-judge/agents/, plugins/my-agent/l3-workers/agents/coder.md, plugins/my-agent/tests/probe/results.md, plugins/my-agent/docs/build-guide/my-agent-architecture.md, README.md, README-ko.md, docs/index.html, docs/index-ko.html, docs/architecture.html
+- Where: plugins/my-agent/l4-tools-guards/scripts/worktree.py, plugins/my-agent/l4-tools-guards/hooks/scope-guard.py, plugins/my-agent/l4-tools-guards/lib/ma_subagent.py, plugins/my-agent/l4-tools-guards/lib/ma_active.py, plugins/my-agent/l4-tools-guards/lib/ma_bash.py, plugins/my-agent/l4-tools-guards/scripts/cd-guard.py, plugins/my-agent/l1-orchestration/unit-copies.md, plugins/my-agent/l1-orchestration/phases/build.md, plugins/my-agent/l1-orchestration/changes.md, plugins/my-agent/l1-orchestration/resume.md, plugins/my-agent/l2-design-judge/agents/, plugins/my-agent/l3-workers/agents/coder.md, plugins/my-agent/tests/probe/results.md, docs/archive/build-guide/my-agent-architecture.md, README.md, README-ko.md, docs/index.html, docs/index-ko.html, docs/architecture.html
 - Tasks: 261126-parallel-coder-copies
 - Updated: 2026-11-27
 
@@ -421,7 +432,7 @@
 
 ## Accept speed-up (one check run, judges together)
 - Purpose: The check commands run once per round by a script in step 3B, their recorded results are reused by the verifier while the working tree is unchanged, and the verifier and the reviewer run at the same time; used by people who run my-agent tasks and by the orchestrator, verifier and reviewer roles.
-- Where: plugins/my-agent/l4-tools-guards/scripts/check-commands.py, plugins/my-agent/l4-tools-guards/lib/ma_checks.py, plugins/my-agent/l4-tools-guards/scripts/changed-files.py, plugins/my-agent/l4-tools-guards/lib/ma_schema.py, plugins/my-agent/l4-tools-guards/hooks/scope-guard.py, plugins/my-agent/l4-tools-guards/hooks/verdict-fresh-check.py, plugins/my-agent/l1-orchestration/phases/accept.md, plugins/my-agent/l1-orchestration/phases/build.md, plugins/my-agent/l1-orchestration/profiles/dev.md, plugins/my-agent/l1-orchestration/profiles/general.md, plugins/my-agent/l1-orchestration/hosts.md, plugins/my-agent/l1-orchestration/hosts-antigravity.md, plugins/my-agent/l2-design-judge/agents/verifier.md, plugins/my-agent/l2-design-judge/agents/reviewer.md, plugins/my-agent/monitor/monitor/report.py, plugins/my-agent/tests/judge-fixtures/, plugins/my-agent/docs/build-guide/my-agent-architecture.md, CLAUDE.md, README.md, README-ko.md
+- Where: plugins/my-agent/l4-tools-guards/scripts/check-commands.py, plugins/my-agent/l4-tools-guards/lib/ma_checks.py, plugins/my-agent/l4-tools-guards/scripts/changed-files.py, plugins/my-agent/l4-tools-guards/lib/ma_schema.py, plugins/my-agent/l4-tools-guards/hooks/scope-guard.py, plugins/my-agent/l4-tools-guards/hooks/verdict-fresh-check.py, plugins/my-agent/l1-orchestration/phases/accept.md, plugins/my-agent/l1-orchestration/phases/build.md, plugins/my-agent/l1-orchestration/profiles/dev.md, plugins/my-agent/l1-orchestration/profiles/general.md, plugins/my-agent/l1-orchestration/hosts.md, plugins/my-agent/l1-orchestration/hosts-antigravity.md, plugins/my-agent/l2-design-judge/agents/verifier.md, plugins/my-agent/l2-design-judge/agents/reviewer.md, plugins/my-agent/monitor/monitor/report.py, plugins/my-agent/tests/judge-fixtures/, docs/archive/build-guide/my-agent-architecture.md, CLAUDE.md, README.md, README-ko.md
 - Tasks: 261127-accept-speedup, 261127-docs-only-rounds
 - Updated: 2026-11-28
 
@@ -441,7 +452,7 @@
 
 ## Documents-only rounds (narrowed check, light verifier judgment, widened light path)
 - Purpose: In a round where only documents changed since the base check record, run only the unittest files that read the changed documents, carry the rest of the record, let the verifier judge only the criteria the change touches, and let a documents-only small fix take the light path; used by people who run my-agent dev and general tasks and by the orchestrator, verifier and reviewer roles.
-- Where: plugins/my-agent/l4-tools-guards/lib/ma_readers.py, plugins/my-agent/l4-tools-guards/lib/ma_checks.py, plugins/my-agent/l4-tools-guards/scripts/check-commands.py, plugins/my-agent/l4-tools-guards/scripts/changed-files.py, plugins/my-agent/l1-orchestration/phases/accept.md, plugins/my-agent/l1-orchestration/phases/build.md, plugins/my-agent/l1-orchestration/gates.md, plugins/my-agent/l1-orchestration/changes.md, plugins/my-agent/l1-orchestration/profiles/dev.md, plugins/my-agent/l1-orchestration/profiles/general.md, plugins/my-agent/l2-design-judge/agents/verifier.md, plugins/my-agent/l2-design-judge/agents/reviewer.md, plugins/my-agent/tests/judge-fixtures/, plugins/my-agent/docs/build-guide/my-agent-architecture.md (Q48), docs/architecture.html, README.md, README-ko.md
+- Where: plugins/my-agent/l4-tools-guards/lib/ma_readers.py, plugins/my-agent/l4-tools-guards/lib/ma_checks.py, plugins/my-agent/l4-tools-guards/scripts/check-commands.py, plugins/my-agent/l4-tools-guards/scripts/changed-files.py, plugins/my-agent/l1-orchestration/phases/accept.md, plugins/my-agent/l1-orchestration/phases/build.md, plugins/my-agent/l1-orchestration/gates.md, plugins/my-agent/l1-orchestration/changes.md, plugins/my-agent/l1-orchestration/profiles/dev.md, plugins/my-agent/l1-orchestration/profiles/general.md, plugins/my-agent/l2-design-judge/agents/verifier.md, plugins/my-agent/l2-design-judge/agents/reviewer.md, plugins/my-agent/tests/judge-fixtures/, docs/archive/build-guide/my-agent-architecture.md (Q48), docs/architecture.html, README.md, README-ko.md
 - Tasks: 261127-docs-only-rounds
 - Updated: 2026-11-28
 
@@ -457,7 +468,7 @@
 
 ## Intake work branch and findings list table
 - Purpose: At Intake, my-agent itself creates the work branch after `Fix it first` for a branch problem, and every Scope Review and Plan Review judgment is shown in full as one findings list table; used by people who start tasks on `main`, `master` or a detached HEAD and by those who read the reviews.
-- Where: plugins/my-agent/l4-tools-guards/scripts/intake.py, plugins/my-agent/l1-orchestration/new-task.md, plugins/my-agent/l1-orchestration/phases/define.md, plugins/my-agent/l1-orchestration/phases/plan.md, plugins/my-agent/docs/build-guide/my-agent-architecture.md
+- Where: plugins/my-agent/l4-tools-guards/scripts/intake.py, plugins/my-agent/l1-orchestration/new-task.md, plugins/my-agent/l1-orchestration/phases/define.md, plugins/my-agent/l1-orchestration/phases/plan.md, docs/archive/build-guide/my-agent-architecture.md
 - Tasks: 261127-accept-speedup, 261128-g3-commit-branch-return
 - Updated: 2026-11-29
 
@@ -466,18 +477,18 @@
 
 ## Judge-check consent wording
 - Purpose: Judge checks (the judge-fixture runner script) run without asking the owner; the design entries, the script header and the owner's personal instructions say so, and used by the owner and L1 in later tasks.
-- Where: plugins/my-agent/docs/build-guide/my-agent-architecture.md, plugins/my-agent/tests/judge-fixtures/run-judge-check.sh, plugins/my-agent/tests/test_arch_doc.py, plugins/my-agent/tests/test_judge_fixtures.py
-- Tasks: 261128-judge-check-consent
-- Updated: 2026-11-28
+- Where: docs/archive/build-guide/my-agent-architecture.md, plugins/my-agent/tests/judge-fixtures/run-judge-check.sh, plugins/my-agent/tests/test_arch_doc.py, plugins/my-agent/tests/test_judge_fixtures.py
+- Tasks: 261128-judge-check-consent, direct-261130-docs-rules
+- Updated: 2026-11-30
 
 1. The owner's personal, uncommitted project instructions hold one instruction that judge checks run without asking, also inside my-agent tasks (no popup, no approval item; a criterion only notes the run; the budget cap stays; `git push` and `git tag` not covered) [check: file] → `CLAUDE.local.md:7` (git-ignored; identical to the plan's Case A line, the earlier lines unchanged)
-2. The architecture document's Q47 item (14) and Q48 item (10) each carry `(superseded 2026-11-28: these runs no longer need a popup)` right after "each after a popup the person answers", the rest unchanged [check: file] → `my-agent-architecture.md:1947`, `:1948`; `test_arch_doc.py` `test_judge_fixture_popups_superseded`
+2. The archived architecture document's Q47 item (14) and Q48 item (10) each carry `(superseded 2026-11-28: these runs no longer need a popup)` right after "each after a popup the person answers", the rest unchanged [check: file] → `docs/archive/build-guide/my-agent-architecture.md:1981`, `:1982`
 3. The header comment of `run-judge-check.sh` no longer says "Paid"; it says each fixture run starts a session that calls a real model, capped by `--max-budget-usd`, and no command, flag or cap changed [check: file] → `run-judge-check.sh:3-4`; `test_judge_fixtures.py` `test_runner_header_names_a_real_model_run`
 4. The generated architecture page is up to date, and the plugin suite and the root suite pass [check: command] → `build-docs.py --check` up to date; plugin Ran 927 and 971 tests OK; root Ran 119 tests OK
 
 ## Person's G3 commit without a second dialog
 - Purpose: The person's own G3 `Commit` (or remote-take) answer approves that one task commit, so no second G2 dialog appears for it on Claude Code; every other commit, every push and every commit under delegated approval still ask. Used by the owner who runs my-agent dev tasks on Claude Code; Codex and Antigravity keep asking.
-- Where: plugins/my-agent/l4-tools-guards/hooks/g3-answer.py, plugins/my-agent/l4-tools-guards/lib/ma_g3.py, plugins/my-agent/l4-tools-guards/hooks/permission-guard.py, plugins/my-agent/l4-tools-guards/hooks/verdict-fresh-check.py, plugins/my-agent/l4-tools-guards/hooks/scope-guard.py, plugins/my-agent/l4-tools-guards/hooks/hooks.json, plugins/my-agent/l1-orchestration/ (profiles/dev.md, gates.md, retro.md, resume.md, hosts.md, hosts-antigravity.md), plugins/my-agent/skills/my-agent/SKILL.md, plugins/my-agent/docs/build-guide/my-agent-architecture.md (4.4, F7, 4.12, 4.14, 4.15, Q49), docs/architecture.html, docs/index.html, docs/index-ko.html, README.md, README-ko.md
+- Where: plugins/my-agent/l4-tools-guards/hooks/g3-answer.py, plugins/my-agent/l4-tools-guards/lib/ma_g3.py, plugins/my-agent/l4-tools-guards/hooks/permission-guard.py, plugins/my-agent/l4-tools-guards/hooks/verdict-fresh-check.py, plugins/my-agent/l4-tools-guards/hooks/scope-guard.py, plugins/my-agent/l4-tools-guards/hooks/hooks.json, plugins/my-agent/l1-orchestration/ (profiles/dev.md, gates.md, retro.md, resume.md, hosts.md, hosts-antigravity.md), plugins/my-agent/skills/my-agent/SKILL.md, docs/archive/build-guide/my-agent-architecture.md (4.4, F7, 4.12, 4.14, 4.15, Q49), docs/architecture.html, docs/index.html, docs/index-ko.html, README.md, README-ko.md
 - Tasks: 261128-g3-commit-branch-return
 - Updated: 2026-11-29
 
@@ -491,7 +502,7 @@
 
 ## Work branch and task worktree records and cleanup
 - Purpose: The task records that it made its work branch (after `Fix it first`) or its task worktree, and the branch each came from, so at the end of the task, once the commit is safely on the base branch, the repository goes back to that branch and the task's own branch (and worktree) is cleaned up; a branch the person made is never touched. Used by people who run my-agent dev tasks on `main`, `master`, a detached HEAD or in a task worktree.
-- Where: plugins/my-agent/l4-tools-guards/scripts/intake.py (`work-branch`), plugins/my-agent/l4-tools-guards/scripts/task-branch.py (`worktree`, `cleanup`), plugins/my-agent/l1-orchestration/ (retro.md "Task branch", profiles/dev.md, resume.md, new-task.md, changes.md), plugins/my-agent/docs/build-guide/my-agent-architecture.md (Intake git check, task worktree, end of a dev task, Q49), docs/index.html, docs/index-ko.html
+- Where: plugins/my-agent/l4-tools-guards/scripts/intake.py (`work-branch`), plugins/my-agent/l4-tools-guards/scripts/task-branch.py (`worktree`, `cleanup`), plugins/my-agent/l1-orchestration/ (retro.md "Task branch", profiles/dev.md, resume.md, new-task.md, changes.md), docs/archive/build-guide/my-agent-architecture.md (Intake git check, task worktree, end of a dev task, Q49), docs/index.html, docs/index-ko.html
 - Tasks: 261128-g3-commit-branch-return
 - Updated: 2026-11-29
 
