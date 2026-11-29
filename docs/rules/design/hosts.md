@@ -1,6 +1,6 @@
 # Host layers
 
-### 4.14 Host layer (Codex) [proposed]
+### 4.14 Host layer (Codex)
 
 The rules in `SKILL.md`, the phase and profile files and the agent definitions are written once, with Claude Code names. Codex runs the same rules through a thin host layer; no rule file has a Codex branch. The layer has three parts.
 
@@ -46,7 +46,7 @@ The rules in `SKILL.md`, the phase and profile files and the agent definitions a
 - The question popup (`request_user_input`) runs only in Plan mode unless the person turns on the under-development feature `default_mode_request_user_input` (`codex features enable default_mode_request_user_input`); my-agent never turns it on. Without it a Default-mode session cannot ask, so L1 stops at the Intake check or at the first unavailable popup.
 - Codex loads agent definitions only from `<codex home>/agents/`. Until Intake has installed the ten agents (and a new session started), Codex refuses `my-agent-<role>` as an unknown agent_type and subagents run as Codex's built-in agents, without my-agent roles; then the subagent start and stop records and the role-based checks do not apply. The identity fields on subagent calls exist either way.
 
-### 4.15 Host layer (Antigravity) [proposed]
+### 4.15 Host layer (Antigravity)
 
 Antigravity (`agy`) is a third host, added with the same three parts as Codex (4.14). The shared rule text (`SKILL.md`, the phase and profile files, the agent definitions) has no Antigravity branch and no Antigravity line, and what Claude Code and Codex read and get back is unchanged.
 

@@ -1,6 +1,6 @@
 # Testing
 
-### 4.13 Testing [proposed]
+### 4.13 Testing
 
 | Stage | What it does | Where |
 |---|---|---|
@@ -10,7 +10,7 @@
 | **scenarios** | One small sample task per profile, 3 in all, run from start to end. They are rerun whenever L1 or L2 files (SKILL.md, phase rules, agent definitions) change; a failure or an unlisted popup goes into `docs/blueprint/backlog.md` as a `[next]` line. | `tests/scenarios/` |
 | **judge checks** | 2–3 deliberately broken deliverables (a note that breaks one criterion, a note with a broken quote, a note with instructions mixed in), and since plugin 0.37.0 two dev fixtures for the check record (a record whose fingerprint does not match, a record whose summary disagrees with its log); since plugin 0.37.1 (Q48) three more for docs-only rounds (a document-only change that the light judgment may trust, a document plus a code change, a README-only change), so five dev fixtures plus the four notes make nine in all; the runner keys `project`, `line`, `reused` and `previous` select the fixture project, the expected line start, the command text that must be reused and the previous `verify.md`; the before run (the six old fixtures) comes after the first group is merged and the after run (all nine) after the rule files are merged. Whenever verifier or reviewer changes, check that it catches them. `run-judge-check.sh` runs one fixture per call (`run-judge-check.sh --out <file> <name>`; `--out` appends each result to a file in the task's `work/`), so each call stays within a host's command time limit. | `tests/judge-fixtures/` |
 
-**Tests for the gate-report retrospective feature (2026-10-26)** (`tests/`)
+**Tests for the gate-report retrospective feature** (`tests/`)
 
 - `test_gate_report.py`: decision table (`yes`, `no`, `unknown`, `typed (Other)`, unpaired lines, G2 lines left out), number of metrics, main session mismatch (from step lines), cost and tokens per stretch, `not recorded`, no decisions (exit 0), no `.active` (exit 1), saving `gate-tally.md`, not reading another task's run-log, `copy` (creating the folder, `-2`, `-3`, no report exit 1), an old run-log fixture. Every test points `MA_GATE_REPORT_DIR` and `MA_DATA_DIR` at temporary folders.
 - `test_plan_approved_check.py`: for an approved task, Write, `mkdir -p`, `cp` and `gate-report.py copy` under `report_dir()` are not asked, a sibling folder gets `ask`, and a task before approval is asked for writes, denied for delegation.
@@ -32,11 +32,11 @@
 10. ~~Whether a plugin agent such as `my-agent:researcher` can be named in `agent()` of a workflow script, and what the hook input `agent_type` is then (4.6)~~ → yes, the `agentType` option; `agent_type` is `my-agent:<name>` (F29)
 11. ~~Whether both `/my-agent` (top-level `SKILL.md`) and `/my-agent:monitor` show up with `"skills": ["./"]` and `skills/monitor/` together~~ → yes (F26); since 0.11.0 the folder scan alone is checked by `tools/claude-skill-check.py` (below)
 
-**Skill listing checks (plugin 0.11.0)**
+**Skill listing checks**
 
 - **Claude Code:** `python3 tools/claude-skill-check.py run <work folder> --plugin <plugin folder>` starts one short `claude -p` session in a throwaway folder with only that plugin loaded (installed copies disabled), reads the plugin and skill lists of the `system init` event and runs `claude plugin validate`. It prints `Outcome: listed` (exit 0) when `my-agent:my-agent`, `my-agent:monitor` and `my-agent:mock-up` are all listed and my-agent is loaded from one folder; `Outcome: problem` (exit 1) names what is missing or doubled; `Outcome: not run <cause>` (exit 3, one line) for one of these causes: no `claude` binary, timeout, `claude` refused to start, no init event, the init event lacks `plugins`, its `plugins` is not a list, or it lacks both `skills` and `slash_commands`. `claude` is started with no stdin. `tests/test_claude_skill_check.py` pins the parsing and the timeout path.
 - **Codex:** `tools/codex-probe/probe.py check install <work folder> --root <repository> --version <version>` lists the skills of the installed plugin through Codex and now requires `my-agent:my-agent` exactly once beside `my-agent:monitor`; the earlier expected-gap line for the main skill is gone.
 
-**Record documents (2026-11-28, plugin 0.37.1, Q48)**
+**Record documents**
 
 - **Rule:** tests do not pin the wording of record documents: the blueprint (`docs/blueprint/`) and the handoff notes (`docs/handoff/`), because those records change after every task and a test that read them would run in every docs-only round for no design reason. The tests that pin the specification (this architecture document, read by `test_arch_doc.py`, `test_agents.py` and `test_blueprint.py`) stay. A new pin that must match architecture text quotes the literal sentence in the test instead of reading a `docs/` file through a path.

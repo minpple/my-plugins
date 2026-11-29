@@ -1,6 +1,6 @@
 # Project blueprint and coder notes
 
-### 4.7.5 Project blueprint (v0.55) [proposed]
+### 4.7.5 Project blueprint
 
 A task folder records how one task went, and by default it is not committed (4.8.2). Nothing else carried a task's result to the next task: the scope, the criteria and their evidence, the decisions and the open review findings stayed in that folder, and a commit message carried only criterion numbers. A long project run task by task needs one record of what the project is now. That record is the blueprint.
 
@@ -14,10 +14,10 @@ A task folder records how one task went, and by default it is not committed (4.8
 | `decisions.md` | What later tasks must keep | The sections `## Constraints`, `## Non-goals`, `## Decisions`; one line per item, `- <text> — <why> (<task-id>)` |
 | `backlog.md` | What is still open | One line per item, `- [review\|check\|next] <text> (<task-id>)`: review findings left at G3, criteria the person checks later, follow-up work |
 
-- **A change without a task (2026-11-21, Q42):** a line set by a direct edit in a normal session, with no my-agent task, carries `direct-<yymmdd>-<slug>` where a task ID goes (`- Tasks:`, the `(<task-id>)` ending). The check accepts that form and no other.
+- **A change without a task:** a line set by a direct edit in a normal session, with no my-agent task, carries `direct-<yymmdd>-<slug>` where a task ID goes (`- Tasks:`, the `(<task-id>)` ending). The check accepts that form and no other.
 - **Formats in one place:** `l3-workers/blueprint-format.md` holds the formats and the update rules (the writer reads it); `l4-tools-guards/lib/ma_blueprint.py` holds the same formats as code for the check.
-- **Language (2026-11-22):** the blueprint text is English in every project, in a new file and in an existing one. A line found in another language is rewritten in English when the writer next updates its entry, and until then it stays valid (the check reads formats, not language). A code name or a screen string, such as a Korean UI string, is quoted inside backticks as written, with the sentence around it in English.
-- **Paths (2026-11-22, #82):** a path in the blueprint is relative to the repository root, never an absolute or `~` path (`l3-workers/blueprint-format.md`, read by the writer). A home path in a backlog line came from the first blueprint of a task and needed a second writer call.
+- **Language:** the blueprint text is English in every project, in a new file and in an existing one. A line found in another language is rewritten in English when the writer next updates its entry, and until then it stays valid (the check reads formats, not language). A code name or a screen string, such as a Korean UI string, is quoted inside backticks as written, with the sentence around it in English.
+- **Paths:** a path in the blueprint is relative to the repository root, never an absolute or `~` path (`l3-workers/blueprint-format.md`, read by the writer). A home path in a backlog line came from the first blueprint of a task and needed a second writer call.
 - **Read (step 1B Explore):** when the folder has a file, L1 hands Explore to explorer in every profile, also where the profile would skip it, and explorer reports the entries the request touches under `## Blueprint` of its report (`explore.md`): the features it changes, the constraints, non-goals and decisions that apply, the backlog items it would settle. explorer copies the lines; it does not judge them.
   - **Scope:** L1 does not ask what a blueprint line already answers (an instance of the settled-popup rule, 4.4 "Popups after Intake"). A request that goes against a `Constraint`, `Non-goal` or `Decision` line gets one popup per line, naming it, with the choices `Keep it` / `Change it`. The choice L1 judges right is listed first with `(Recommended)`, and the question gives the reason in one line (2026-11-26; before, keeping the line was always the recommended choice, which also steered the answers L1 gives itself). L1 recommends `Change it` when the request cannot be met while the line stays, or when it judges a change better; otherwise `Keep it`, for example when the conflict is only incidental. The run-log gets `ask gate=Q … rec="<that choice>"` before and `answer gate=Q` after, so a settled popup and delegated approval (4.4) answer with the same choice. A change is written into the scope, so it reaches the plan and, after G3, the blueprint.
   - **Plan and Plan Review:** architect keeps those lines unless the scope changes one, and plans no work unit that writes the blueprint. plan-reviewer marks a work unit that goes against one as a BLOCKER (common check 8).
@@ -28,7 +28,7 @@ A task folder records how one task went, and by default it is not committed (4.8
 - **Guards:** `scope-guard.py` gives the blueprint folder to the writer as a write root and denies it to the coder, whose scope is otherwise the whole location; no other agent writes it. `verdict-fresh-check.py` does not count blueprint files as changes, because they are written after the verdicts by design; with the coder kept out, nothing else reaches the commit through that folder.
 - **Not a setting:** the folder name is fixed (`ma_blueprint.DIR`). A setting would have to reach the hooks, the scripts and both hosts' skill text, as `task_dir` does (Q25); the fixed path needs none of that.
 
-### 4.7.6 Coder notes (v0.57) [proposed]
+### 4.7.6 Coder notes
 
 A coder starts fresh and gets only its own unit: the plan path, its files and its criteria. What an earlier unit found out (a convention, a trap, a command that works) reached a later unit only if the plan happened to say it. The coder notes carry that, inside one task.
 

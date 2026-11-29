@@ -186,7 +186,7 @@ class BlueprintRulesTest(unittest.TestCase):
         self.assertIn('Keep the title lines, the `## ` section names, the line labels', fmt)
         self.assertIn('the tags in English as written here.', fmt)
         arch = (REPO.parent.parent / 'docs' / 'rules' / 'design' / 'blueprint-and-coder-notes.md').read_text(encoding='utf-8')
-        language = arch[arch.index('**Language (2026-11-22):**'):]
+        language = arch[arch.index('**Language:**'):]
         language = language[:language.index('\n')]
         self.assertIn('English in every project', language)
         self.assertIn('inside backticks', language)

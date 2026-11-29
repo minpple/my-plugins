@@ -44,7 +44,7 @@ class ArchDocTest(unittest.TestCase):
             self.assertIn(f'--{path.stem}', section)
 
     def test_arch_doc_states_flag_ignored_and_dev_fallback(self):
-        start = self.text.index('**Profile flag (Q19):**')
+        start = self.text.index('**Profile flag:**')
         section = self.text[start:self.text.index('**Draft frontmatter**')]
         self.assertIn('If the person picks `Continue it` or `Cancel`, the flag is ignored.', section)
         self.assertIn('`Request:` keeps `--dev` as its first word while `Profile:` is general', section)
@@ -75,7 +75,7 @@ class ArchDocTest(unittest.TestCase):
 
     def git_guard_bullet(self):
         lines = self.section('**actions G2 asks about**', '**Storing the deliverable after G3').splitlines()
-        start = next(i for i, l in enumerate(lines) if l.startswith('- **Git guard (2026-11-22, plugin 0.24.0):**'))
+        start = next(i for i, l in enumerate(lines) if l.startswith('- **Git guard:**'))
         end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith('- ')), len(lines))
         return '\n'.join(lines[start:end])
 
@@ -95,19 +95,19 @@ class ArchDocTest(unittest.TestCase):
         # tools/build-docs.py cut_bold('actions G2 asks about') stops at the next bold-only line
         a = self.text.index('**actions G2 asks about**')
         panel = self.text[a:self.text.index('**Storing the deliverable after G3', a)]
-        self.assertIn('- **Git guard (2026-11-22, plugin 0.24.0):**', panel)
+        self.assertIn('- **Git guard:**', panel)
         # no bold-only line from the panel title through the end of the Git guard bullet
         upto = panel[:panel.index('- **Git guard')] + self.git_guard_bullet()
         self.assertFalse(any(re.match(r'^\*\*[^*]+\*\*$', l) for l in upto.splitlines()[1:]))
 
     def test_permission_modes_say_the_git_guard_ignores_the_mode(self):
-        a = self.text.index('**Permission modes (decision Q11)**')
+        a = self.text.index('**Permission modes**')
         sec = self.text[a:self.text.index('**Workflow run approval prompt**', a)]
         self.assertIn('git guard', sec)
         self.assertIn('`bypassPermissions`', sec)
 
     def test_cd_rule_lifetime_is_stated(self):
-        s44 = self.section('- **When the hooks and the permission rules apply', '- **`deny` rules (2026-11-23')
+        s44 = self.section('- **When the hooks and the permission rules apply', '- **`deny` rules')
         self.assertIn('added at the start of Execute', s44)
         self.assertIn('removed on every path that deletes `.active`', s44)
         self.assertIn('cd-guard.json', s44)
@@ -149,11 +149,11 @@ class ArchDocTest(unittest.TestCase):
         self.assertIn('`permissionDecision: deny`', sec)
 
     def test_delegated_approval_covers_g3_with_a_cap_of_three(self):
-        sec = self.section('**Delegated approval (2026-10-29, Q22)**', '**G1-B hard gate**')
+        sec = self.section('**Delegated approval**', '**G1-B hard gate**')
         always = next(l for l in sec.splitlines() if l.startswith('- Always to the person:'))
         self.assertIn('**G2 and E**', always)
         self.assertNotIn('G3', always)
-        for word in ('**G3 under delegated approval (2026-11-20, Q39):**', '`Rework: fix all open items`',
+        for word in ('**G3 under delegated approval:**', '`Rework: fix all open items`',
                      'after 3 G3 fix rounds it goes to E', 'whatever the round count', 'do not stop the take',
                      'in the dev profile the commit still holds only the files this task changed',
                      'The G3 fix loop has its own cap of 3 rounds', '`Severity | Found | Fixed | Open`',
@@ -170,13 +170,13 @@ class ArchDocTest(unittest.TestCase):
         self.assertIn("`timeline.wait.by = 'L1'`", self.text)
 
     def test_researcher_notes_keep_two_forms_and_say_how_sources_are_checked(self):
-        bullet = next(l for l in self.text.splitlines() if l.startswith('- **Researcher notes: primary sources and disagreement (2026-11-21):**'))
+        bullet = next(l for l in self.text.splitlines() if l.startswith('- **Researcher notes: primary sources and disagreement:**'))
         for word in ('keeps its two forms', '`- Not found: a primary source for <claim>`', 'one search and one fetch for each secondary-sourced item',
                      'each claim attributed to its own source', 'picks none silently', 'not from a search snippet', "In the research profile's 3B Merge the writer keeps both"):
             self.assertIn(word, bullet, word)
 
     def test_background_research_is_decision_q45(self):
-        step = self.bullet('### 4.3 ', '### 4.4 ', '- **Background research before the plan (2026-11-24, Q45):**')
+        step = self.bullet('### 4.3 ', '### 4.4 ', '- **Background research before the plan:**')
         self.assert_words(step, ('`## Background research`', '`Background question: b<n> <slug>`',
                                  '`(background b<n>)`', 'reopens G1-A with `Revise`', 'none on Codex'))
         self.assertIn('step n=1B name=Background-research', self.section('### 4.3 ', '### 4.4 '))
@@ -201,10 +201,10 @@ class ArchDocTest(unittest.TestCase):
         self.assertIn('went back to an earlier step', self.text)
 
     def test_verify_review_scope_names_the_findings_rejudge_rules(self):
-        para = re.search(r'^- \*\*Verify and Review scope .*$', self.text, re.M).group(0)
+        para = re.search(r'^- \*\*Verify and Review scope.*$', self.text, re.M).group(0)
         for token in ('[criterion <n>]', '[criterion none]', '--review', '--rework-criterion',
                       '--rework-finding', '## Findings', 'same evidence as the previous run',
-                      '`Re-judge: all`', 'Applied after review', 'Verdict: FAIL', 'plugin 0.29.0'):
+                      '`Re-judge: all`', 'Applied after review', 'Verdict: FAIL'):
             self.assertIn(token, para)
 
     def line_of(self, marker):
@@ -213,26 +213,26 @@ class ArchDocTest(unittest.TestCase):
         return found[0]
 
     def test_explanation_lines_in_design(self):
-        line = self.line_of('**Explanation lines (2026-11-24, plugin 0.29.1)')
+        line = self.line_of('**Explanation lines')
         for word in ('SHOULD-FIX', '`Rework: fix all open items`', 'judged again', '`Re-judge: all`',
                      'no new popup, gate or choice'):
             self.assertIn(word, line)
 
     def test_remote_take_not_offered_in_remote_session(self):
-        text = self.text[self.text.index('- **Remote take at G3 (2026-11-21, Q41)'):]
+        text = self.text[self.text.index('- **Remote take at G3'):]
         text = text[:text.index('- **Verify and Review scope')]
         for word in ('printenv CLAUDE_CODE_REMOTE`', 'is `true`', 'is unset or has any other value'):
             self.assertIn(word, text)
 
     def test_worktree_removal_refused_in_design(self):
-        line = self.line_of('- **Worktree removal after the compare for a leftover harness worktree (#83):**')
+        line = self.line_of('- **Worktree removal after the compare for a leftover harness worktree:**')
         for word in ('refused', 'one attempt', 'keeps that worktree and its branch', '"Open risks"',
                      'no popup', 'no `git worktree unlock`'):
             self.assertIn(word, line)
         self.assertIn('Unit-copy removal after the compare', self.text)
 
     def test_check_command_form_in_design(self):
-        line = self.line_of('**Check command form (2026-11-24, plugin 0.29.1)')
+        line = self.line_of('**Check command form')
         for word in ('`python3 -m unittest discover -s tests -p <file>`', 'architect', 'plan-reviewer',
                      'SHOULD-FIX', '`explore.md`'):
             self.assertIn(word, line)
@@ -245,7 +245,7 @@ class ArchDocTest(unittest.TestCase):
 
     def test_plan_findings_route_described(self):
         """Criterion 9: the mark, the popup, the choices, the order, delegated approval and the architect input."""
-        block = self.section('**Plan findings (Review) (2026-11-26', '**What the files look like after a revision**')
+        block = self.section('**Plan findings (Review)', '**What the files look like after a revision**')
         self.assert_words(block, (
             '`[plan]`', 'plan-finding popup', 'marked-finding popup', '`Adjust within approved scope`',
             '`Revise this task`', '`Fix within current plan`', 'before the small fix', 'light path',
@@ -268,21 +268,21 @@ class ArchDocTest(unittest.TestCase):
                                      '`plan.md` counts as a target file'))
         self.assert_words(self.line_of('- If the WHAT/WHY changes ('),
                           ('purpose, completion criteria, non-goals, constraints or exception cases', '① Define'))
-        popup_line = self.line_of('- **Plan-finding popup at G3 (2026-11-26')
+        popup_line = self.line_of('- **Plan-finding popup at G3')
         self.assert_words(popup_line, ('comes last of the explanation lines, before the open item lines',
                                        'right before `[criterion …]` or `(new)`/`(carried)`'))
         self.assertIn('`[plan]`', self.bullet('### 4.3 ', '### 4.4 ', '- **Plan mark on a review finding'))
         self.assertIn('plan-finding popup', self.line_of('6. **The number of questions to the person'))
         self.assertIn('plan-finding popup', self.line_of('| **G3 Final acceptance**'))
         self.assertIn('plan-finding popup', self.bullet('### 4.4 ', '### 4.5 ', '- **Plan-finding popup at G3'))
-        self.assertIn('`[plan]`', self.line_of('- **Verify and Review scope (2026-11-06'))
+        self.assertIn('`[plan]`', self.line_of('- **Verify and Review scope'))
         # later reruns of a unit still get the files a `Scope change:` line added (build.md 3A item 3)
         self.assert_words(self.line_of('4. Each rerun of a work unit goes to a new worker'), (
             'files to change include those a `Scope change:` line under `## Approval` of `plan.md` adds for that unit',
             'as their source', '`build.md` step 3A item 3', 'every coder call'))
         self.assertIn('plan-finding popup', self.line_of('| `Rework` in the G3 popup |'))
-        self.assertIn('plan-finding popup', self.line_of('- **G3 under delegated approval (2026-11-20, Q39):**'))
-        self.assertIn('`[plan]` review finding', self.line_of('- **Core rule in SKILL.md (review B6):**'))
+        self.assertIn('plan-finding popup', self.line_of('- **G3 under delegated approval:**'))
+        self.assertIn('`[plan]` review finding', self.line_of('- **Core rule in SKILL.md:**'))
         archive = next(l for l in change.splitlines() if l.startswith('- **The archive folder is only a record.**'))
         self.assert_words(archive, ('previous `verify.md`', 'previous `review.md`', '`archive/<ts>-run<N>/`',
                                     'architect', '`archive/<time>-rev<N>/review.md` path as the change request'))
@@ -290,7 +290,7 @@ class ArchDocTest(unittest.TestCase):
         self.assertNotIn('judges (L2) do not read it', self.text)
 
     def test_codex_ask_bullet_names_the_asking_hooks(self):
-        bullet = next(l for l in self.text.splitlines() if l.startswith('- **On Codex (plugin 0.11.0):**'))
+        bullet = next(l for l in self.text.splitlines() if l.startswith('- **On Codex:**'))
         self.assertIn('plan-approved-check.py', bullet)
         self.assertIn('verdict-fresh-check.py', bullet)
         self.assertIn('git-guard.py', bullet)
@@ -453,14 +453,14 @@ class ArchDocTest(unittest.TestCase):
     def test_resume_section_gives_a_non_owner_session_no_notice(self):
         section = self.section('### 4.8.2 ', '### 4.9 ')
         self.assertNotIn('otherwise work as usual', section)
-        self.assertIn('gets no text (2026-11-23, plugin 0.26.0, Q44', section)
+        self.assertIn('gets no text', section)
 
     def test_hooks_and_rules_apply_only_during_a_task(self):
         # Q44: the policy is stated once in the G2 panel, and the list is applied by a hook, not merged into settings
         panel = self.section('**actions G2 asks about**', '**Storing the deliverable after G3')
         lines = panel.splitlines()
         start = next(i for i, l in enumerate(lines)
-                     if l.startswith('- **When the hooks and the permission rules apply (2026-11-23, plugin 0.26.0, Q44):**'))
+                     if l.startswith('- **When the hooks and the permission rules apply:**'))
         end = next(i for i in range(start + 1, len(lines)) if lines[i].startswith('- '))
         policy = '\n'.join(lines[start:end])
         for word in ('only while the skill has been called and is running a task', '`.active`', '`session:`',
@@ -470,7 +470,7 @@ class ArchDocTest(unittest.TestCase):
         log = next(l for l in lines[start:end] if l.startswith('  - **subagent-log'))
         for word in ('intended exception', '`call`', '`start`', '`stop`', 'does not compare the session'):
             self.assertIn(word, log, word)
-        guard = next(l for l in lines if l.startswith('- **Permission guard (2026-11-23, plugin 0.26.0):**'))
+        guard = next(l for l in lines if l.startswith('- **Permission guard:**'))
         self.assertIn('permission-guard.py', guard)
         for word in ('`Bash|Read|Grep|Glob|mcp__.*`', '`onFailure: block`', '`bypassPermissions`', 'Claude Code only',
                      'ma_bash.command_texts', 'ma_bash.read_paths', 'F7'):
@@ -535,7 +535,7 @@ class ArchDocTest(unittest.TestCase):
 
     def test_antigravity_host_layer_section(self):
         section = self.section('### 4.15 ', '## 5. ')
-        self.assertIn('Host layer (Antigravity) [proposed]', section.splitlines()[0])
+        self.assertIn('Host layer (Antigravity)', section.splitlines()[0])
         for text in ('l1-orchestration/hosts-antigravity.md', '`rules/AGENTS.md`', 'ma_host.py', 'build-antigravity.py --write',
                      '`.antigravity-plugin/plugin.json`', '`hooks.json` at the plugin root', '--install-agents',
                      '`Antigravity agents: installed 10 (<version>)`', '`{"decision":"force_ask","reason":…}`',
@@ -591,7 +591,7 @@ class ArchDocTest(unittest.TestCase):
             '`L1 applies`', '`you decide`', 'no findings', 'one line instead of a table',
             'The popup for the marked findings stays'))
         self.assertNotIn('five-column', bullet)
-        marked = self.line_of('- **Marked findings popup (2026-11-24, plugin 0.30.0):**')
+        marked = self.line_of('- **Marked findings popup:**')
         self.assert_words(marked, ('findings list table', 'also when no finding is marked'))
 
     def test_codex_g2_answer_closes_with_its_result(self):
@@ -606,12 +606,12 @@ class ArchDocTest(unittest.TestCase):
         risk = self.bullet('### 4.4 ', '### 4.5 ', '- **remaining risk:**')
         self.assert_words(risk, ('interpreter_writes', 'scope-guard', 'plan-approved-check', 'verdict',
                                  '`g3-answer.py`', 'a script file that calls', 'transcript'))
-        bullet = self.bullet('### 4.12 ', '### 4.13 ', '- **Inline interpreter code (2026-11-22, plugin 0.25.0; #92):**')
+        bullet = self.bullet('### 4.12 ', '### 4.13 ', '- **Inline interpreter code:**')
         self.assertGreater(len(bullet.splitlines()), 10)
         self.assert_words(bullet, (
             '`ma_bash.interpreter_writes(cmd, cwd)`', 'next to `write_targets`', 'Only `scope-guard.py` calls it',
             '`plan-approved-check.py` and `verdict-fresh-check.py` keep `write_targets`', 'do not read it',
-            'the person decided (2026-11-22)', '`python`, `python3`', '`node`', '`ruby`', '`perl`',
+            'the person decided', '`python`, `python3`', '`node`', '`ruby`', '`perl`',
             'heredoc', 'sudo', 'xargs', '`ast`', 'Cannot tell where this command writes',
             'The contents of a script file or module', '`os.system`', '`subprocess`', '`child_process`',
             '`exec`, `eval`, `getattr`, `__import__`', '`<<<`', '`perl -i`', '`ruby -i`',
@@ -619,7 +619,7 @@ class ArchDocTest(unittest.TestCase):
 
     def test_settled_and_stand_alone_popups_described(self):
         start, end = '### 4.4 ', '### 4.5 '
-        head = '**Popups after Intake (2026-11-22, plugin 0.25.0)**'
+        head = '**Popups after Intake**'
         self.assertIn(head, self.section(start, end))
         settled = self.bullet(start, end, '- **Settled popup:**')
         self.assert_words(settled, (
@@ -658,7 +658,7 @@ class ArchDocTest(unittest.TestCase):
         for line in self.text.splitlines():
             self.assertNotIn('`Commit` stays the recommended take', line)
             self.assertNotIn('`Commit` stays recommended', line)
-        remote = self.text[self.text.index('- **Remote take at G3 (2026-11-21, Q41)'):]
+        remote = self.text[self.text.index('- **Remote take at G3'):]
         remote = remote[:remote.index('- **Verify and Review scope')]
         self.assert_words(remote, ('`Rework: fix all open items (Recommended)` / `Commit` / `Rework` / `Abort`',
                                    '`Commit (Recommended)` / `Rework` / `Abort`',
@@ -672,41 +672,41 @@ class ArchDocTest(unittest.TestCase):
 
     def test_rule_locations_named_in_design(self):
         """Criterion 8: the person's-choice mark is `define.md` step 1B item 4, the width pointer item 3."""
-        mark = self.line_of("**Person's-choice mark (2026-11-24, plugin 0.30.0)")
+        mark = self.line_of("**Person's-choice mark")
         self.assertIn('`define.md` step 1B item 4', mark)
         self.assertNotIn('`define.md` step 1B item 3', mark)
-        self.assertIn('`define.md` step 1B item 3 points to it', self.line_of('**Scope-width popup (2026-11-24'))
+        self.assertIn('`define.md` step 1B item 3 points to it', self.line_of('**Scope-width popup'))
 
     def test_persons_choice_mark_in_design(self):
         """Criteria 2, 8: the mark in scope.md and the scope judge's reading of it."""
-        line = self.line_of("**Person's-choice mark (2026-11-24, plugin 0.30.0)")
+        line = self.line_of("**Person's-choice mark")
         self.assert_words(line, ('`(the person\'s choice)`', 'Scope interview', 'right before', '`[check:',
                                  'answered by L1', 'scope-reviewer', 'Traceability', 'checkability'))
 
     def test_measured_duration_in_design(self):
         """Criteria 3, 8: explorer duration, the hand-off with the upper bound and the coder time limit."""
-        line = self.line_of('**Measured duration and time limit (2026-11-24, plugin 0.30.0)')
+        line = self.line_of('**Measured duration and time limit')
         self.assert_words(line, ('explorer', 'whole seconds', 'rounded up', '`cannot run:`', 'no duration',
                                  '`<command>: <n> s`', 'upper bound', '`no measured duration`', 'coder',
                                  'twice', 'longest', 'foreground', 'build.md'))
 
     def test_decision_line_matching_in_design(self):
         """Criteria 4, 8: a Decisions line matches by file name and line, with whole components."""
-        line = self.line_of('**Decisions-line matching (2026-11-24, plugin 0.30.0)')
+        line = self.line_of('**Decisions-line matching')
         self.assert_words(line, ('`judged_counts`', 'file name', 'whole trailing', '`scope.md:14`',
                                  '`rules/scope.md:14`', '`ope.md:14`', 'severity', 'both', 'findings.py',
                                  'Report tab'))
 
     def test_ask_person_mark_in_design(self):
         """Criteria 5, 8: the mark, its three kinds and what it leaves unchanged."""
-        line = self.line_of('**Finding mark `[ask person]` (2026-11-24, plugin 0.30.0)')
+        line = self.line_of('**Finding mark `[ask person]`')
         self.assert_words(line, ('scope-reviewer', 'plan-reviewer', 'completion criterion', 'non-goal',
                                  'constraint', "`(the person's choice)`", "the person's answer",
                                  'any severity', 'NITPICK', 'ma_schema', 'old'))
 
     def test_marked_findings_popup_in_design(self):
         """Criteria 6, 8: unmarked findings are applied silently, marked ones go in one popup."""
-        line = self.line_of('**Marked findings popup (2026-11-24, plugin 0.30.0)')
+        line = self.line_of('**Marked findings popup')
         self.assert_words(line, ('unmarked', 'without a popup', '`READY', '`REVISE`', 'one popup', 'marked',
                                  '`Apply all (Recommended)`', '`Confirm without applying`',
                                  '`Approve without applying`', '`Pick myself`', 'BLOCKER',
@@ -719,7 +719,7 @@ class ArchDocTest(unittest.TestCase):
 
     def test_scope_width_popup_in_design(self):
         """Criteria 7, 8: the scope-width popup and the richer second choice."""
-        line = self.line_of('**Scope-width popup (2026-11-24, plugin 0.30.0)')
+        line = self.line_of('**Scope-width popup')
         self.assert_words(line, ('Scope interview', '`Only what was asked (Recommended)`',
                                  '`Related things too`', '`The richer result`', 'second', 'profile',
                                  '`ask gate=Q', 'rec="Only what was asked"', '`answer gate=Q`', 'define.md'))
@@ -753,7 +753,7 @@ class ArchDocTest(unittest.TestCase):
 
     def test_gate_report_calls_in_design(self):
         """Criterion 12: the doc describes the pre-gate call, Back to Execute, the writer report and the other changes."""
-        calls = self.section('**Gate report calls (2026-11-25, plugin 0.31.0)**', '**G1-B hard gate**')
+        calls = self.section('**Gate report calls**', '**G1-B hard gate**')
         self.assert_words(calls, ('`pre-gate.py`', '`--report-text`', '`Gate report: G1-B`', '`Gate report: G3`',
                                   '`report/G3.md`', '`report-ko.json`', 'not only within one step',
                                   '`BLOCKER · 0 / SHOULD-FIX · 0 / NITPICK · 0`', '`2/0`', '`## Counts`',
@@ -785,7 +785,7 @@ class ArchDocTest(unittest.TestCase):
         sec = self.section('### 4.3 ', '### 4.4 ')
         rows = [l.split('|')[2].strip() for l in sec.splitlines() if l.startswith('| **') or l.startswith('| |')]
         self.assertEqual([r.split(' ')[0] for r in rows], list(ma_schema.STEP_IDS))
-        ids = self.section('- **Step IDs (2026-11-25, plugin 0.31.0):**', '### 4.4 ')
+        ids = self.section('- **Step IDs:**', '### 4.4 ')
         self.assert_words(ids, ('`1A`', '`4B`', '`n=1`…`n=8`', 'still read', 'mixed'))
         for pat in (r'\b[1-8]\. (Intake|Explore|Plan|Execute|Merge|Verify|Review)', r'step:? n=[1-8]\b',
                     r'\b[1-8] (Intake|Explore|Execute|Merge|Plan Review|Review →)\b', r'\bstep [1-8] ·'):
@@ -794,7 +794,7 @@ class ArchDocTest(unittest.TestCase):
     def test_no_old_gate_names_in_design_docs(self):
         """Criterion 15: G1-A and G1-B in the design files."""
         self.assertEqual(re.findall(r'G1[ab]\b', self.text), [])
-        self.assertIn('old lowercase gate names', self.section('- **Step IDs (2026-11-25, plugin 0.31.0):**', '### 4.4 '))
+        self.assertIn('old lowercase gate names', self.section('- **Step IDs:**', '### 4.4 '))
 
     def test_blueprint_popup_recommendation_in_design(self):
         """Criterion 8: the keep-or-change popup lists the judged choice first, one popup per line."""
@@ -812,7 +812,7 @@ class ArchDocTest(unittest.TestCase):
 
     def test_task_location_without_popup_in_design(self):
         """Criteria 5, 8: the location order and its exceptions; no current text names a location popup."""
-        bullet = self.bullet('### 4.8.2 ', '### 4.9 ', '- **Task location without a popup (2026-11-26')
+        bullet = self.bullet('### 4.8.2 ', '### 4.9 ', '- **Task location without a popup')
         self.assert_words(bullet, (
             'Intake asks no popup', 'what the work is on', 'the first one named when there are several',
             'only as a reference, a comparison or the explanation of a cause', '`--candidate`', '`target:`',
@@ -841,7 +841,7 @@ class ArchDocTest(unittest.TestCase):
 
     def test_intake_order_checks_the_chosen_location(self):
         """Criterion 8: the Intake order and the facts text describe the picked location and how it is found."""
-        order = self.line_of('  - **Intake order (2026-11-15):**')
+        order = self.line_of('  - **Intake order:**')
         self.assert_words(order, ('the location item 2 picks', '`.active`', 'picked location', '`candidate:` block',
                                   'item 1 popup', 'Git check', '`--dev`'))
         facts = self.line_of('    - **`facts` (read-only):**')
@@ -855,7 +855,7 @@ class ArchDocTest(unittest.TestCase):
 
     def test_intake_runs_only_the_named_facts_reruns_in_design(self):
         """Criterion 8: between the facts call and create, the only commands are the named facts reruns."""
-        script = self.line_of('  - **Intake script (2026-11-16, plugin 0.15.0):**')
+        script = self.line_of('  - **Intake script:**')
         self.assert_words(script, ('Items 1–5 and the Git check read the facts output',
                                    'the only commands they run are the facts reruns and the `work-branch` call they name'))
 
@@ -878,7 +878,7 @@ class ArchDocTest(unittest.TestCase):
 
     def test_report_reason_names_skipped_targets_in_design(self):
         """Criterion 8: the report reason, and the skipped targets when every named one was passed over."""
-        bullet = self.bullet('### 4.8.2 ', '### 4.9 ', '- **Task location without a popup (2026-11-26')
+        bullet = self.bullet('### 4.8.2 ', '### 4.9 ', '- **Task location without a popup')
         self.assert_words(bullet, (
             '`repository root of the named target <target>`', '`the folder you ran in`',
             'every `target:` line was skipped',
@@ -886,8 +886,8 @@ class ArchDocTest(unittest.TestCase):
 
     def test_cd_rule_take_over_in_design(self):
         """Criterion 8: a rule already there is taken over, and every copy of the exact string is removed."""
-        rule = self.line_of('  - **The `Cd(...)` rule of `cd-guard.py` (2026-11-23):**')
-        guard = self.line_of('  - **Session folder guard (2026-11-21):**')
+        rule = self.line_of('  - **The `Cd(...)` rule of `cd-guard.py`:**')
+        guard = self.line_of('  - **Session folder guard:**')
         for line in (rule, guard):
             self.assert_words(line, ('taken over', 'every copy', 'exact', 'neither taken over nor removed',
                                      'byte for byte', 'this task folder already records', 'no longer kept'))
@@ -899,10 +899,10 @@ class ArchDocTest(unittest.TestCase):
 
     def test_unit_copy_removal_in_design(self):
         """Criterion 16: the refused-removal wording covers unit copies and keeps the harness worktree wording."""
-        copy = self.line_of('- **Unit-copy removal after the compare (plugin 0.36.0):**')
+        copy = self.line_of('- **Unit-copy removal after the compare:**')
         self.assert_words(copy, ('`worktree.py merge`', 'one `--force`', 'refused and kept, never unlocked', '"Open risks"',
                                  'ask no popup', '`kept: <path> (<cause>)`'))
-        old = self.line_of('- **Worktree removal after the compare for a leftover harness worktree (#83):**')
+        old = self.line_of('- **Worktree removal after the compare for a leftover harness worktree:**')
         self.assert_words(old, ('`git worktree remove --force <worktree>`', 'one attempt per worktree', 'no `git branch -D`',
                                 'no popup', 'no `git worktree unlock`', 'dev.md` 3B Merge'))
 
@@ -988,11 +988,11 @@ class ArchDocTest(unittest.TestCase):
         """Criteria 7, 12: the step row, the scope bullet, the guard text and the host rows follow the new flow."""
         row = self.line_of('| **④ Accept** | 4A Verify (with 4B Review, started together) |')
         self.assert_words(row, ('check record', 'together'))
-        scope = self.line_of('- **Verify and Review scope (2026-11-06, plugin 0.12.0):**')
+        scope = self.line_of('- **Verify and Review scope:**')
         self.assert_words(scope, (
             '`check-commands.py`', '`checks.md`', '`Checks: current`', 'one message', 'the criteria file',
             '`review not read (Verify FAIL in that run)`', 'not newer than'))
-        guard = self.line_of('- **Record deny (2026-11-27, plugin 0.37.0')
+        guard = self.line_of('- **Record deny:**')
         self.assert_words(guard, ('`verdict-fresh-check.py`', '`scope-guard.py`', '`checks.md`', '`checks/`',
                                   'before every other write verdict', 'Only check-commands.py writes'))
         judge = self.line_of('| **judge checks** |')
@@ -1007,25 +1007,25 @@ class ArchDocTest(unittest.TestCase):
 
     def test_intake_work_branch_in_design(self):
         """Criterion 13: the Intake text names the work-branch call, the rerun and the no-switch cases."""
-        git = self.line_of('  - **Git check at Intake (2026-11-10):**')
+        git = self.line_of('  - **Git check at Intake:**')
         self.assert_words(git, ('`intake.py work-branch`', '`my-agent-task/<task-id>`', 'from the current commit',
                                 'uncommitted changes stay in the working tree', 'reruns the Git check right away',
                                 'same popup', 'an existing branch', 'a failed create or switch', 'one chat line',
                                 '`main`/`master`', 'detached HEAD'))
-        script = self.line_of('  - **Intake script (2026-11-16, plugin 0.15.0):**')
+        script = self.line_of('  - **Intake script:**')
         self.assert_words(script, ('`work-branch`', '`--task-id`'))
         section = self.section('### 4.8.2 ', '### 4.9 ')
         self.assert_words(section, ('`intake.py work-branch`', 'my-agent-task/<task-id>'))
 
     def test_g3_commit_exception_in_permission_guard(self):
         """Criteria 1-5, 10: the exception, its evidence, the record, the transcript check and the use-up rule."""
-        guard = self.bullet('### 4.4 ', '### 4.5 ', '- **Permission guard (2026-11-23, plugin 0.26.0):**')
+        guard = self.bullet('### 4.4 ', '### 4.5 ', '- **Permission guard:**')
         lines = guard.splitlines()
 
         def sub(prefix):
             return next(l for l in lines if l.startswith(prefix))
 
-        self.assert_words(sub("  - **The person's G3 commit (2026-11-29, plugin 0.38.0, Q49):**"), (
+        self.assert_words(sub("  - **The person's G3 commit:**"), (
             '`allow`', 'no G2 dialog', '`git commit` with one or more `-m <message>` options and nothing else',
             'single quotes', 'after its deny rules', 'in front of its ask rules', 'only when the evidence held',
             'marked used', 'falls through to the ask rules', 'every permission mode but `bypassPermissions`'))
@@ -1050,7 +1050,7 @@ class ArchDocTest(unittest.TestCase):
         self.assert_words(sub('  - **Hosts:**'), ('Claude Code only', 'Codex', 'Antigravity'))
         relation = next(l for l in self.git_guard_bullet().splitlines() if '**Relation to the permission guard:**' in l)
         self.assertIn("except the one commit after the person's own G3 answer", relation)
-        commit = self.line_of('- **Commit after G3 (2026-11-29, plugin 0.38.0, Q49):**')
+        commit = self.line_of('- **Commit after G3:**')
         self.assert_words(commit, ("person's own G3", 'no G2 dialog', 'every other commit', 'every `git push`'))
         self.assertNotIn('This double check is intended', self.text)
         self.assertNotIn('Even then, commit and push go through the G2 `ask`', self.text)
@@ -1060,18 +1060,18 @@ class ArchDocTest(unittest.TestCase):
         words = ('`Commit`', '`Commit and push`', '`Commit and merge into <branch>`', '` (Recommended)`',
                  'stay in English in every request language', 'only the question and the option descriptions',
                  '`커밋 (Recommended)`', 'not counted')
-        language = self.line_of('- **Language (v0.28, 2026-10-28):**')
+        language = self.line_of('- **Language:** the plugin files are English')
         self.assert_words(language, words[:5] + ('G3',))
-        guard = self.bullet('### 4.4 ', '### 4.5 ', '- **Permission guard (2026-11-23, plugin 0.26.0):**')
+        guard = self.bullet('### 4.4 ', '### 4.5 ', '- **Permission guard:**')
         record = next(l for l in guard.splitlines() if l.startswith('  - **The G3 record'))
         self.assert_words(record, words[4:])
-        bullet = self.bullet('### 4.4 ', '### 4.5 ', '- **Record deny for the G3 answer (2026-11-29, plugin 0.38.0, Q49):**')
+        bullet = self.bullet('### 4.4 ', '### 4.5 ', '- **Record deny for the G3 answer:**')
         self.assert_words(bullet, ('outside that window such a command is run as before', 'nothing is denied for an unknown target'))
 
     def test_g3_writer_run_limit_is_a_general_class_in_design(self):
         """Criterion 2: the deny covers the forms the guards recognise from the command; any other run of the writer is an
         accepted limit as a class (examples, not a closed list), inside and outside the live window alike."""
-        deny = self.bullet('### 4.4 ', '### 4.5 ', '- **Record deny for the G3 answer (2026-11-29, plugin 0.38.0, Q49):**')
+        deny = self.bullet('### 4.4 ', '### 4.5 ', '- **Record deny for the G3 answer:**')
         runs = next(l for l in deny.splitlines() if l.startswith('  - **`RECORD_DENY`:**'))
         self.assert_words(runs, ('the forms the guards recognise from the command', 'the writer\'s file name'))
         limit = next(l for l in deny.splitlines() if l.startswith('  - **Limit:**'))
@@ -1090,7 +1090,7 @@ class ArchDocTest(unittest.TestCase):
         head = "- Remaining risk, the hook `allow` for the person's G3 commit (2026-11-29, plugin 0.38.0, Q49):"
         a = sec.index(head)
         twelve = sec[a:sec.index('\n- ', a + 4)]
-        guard = self.bullet('### 4.4 ', '### 4.5 ', '- **Permission guard (2026-11-23, plugin 0.26.0):**')
+        guard = self.bullet('### 4.4 ', '### 4.5 ', '- **Permission guard:**')
         g3_record = next(l for l in guard.splitlines() if l.startswith('  - **The G3 record'))
         check = next(l for l in guard.splitlines() if l.startswith('  - **The transcript check'))
         for name, text in (('remaining risk', record), ('4.12', twelve)):
@@ -1106,7 +1106,7 @@ class ArchDocTest(unittest.TestCase):
 
     def test_g3_transcript_limit_and_third_label_in_design(self):
         """Criteria 2, 9, 10: what the transcript check stops and what it does not, the run forms the deny misses, the use-up reason."""
-        deny = self.bullet('### 4.4 ', '### 4.5 ', '- **Record deny for the G3 answer (2026-11-29, plugin 0.38.0, Q49):**')
+        deny = self.bullet('### 4.4 ', '### 4.5 ', '- **Record deny for the G3 answer:**')
         limit = next(l for l in deny.splitlines() if l.startswith('  - **Limit:**'))
         self.assert_words(limit, (
             'stops a forged record alone', 'forges both the record and the transcript entries', 'is not stopped',
@@ -1125,7 +1125,7 @@ class ArchDocTest(unittest.TestCase):
         end = sec.index('\n- ', a + 4)
         self.assert_words(sec[a:end], ('script file of the task that forges both the record and the transcript entries',
                                        'an accepted limit', '`git commit` itself'))
-        guard = self.bullet('### 4.4 ', '### 4.5 ', '- **Permission guard (2026-11-23, plugin 0.26.0):**')
+        guard = self.bullet('### 4.4 ', '### 4.5 ', '- **Permission guard:**')
         use_up = next(l for l in guard.splitlines() if l.startswith('  - **Use-up'))
         self.assert_words(use_up, ('the reason (`why`) from the evidence check', 'permission-guard allowed it',
                                    'verdict-fresh-check.py', 'can still raise the dialog', 'stale judgment'))
@@ -1137,7 +1137,7 @@ class ArchDocTest(unittest.TestCase):
 
     def test_task_worktree_remove_runs_with_untracked_visible_in_design(self):
         """Criterion 9: the worktree removal shows untracked files whatever the person's git config says; the kept line after a refused delete."""
-        cleanup = self.bullet('### 4.4 ', '### 4.5 ', '- **Task branch cleanup after the commit (2026-11-29, plugin 0.38.0, Q49):**')
+        cleanup = self.bullet('### 4.4 ', '### 4.5 ', '- **Task branch cleanup after the commit:**')
         worktree = next(l for l in cleanup.splitlines() if l.startswith('  - **Task worktree ('))
         self.assert_words(worktree, (
             '`git -c status.showUntrackedFiles=normal worktree remove <path>`', "the person's git config cannot hide an untracked file",
@@ -1145,7 +1145,7 @@ class ArchDocTest(unittest.TestCase):
 
     def test_g3_record_deny_in_design(self):
         """Criterion 2: only the hook writes the record; a run of the writer and an unknown target in the live window are denied."""
-        bullet = self.bullet('### 4.4 ', '### 4.5 ', '- **Record deny for the G3 answer (2026-11-29, plugin 0.38.0, Q49):**')
+        bullet = self.bullet('### 4.4 ', '### 4.5 ', '- **Record deny for the G3 answer:**')
         self.assert_words(bullet, (
             '`g3-answer.json`', '`g3-answer.py`', '`verdict-fresh-check.py`', '`scope-guard.py`', 'subagents',
             'before its `in_subagent` return', 'every `my-agent:` role', 'right after the secret-path check',
@@ -1181,15 +1181,15 @@ class ArchDocTest(unittest.TestCase):
 
     def test_task_branch_record_and_cleanup_in_design(self):
         """Criteria 6-10: the work-branch and task-worktree records, the cleanup steps and where the rules put it."""
-        git = self.line_of('  - **Git check at Intake (2026-11-10):**')
+        git = self.line_of('  - **Git check at Intake:**')
         self.assert_words(git, ('`my-agent-base`', '`branch.my-agent-task/<task-id>.my-agent-task`', '`(detached)`',
                                 '`git config`', '`task-branch.py cleanup`', 'not recorded:'))
-        worktree = self.line_of("  - **The person's task worktree (2026-11-01, item 19):**")
+        worktree = self.line_of("  - **The person's task worktree:**")
         self.assert_words(worktree, ('`task-branch.py worktree --location', '`.my-agent-worktree`',
                                      '`branch.my-agent-task/<task-id>.', 'close this session'))
-        copy_back = self.line_of('  - **Task log copy back (2026-11-23, plugin 0.27.0):**')
+        copy_back = self.line_of('  - **Task log copy back:**')
         self.assertNotIn("that stays the person's step", copy_back)
-        cleanup = self.bullet('### 4.4 ', '### 4.5 ', '- **Task branch cleanup after the commit (2026-11-29, plugin 0.38.0, Q49):**')
+        cleanup = self.bullet('### 4.4 ', '### 4.5 ', '- **Task branch cleanup after the commit:**')
         self.assert_words(cleanup, (
             '`task-branch.py cleanup`', '`Delivered: commit:<sha>`', 'the leftover check comes first',
             '`git status --porcelain=v1 -z -uall`', 'git-ignored', 'paths under the task folder', '`(detached)`',
@@ -1210,7 +1210,7 @@ class ArchDocTest(unittest.TestCase):
 
     def test_task_worktree_cleanup_cases_in_design(self):
         """Criteria 9, 10: the task worktree cleanup by whether the base already holds the commit, and the safe delete."""
-        cleanup = self.bullet('### 4.4 ', '### 4.5 ', '- **Task branch cleanup after the commit (2026-11-29, plugin 0.38.0, Q49):**')
+        cleanup = self.bullet('### 4.4 ', '### 4.5 ', '- **Task branch cleanup after the commit:**')
         lines = [l for l in cleanup.splitlines() if l.startswith('  - **Task worktree (')]
         self.assertEqual(len(lines), 1)
         worktree = lines[0]
@@ -1228,7 +1228,7 @@ class ArchDocTest(unittest.TestCase):
 
     def test_g3_deny_code_of_a_runner_and_limit_wording_in_design(self):
         """Criterion 2: what counts as the code of a runner, the hidden file name of the limit, the transcript sentence once."""
-        deny = self.bullet('### 4.4 ', '### 4.5 ', '- **Record deny for the G3 answer (2026-11-29, plugin 0.38.0, Q49):**')
+        deny = self.bullet('### 4.4 ', '### 4.5 ', '- **Record deny for the G3 answer:**')
         runs = next(l for l in deny.splitlines() if l.startswith('  - **`RECORD_DENY`:**'))
         self.assert_words(runs, (
             'a bare argument or input file whose basename is `g3-answer.py` (any case',
@@ -1251,7 +1251,7 @@ class ArchDocTest(unittest.TestCase):
     def test_g3_deny_accepted_over_deny_and_script_text_in_design(self):
         """Criterion 2: code after a code flag is read as a run (an accepted over-deny); after a literal script path later
         spaced words are script text; a heredoc counts only when it feeds a listed runner; the spaced-word sentence has a referent."""
-        deny = self.bullet('### 4.4 ', '### 4.5 ', '- **Record deny for the G3 answer (2026-11-29, plugin 0.38.0, Q49):**')
+        deny = self.bullet('### 4.4 ', '### 4.5 ', '- **Record deny for the G3 answer:**')
         runs = next(l for l in deny.splitlines() if l.startswith('  - **`RECORD_DENY`:**'))
         self.assert_words(runs, (
             'Code after a code flag is the accepted over-deny', "`bash -c 'grep … g3-answer.py'`",
@@ -1266,7 +1266,7 @@ class ArchDocTest(unittest.TestCase):
     def test_g3_script_operand_and_here_string_in_design(self):
         """Criterion 10: only the runner's first operand is the script path (an option value or a `$` word is not);
         a here-string into a listed runner counts like a heredoc, one into another command does not."""
-        deny = self.bullet('### 4.4 ', '### 4.5 ', '- **Record deny for the G3 answer (2026-11-29, plugin 0.38.0, Q49):**')
+        deny = self.bullet('### 4.4 ', '### 4.5 ', '- **Record deny for the G3 answer:**')
         runs = next(l for l in deny.splitlines() if l.startswith('  - **`RECORD_DENY`:**'))
         self.assert_words(runs, (
             "Only a word that is the runner's first operand is the script path",
@@ -1284,7 +1284,7 @@ class ArchDocTest(unittest.TestCase):
         unknown option only adds code readings); a non-path word in the operand place ends the scan; a redirect on a compound
         command counts when the compound holds a listed runner; the Limit names single-word code after a hidden operand and an
         option with two values."""
-        deny = self.bullet('### 4.4 ', '### 4.5 ', '- **Record deny for the G3 answer (2026-11-29, plugin 0.38.0, Q49):**')
+        deny = self.bullet('### 4.4 ', '### 4.5 ', '- **Record deny for the G3 answer:**')
         runs = next(l for l in deny.splitlines() if l.startswith('  - **`RECORD_DENY`:**'))
         self.assert_words(runs, (
             'An option word takes the next word as its value unless the runner family lists it as taking no value',
@@ -1307,7 +1307,7 @@ class ArchDocTest(unittest.TestCase):
     def test_g3_hidden_operand_code_and_python_module_in_design(self):
         """Criterion 10: after a `$` word (or another non-path word) in the script place every later word naming `g3-answer`,
         one word or spaced, is code, so those are runs and not a Limit item; `python3 -m <module>` is read like `uv run <tool>`."""
-        deny = self.bullet('### 4.4 ', '### 4.5 ', '- **Record deny for the G3 answer (2026-11-29, plugin 0.38.0, Q49):**')
+        deny = self.bullet('### 4.4 ', '### 4.5 ', '- **Record deny for the G3 answer:**')
         runs = next(l for l in deny.splitlines() if l.startswith('  - **`RECORD_DENY`:**'))
         self.assert_words(runs, (
             'every later word that names `g3-answer`, one word or spaced, counts as code (the code a hidden `-c` would run)',
@@ -1324,7 +1324,7 @@ class ArchDocTest(unittest.TestCase):
         """Criterion 10 (supports 2): `env` with a `$` word for its command is a hidden script place; a runner option word
         holding a `$` is a code flag before the first operand; `-m` is python's only (`uv run -m` is an over-deny run); text
         that does not pair falls back to the whole-line reading; the Limit names the two forms the code leaves unseen."""
-        deny = self.bullet('### 4.4 ', '### 4.5 ', '- **Record deny for the G3 answer (2026-11-29, plugin 0.38.0, Q49):**')
+        deny = self.bullet('### 4.4 ', '### 4.5 ', '- **Record deny for the G3 answer:**')
         runs = next(l for l in deny.splitlines() if l.startswith('  - **`RECORD_DENY`:**'))
         self.assert_words(runs, (
             'After an `env` with no listed runner, a `$` word (or a spaced word, or a word with code characters) where its command would stand',
@@ -1358,7 +1358,7 @@ class ArchDocTest(unittest.TestCase):
 
     def test_g3_transcript_answers_and_use_up_check_in_design(self):
         """Criteria 2, 7: no non-empty `answers`; `mark_used` reads the record again and is not a lock."""
-        guard = self.bullet('### 4.4 ', '### 4.5 ', '- **Permission guard (2026-11-23, plugin 0.26.0):**')
+        guard = self.bullet('### 4.4 ', '### 4.5 ', '- **Permission guard:**')
         check = next(l for l in guard.splitlines() if l.startswith('  - **The transcript check'))
         self.assert_words(check, ('has no non-empty `answers`',))
         self.assertNotIn('no `answers` key', check)
@@ -1370,7 +1370,7 @@ class ArchDocTest(unittest.TestCase):
     def test_task_commit_and_ignored_files_in_cleanup_design(self):
         """Criteria 7, 9, 10: the sha of `Delivered: commit:` is the task commit; the worktree removal deletes git-ignored
         files; the fast-forward fetch follows no submodule config."""
-        cleanup = self.bullet('### 4.4 ', '### 4.5 ', '- **Task branch cleanup after the commit (2026-11-29, plugin 0.38.0, Q49):**')
+        cleanup = self.bullet('### 4.4 ', '### 4.5 ', '- **Task branch cleanup after the commit:**')
         commit = next(l for l in cleanup.splitlines() if l.startswith('  - **The task commit:**'))
         self.assert_words(commit, (
             'the sha of `Delivered: commit:<sha>` is the task commit', 'moves and deletes nothing', 'branch tip is that commit',
@@ -1390,7 +1390,7 @@ class ArchDocTest(unittest.TestCase):
             'also deletes git-ignored files in the worktree', '`.env.local`', 'the folder of an earlier aborted task',
             "only this task's folder is copied to the main checkout first", 'Until plugin 0.37.1 the person removed',
             'the person is told at creation', 'changes.md "Task worktree"', 'retro.md "Task branch"'))
-        created = self.line_of("  - **The person's task worktree (2026-11-01, item 19):**")
+        created = self.line_of("  - **The person's task worktree:**")
         self.assert_words(created, ('git-ignored files', 'changes.md "Task worktree"'))
 
     def test_g3_files_in_the_file_layout(self):

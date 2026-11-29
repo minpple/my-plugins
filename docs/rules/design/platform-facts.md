@@ -1,6 +1,6 @@
 # Platform facts
 
-## 2. Platform facts that shape the design [official]
+## 2. Platform facts that shape the design
 
 | # | Fact | Source (`docs/`) | Effect on the design |
 |---|---|---|---|

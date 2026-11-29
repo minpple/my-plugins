@@ -23,7 +23,7 @@ change request during a task ──► 4.8.1
 - It is not an E condition. Going over the estimate does not stop the task (dropped in v0.17).
 - The estimate has no amount either; the list-price table (`l4-tools-guards/lib/prices.json`, 4.7.4) only turns actual token counts into the USD the monitor and the usage snapshot line show. The amount is recorded separately, as in "Amount (for reference)" below.
 
-**Models (2026-11-02)**
+**Models**
 
 - When the task has a preset (`Models:` in `intake.md`), the architect writes `## Models` in `plan.md` after `## Estimate`: the line `Preset: <name>` and the table `| Agent | Model | Effort | Note |` with one row per agent the plan uses from step 2A on. Values come from the preset (L1 passes the `agent-models.py show` lines); a difference from the preset needs a one-line reason and a `Recommendation:` line. Without a preset the line is `Preset: standard (definition values)`.
 - plan-reviewer checks that `## Models` exists and matches the passed lines (a missing section is a BLOCKER).

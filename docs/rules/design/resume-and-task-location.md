@@ -1,6 +1,6 @@
 # Resume, concurrent tasks, abort and task location
 
-### 4.8.2 Resume · concurrent tasks · abort · task location [proposed]
+### 4.8.2 Resume · concurrent tasks · abort · task location
 
 **Task status (`intake.md`)**
 
@@ -23,7 +23,7 @@
   | `stale` | When an in-flight revision (4.8.1) makes it an old-version result |
 
 - The architect writing the plan sets the first value (on a rewrite, units whose results are kept as is in `## Existing work` are `done`); after that only L1 changes the status. Workers do not change it. `check-run.py` checks that every unit of an accepted task is `done` or `stale`.
-- **When the status changes (review D5):**
+- **When the status changes:**
 
   | Event | Work unit `Status:` | `.active` `phase:` | Verify consecutive FAIL count |
   |---|---|---|---|
@@ -33,7 +33,7 @@
   | Revise this task (rev) | finished background results `stale`. In the rewritten plan the architect sets them to `pending` or `done` again according to `## Existing work`, or drops the unit | the phase gone back to | from 0 |
   | `running` at `continue` but no `end=ok` `stop:` or (writer, researcher) no result file | `pending` | unchanged | unchanged |
 
-- **Three levels of `Status:` (review D4):** `Status:` in `intake.md` is the whole task (`active`, `done`, `aborted`), `- Status:` in `plan.md` is a work unit (`pending`, `running`, `done`, `stale`), and `end=` of a run-log `stop:` is one run (`ok`, `partial`, `error`). `done` means G3 acceptance for a task and a checked result file for a writer or researcher unit, and a `DONE` report with `end=ok` for a coder unit (a coder unit has no result file).
+- **Three levels of `Status:`:** `Status:` in `intake.md` is the whole task (`active`, `done`, `aborted`), `- Status:` in `plan.md` is a work unit (`pending`, `running`, `done`, `stale`), and `end=` of a run-log `stop:` is one run (`ok`, `partial`, `error`). `done` means G3 acceptance for a task and a checked result file for a writer or researcher unit, and a `DONE` report with `end=ok` for a coder unit (a coder unit has no result file).
 
 **Resume (`/my-agent continue`)**
 
@@ -88,7 +88,7 @@ The procedure when `Abort` is picked in a popup, or when Intake decides to abort
 **task location (Q10 decision)**
 
 - **Run inside a project:** when the picked location is in a git repository (the picked location is then the repository root, "Task location without a popup" below), use `<task_dir>/` (setting `task_dir`, default `.my-agent`; `docs/agent` is the former layout) at that repository's root. Only the subfolder is the setting; the location rules below are unchanged. The hooks read `<root>/<task_dir>/.active` and compare the task folder resolved, like tool paths, so a records folder that is a link (here `.my-agent` → `docs/agent`) matches every resolved tool path.
-- **Task location without a popup (2026-11-26):** Intake asks no popup for the task location. L1 works it out before item 1 by the rules below: the named work target first (1, with its mapping in 2 and the skipped targets in 3), then the run folder (4). Reason: the popup was asked every time, although the answer usually follows from the request or from the folder the session runs in. It replaces the 2026-11-20 rule (a popup every time) and the Q10 decision.
+- **Task location without a popup:** Intake asks no popup for the task location. L1 works it out before item 1 by the rules below: the named work target first (1, with its mapping in 2 and the skipped targets in 3), then the run folder (4). Reason: the popup was asked every time, although the answer usually follows from the request or from the folder the session runs in. It replaces the 2026-11-20 rule (a popup every time) and the Q10 decision.
   1. The existing folder, file or skill the request names as what the work is on, the first one named when there are several. A path the request names only as a reference, a comparison or the explanation of a cause is not counted. L1 reruns the facts call with one `--candidate` per named target, in the order named, and reads the `target:` lines (4.7.1 "Intake script"). A relative path is passed as written: it is looked up in the folder the session runs in (the run folder), then in its repository root. A skill named by name is passed as its installed skill folder, and the link to its source is followed. A name that is not found as a folder, file or skill, such as a repository name or a session name, is not counted.
   2. A target in a git repository, also a subfolder or a file of it, gives the repository root; in a linked worktree, such as a task worktree, that is that worktree's own top folder, not the main checkout. Outside a repository a folder is used as it is, and a file or a skill gives its folder.
   3. A named target that does not exist is skipped, and so is one inside the data folder or the plugin install cache: the next named target is used.
@@ -96,9 +96,9 @@ The procedure when `Abort` is picked in a popup, or when Intake decides to abort
   - The Intake report says which location was picked and why in one line, `Location: <path> (<reason>)`, within the line limit of item 11. The reason is the target the location came from, for example `repository root of the named target <target>`, or `the folder you ran in`; when every `target:` line was skipped, the reason also adds `; skipped <target>: <missing | data folder | plugin cache>` for each, so the report differs from that of a request that named no target. A person who wants another place names it in the request or runs the session from it; a task meant for the data folder (the setting, default `~/.my-agent-data`, 4.7) is started by running the session from it.
   - The checks that depend on the location apply to the picked one before the task is created: the running-task popup of item 1, the Git check, and with `--dev` the question about a location outside a git repository (4.7.1 "Intake order"). After `Fix it first` for `main`, `master` or a detached HEAD, `intake.py work-branch` creates and switches to `my-agent-task/<task-id>` in that location, and the Git check runs again right away (4.7.1 "Git check at Intake", Q47); an existing branch or a failed switch leaves the branch as it is, with one chat line. The call records the branch and its base in the git config, which `task-branch.py cleanup` reads at the end of the task (4.4 "Task branch cleanup after the commit").
 - **Record:** the chosen location goes into `intake.md` as `Location: <path>`.
-- **Project list (v0.19):** after the task location is set, if `<data folder>/projects.txt` does not have its absolute path, add one line. Lines are never removed. The monitor finds the projects to show from this list. L1 writes absolute paths; the monitor also reads lines starting with `~` that the person added by hand.
-- **Who writes the records (2026-11-16):** `intake.py create` writes `.gitignore` (when chosen), `.active`, the `active-index.json` line, `intake.md` and the `projects.txt` line in that order, then starts the monitor and writes the run-log lines (4.7.1 "Intake script"); the formats in this section are unchanged.
-- **Starting the monitor (v0.20, autostart v0.38):** right after registering, Intake item 9 applies (4.7.4):
+- **Project list:** after the task location is set, if `<data folder>/projects.txt` does not have its absolute path, add one line. Lines are never removed. The monitor finds the projects to show from this list. L1 writes absolute paths; the monitor also reads lines starting with `~` that the person added by hand.
+- **Who writes the records:** `intake.py create` writes `.gitignore` (when chosen), `.active`, the `active-index.json` line, `intake.md` and the `projects.txt` line in that order, then starts the monitor and writes the run-log lines (4.7.1 "Intake script"); the formats in this section are unchanged.
+- **Starting the monitor:** right after registering, Intake item 9 applies (4.7.4):
 
   > 9. **Monitor:** The create call starts it only with `"autostart": true` in `<data folder>/monitor-config.json`; report its `monitor:` line as `Monitor: <line>`. Else it says `not started` and why (`autostart off`, or how to start by hand); the task goes on. Not a run-log line.
 - **the order in which hooks find .active:** the launch folder and the task location can differ, so the hooks and `continue` look in this order.
@@ -108,9 +108,9 @@ The procedure when `Abort` is picked in a popup, or when Intake decides to abort
      - Remaining risk: if the L1 session `cd`s into a git repository under the launch folder, the hook cannot find the task during that time and G1-B does not apply.
   - When the task location differs from the launch folder, L1 adds one line to this index and removes it when the task ends or is aborted. The data folder is a place the plan approval hook allows (4.4), so no separate approval is needed.
 
-**Intake behind-count, request file, worktree removal and folder copy (2026-11-22, plugin 0.25.0)**
+**Intake behind-count, request file, worktree removal and folder copy**
 
-- **Intake behind-count (#104):** in `intake.py facts`, each candidate with `git: true` gets one more line, `behind:`, after its `uncommitted:` and `path:` lines. The cases, in this order:
+- **Intake behind-count:** in `intake.py facts`, each candidate with `git: true` gets one more line, `behind:`, after its `uncommitted:` and `path:` lines. The cases, in this order:
   1. A detached HEAD: `behind: not counted (detached HEAD)`.
   2. No remote: `(no remote)`. Remotes but none named `origin`: `(no origin remote)`.
   3. The default branch comes from `git symbolic-ref --short refs/remotes/origin/HEAD`; when that is missing, from `git ls-remote --symref origin HEAD`; when neither names it: `(origin has no default branch)`.
@@ -118,10 +118,10 @@ The procedure when `Abort` is picked in a popup, or when Intake decides to abort
   5. Each network call runs under a time limit (`FETCH_TIMEOUT = 10` seconds in `intake.py`) with `GIT_TERMINAL_PROMPT=0` in its environment, so a hanging fetch or a credential prompt cannot stop Intake. A timeout gives `(fetch timed out after 10 s)`, a non-zero exit `(fetch failed: <first stderr line>)`.
   - The call writes nothing except the remote-tracking ref that `git fetch` updates; `profiles/dev.md` "Upstream check" reads the same refs.
   - L1 judges it in the Git check (`new-task.md`): a count above 0 is a problem, also when it is the only one. The question names the count and `origin/<default>` and advises a pull or merge first, with the usual `Fix it first (Recommended)` / `Proceed as is` / `Abort`; it is an item 1–5 popup, so it goes to the person also under `--auto`. A `not counted (<case>)` line asks nothing and the case is named in one line: the item 11 `Git:` line reads `<n> behind origin/<b>` or `behind not counted (<case>)`. Why: 7 commits already on `origin/main` were found only after G1-B.
-- **Request file (#120):** the `--request-file` option of `intake.py create` takes the request from a file in place of `--request=<line>`, for a request that quotes text the pattern deny list refuses (a request about the deny rules); L1 writes it with Write to `<data folder>/request.txt` first. The two options exclude each other: both or neither is exit 2. The file is read as UTF-8 and one trailing newline is stripped; the text then goes through the same checks as `--request` (not empty, one line, kept as it is). A missing file is exit 2 (`--request-file: no such file <path>`) and an empty file is refused as an empty request.
-- **Unit-copy removal after the compare (plugin 0.36.0):** `worktree.py merge` (4.6) does the compare itself (each file against the copy's, through git) and removes the unit's copy with `git worktree remove --force` (one `--force`, so a locked copy is refused and kept, never unlocked). All equal: `removed: <path>`. A refused removal prints `kept: <path> (<cause>)` with exit 0, a difference exits 5 with the files named, and both keep the copy, tell the person in one chat line and in the "Open risks" row of the G3 report, and ask no popup. A copy of a non-git location has no branch, and a copy of a git location is detached, so no branch is deleted.
-- **Worktree removal after the compare for a leftover harness worktree (#83):** after 3B Merge has moved a coder's files (the steps that stay in `dev.md` 3B Merge, for an `agent-<id>` worktree an older run left), L1 compares each moved file with its worktree copy (`cmp`, one call each). All equal: it reads the worktree's branch (`git -C <worktree> branch --show-current`), removes the worktree with `git worktree remove --force <worktree>` (a coder does not commit, so the worktree holds an uncommitted diff and the plain command refuses) and deletes the branch with `git branch -D <branch>` (it was left behind before). When that removal is refused for any reason (a lock from a background process the coder left), L1 makes one attempt per worktree and keeps that worktree and its branch (no `git branch -D`), names the path in one chat line and in the "Open risks" row of the G3 report, asks no popup and goes on with the next worktree; it runs no `git worktree unlock` and kills no process. A difference: the worktree is kept, the files that differ are named in one chat line and in the "Open risks" row of the G3 report, and no popup is asked.
-- **A folder copy copies its contents (#23):** a plan step that copies a folder into the task folder copies `<folder>/.` (its contents), so a rerun does not nest the copy in the existing target (the rule is in SKILL.md "Tool choice", 4.7.1).
+- **Request file:** the `--request-file` option of `intake.py create` takes the request from a file in place of `--request=<line>`, for a request that quotes text the pattern deny list refuses (a request about the deny rules); L1 writes it with Write to `<data folder>/request.txt` first. The two options exclude each other: both or neither is exit 2. The file is read as UTF-8 and one trailing newline is stripped; the text then goes through the same checks as `--request` (not empty, one line, kept as it is). A missing file is exit 2 (`--request-file: no such file <path>`) and an empty file is refused as an empty request.
+- **Unit-copy removal after the compare:** `worktree.py merge` (4.6) does the compare itself (each file against the copy's, through git) and removes the unit's copy with `git worktree remove --force` (one `--force`, so a locked copy is refused and kept, never unlocked). All equal: `removed: <path>`. A refused removal prints `kept: <path> (<cause>)` with exit 0, a difference exits 5 with the files named, and both keep the copy, tell the person in one chat line and in the "Open risks" row of the G3 report, and ask no popup. A copy of a non-git location has no branch, and a copy of a git location is detached, so no branch is deleted.
+- **Worktree removal after the compare for a leftover harness worktree:** after 3B Merge has moved a coder's files (the steps that stay in `dev.md` 3B Merge, for an `agent-<id>` worktree an older run left), L1 compares each moved file with its worktree copy (`cmp`, one call each). All equal: it reads the worktree's branch (`git -C <worktree> branch --show-current`), removes the worktree with `git worktree remove --force <worktree>` (a coder does not commit, so the worktree holds an uncommitted diff and the plain command refuses) and deletes the branch with `git branch -D <branch>` (it was left behind before). When that removal is refused for any reason (a lock from a background process the coder left), L1 makes one attempt per worktree and keeps that worktree and its branch (no `git branch -D`), names the path in one chat line and in the "Open risks" row of the G3 report, asks no popup and goes on with the next worktree; it runs no `git worktree unlock` and kills no process. A difference: the worktree is kept, the files that differ are named in one chat line and in the "Open risks" row of the G3 report, and no popup is asked.
+- **A folder copy copies its contents:** a plan step that copies a folder into the task folder copies `<folder>/.` (its contents), so a rerun does not nest the copy in the existing target (the rule is in SKILL.md "Tool choice", 4.7.1).
 
 **Whether to commit `<task_dir>/` to git**
 
@@ -130,7 +130,7 @@ The procedure when `Abort` is picked in a popup, or when Intake decides to abort
 - The decision is kept in `<task_dir>/.gitignore`. For do not commit it holds `*`; for commit it holds only one comment line, `# my-agent: commit`. If this file exists, the question is not asked again.
 - When the chosen location is not a git repository (for example the data folder), it is not asked.
 
-**Task records over time (v0.29)**
+**Task records over time**
 
 Task folders pile up one per task, and the records the monitor shows for a finished task must not quietly change.
 
@@ -146,7 +146,7 @@ Task folders pile up one per task, and the records the monitor shows for a finis
   - To bring a task back, move its folder back to `<task_dir>/`. Task IDs start with the date, so with the default 30 days a new task does not take an archived task's name; if it does (a small `--days`), rename the folder when moving it back.
 - **Why this way:** a status like `archived` or a server-side filter would touch `ma_schema`, the web filter, the menu bar filter and their tests for the same result. The server cost of a long list is small (13 tasks: about 0.25 s for the first read, about 1 ms after), so no further caching is needed.
 
-### 4.9 Asynchronous HITL [proposed]
+### 4.9 Asynchronous HITL
 
 - **Notifications (Q3 decision):** my-agent makes no notifications of its own and **leaves them to `claude-sessions`**.
   - `claude-sessions` sends macOS notifications for every session through the global `Notification` hook in `~/.claude/settings.json`. The notification types are `permission_prompt`, `elicitation_*`, `agent_needs_input` and `worker_permission_prompt`. A click goes to the matching Terminal tab.
