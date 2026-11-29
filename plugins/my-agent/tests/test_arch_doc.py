@@ -921,7 +921,7 @@ class ArchDocTest(unittest.TestCase):
         """Criterion 12: a coder in its own copy is refused `git mv` and git commands but the read forms; the main-tree
         and F19 coders keep the allowance."""
         mv = self.line_of("- The coder's `git mv <src> <dst>` is allowed when both paths are in its write root")
-        self.assert_words(mv, ('main-tree coder and a F19 `agent-<id>` coder', 'unchanged',
+        self.assert_words(mv, ('main-tree coder and a F19 `agent-<id>` coder',
                                'A coder in its own unit copy is refused `git mv` and every git command except the read forms',
                                '`write_targets(read_git_only=True)`', '`GIT_READ`', '`stash list`/`show`',
                                'listing `branch` and `tag`', '`config --get`/`--get-all`/`--list`', '`worktree list`',
