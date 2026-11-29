@@ -16,7 +16,8 @@ SUITE = 'cd plugins/my-agent && python3 -m unittest discover -s tests'
 MONITOR = 'cd plugins/my-agent/monitor && python3 -m unittest discover tests'
 ROOTSUITE = 'python3 -m unittest discover -s tests'
 TRAY = 'cd plugins/my-agent-tray && python3 -m unittest discover -s tests'
-ARCH = 'plugins/my-agent/docs/build-guide/my-agent-architecture.md'
+ARCH = 'docs/rules/design/agents.md'                      # a design file two test files read by name
+BLUEPRINT_DESIGN = 'docs/rules/design/blueprint-and-coder-notes.md'
 
 
 def readers(command, documents):
@@ -30,7 +31,7 @@ def readers(command, documents):
 class IsDocument(unittest.TestCase):
     def test_documents(self):
         for p in ('docs/index.html', 'docs/blueprint/decisions.md', 'docs/.nojekyll',
-                  'plugins/my-agent/docs/build-guide/my-agent-architecture.md',
+                  'docs/rules/design/gates.md',
                   'plugins/my-agent/docs/agent-models.example.json'):
             self.assertTrue(mr.is_document(p), p)
 
@@ -123,8 +124,12 @@ class RealSources(unittest.TestCase):
         for c in (SUITE, MONITOR, ROOTSUITE, TRAY):
             self.assertEqual(readers(c, docs), [], c)
 
-    def test_architecture_document(self):
-        self.assertEqual(readers(SUITE, [ARCH]), ['test_agents.py', 'test_arch_doc.py', 'test_blueprint.py'])
+    def test_design_files(self):
+        self.assertEqual(readers(SUITE, [ARCH]), ['test_agents.py', 'test_arch_doc.py'])
+        self.assertEqual(readers(SUITE, [BLUEPRINT_DESIGN]), ['test_arch_doc.py', 'test_blueprint.py'])
+        self.assertEqual(readers(SUITE, ['docs/rules/design/gates.md']), ['test_arch_doc.py'])
+        self.assertEqual(readers(SUITE, ['docs/rules/design/README.md']), ['test_arch_doc.py'])
+        self.assertEqual(readers(SUITE, ['docs/rules/policy/testing.md']), [])
         self.assertEqual(readers(ROOTSUITE, [ARCH]), ['test_build_docs.py'])
         self.assertEqual(readers(MONITOR, [ARCH]), [])
         self.assertEqual(readers(TRAY, [ARCH]), [])
@@ -141,7 +146,7 @@ class RealSources(unittest.TestCase):
     def test_plugin_suite_halves(self):
         first = SUITE + " -p 'test_[a-h]*.py'"
         second = SUITE + " -p 'test_[i-z]*.py'"
-        self.assertEqual(readers(first, [ARCH]), ['test_agents.py', 'test_arch_doc.py', 'test_blueprint.py'])
+        self.assertEqual(readers(first, [ARCH, BLUEPRINT_DESIGN]), ['test_agents.py', 'test_arch_doc.py', 'test_blueprint.py'])
         self.assertEqual(readers(second, [ARCH]), [])
 
     def test_this_file_is_not_selected(self):

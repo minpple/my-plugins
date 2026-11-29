@@ -1,4 +1,4 @@
-"""The architecture doc (4.7.1) agrees with SKILL.md and the profile folder on the arguments."""
+"""The design files (docs/rules/design/, read in order as one text) agree with SKILL.md, the rule files and the code."""
 import json
 import re
 import unittest
@@ -7,7 +7,12 @@ from helpers import REPO
 import ma_schema
 from test_skill_md import SKILL, frontmatter
 
-ARCH = REPO / 'docs' / 'build-guide' / 'my-agent-architecture.md'
+DESIGN = REPO.parent.parent / 'docs' / 'rules' / 'design'
+# The design files in reading order (the table in docs/rules/design/README.md).
+FILES = ('overview.md', 'platform-facts.md', 'steps-and-profiles.md', 'gates.md', 'agents.md', 'delegation.md',
+         'file-layout.md', 'skill-layout.md', 'run-log.md', 'monitor.md', 'blueprint-and-coder-notes.md',
+         'failure-handling.md', 'change-requests.md', 'resume-and-task-location.md', 'maintenance.md',
+         'security.md', 'testing.md', 'hosts.md', 'out-of-scope.md')
 PROFILES = REPO / 'l1-orchestration' / 'profiles'
 
 
@@ -17,7 +22,13 @@ def unquote(value):
 
 class ArchDocTest(unittest.TestCase):
     def setUp(self):
-        self.text = ARCH.read_text(encoding='utf-8')
+        self.text = '\n\n'.join((DESIGN / name).read_text(encoding='utf-8') for name in FILES)
+
+    def test_file_list_matches_the_folder_and_its_readme(self):
+        on_disk = sorted(p.name for p in DESIGN.glob('*.md') if p.name != 'README.md')
+        self.assertEqual(sorted(FILES), on_disk)
+        readme = (DESIGN / 'README.md').read_text(encoding='utf-8')
+        self.assertEqual(re.findall(r'^\| `([\w-]+\.md)` \|', readme, re.M), list(FILES))
 
     def test_arch_doc_argument_hint_matches_skill_md(self):
         hints = re.findall(r'^argument-hint:(.*)$', self.text, re.M)
@@ -164,21 +175,7 @@ class ArchDocTest(unittest.TestCase):
                      'each claim attributed to its own source', 'picks none silently', 'not from a search snippet', "In the research profile's 3B Merge the writer keeps both"):
             self.assertIn(word, bullet, word)
 
-    def test_decision_log_has_q39_and_q40_once_after_q38(self):
-        rows = re.findall(r'^\| (Q\d+) \|', self.text, re.M)
-        self.assertEqual(len(rows), len(set(rows)), rows)
-        self.assertEqual(rows[-9:], ['Q41', 'Q42', 'Q43', 'Q44', 'Q45', 'Q46', 'Q47', 'Q48', 'Q49'])
-        q39 = next(l for l in self.text.splitlines() if l.startswith('| Q39 |'))
-        q40 = next(l for l in self.text.splitlines() if l.startswith('| Q40 |'))
-        self.assertIn('capped at 3 rounds', q39)
-        self.assertIn('`"autostart": true`', q40)
-
     def test_background_research_is_decision_q45(self):
-        lines = self.text.splitlines()
-        q45 = next(l for l in lines if l.startswith('| Q45 |'))
-        self.assertIn('Background research', q45)
-        q6 = next(l for l in lines if l.startswith('| Q6 |'))
-        self.assertIn('researcher for confirmed `b<n>` since Q45', q6)
         step = self.bullet('### 4.3 ', '### 4.4 ', '- **Background research before the plan (2026-11-24, Q45):**')
         self.assert_words(step, ('`## Background research`', '`Background question: b<n> <slug>`',
                                  '`(background b<n>)`', 'reopens G1-A with `Revise`', 'none on Codex'))
@@ -210,18 +207,6 @@ class ArchDocTest(unittest.TestCase):
                       '`Re-judge: all`', 'Applied after review', 'Verdict: FAIL', 'plugin 0.29.0'):
             self.assertIn(token, para)
 
-    def test_judge_fixture_popups_superseded(self):
-        """Criterion 2: the popup wording of the judge-fixture runs (Q47 item 14, Q48 item 10) carries a superseded mark."""
-        popup = 'each after a popup the person answers'
-        mark = ' (superseded 2026-11-28: these runs no longer need a popup)'
-        row47 = self.line_of('| Q47 | Accept speed-up: one check run, judges together |')
-        self.assertIn('**The judge-fixture order:**', row47)
-        self.assertIn(popup + mark + ', and a declined run', row47.split('**The judge-fixture order:**')[1])
-        row48 = self.line_of('| Q48 |')
-        self.assertIn(popup + mark + '. (11)', row48)
-        self.assertEqual(self.text.count(popup), 2)
-        self.assertEqual(self.text.count(popup + mark), 2)
-
     def line_of(self, marker):
         found = [l for l in self.text.splitlines() if marker in l]
         self.assertEqual(len(found), 1, marker)
@@ -252,84 +237,11 @@ class ArchDocTest(unittest.TestCase):
                      'SHOULD-FIX', '`explore.md`'):
             self.assertIn(word, line)
 
-    def test_q48_docs_only_rounds_row(self):
-        row = self.line_of('| Q48 |')
-        self.assert_words(row, ('Docs-only rounds', '`docs` folder segment', '`tests`', '`check-commands.py`', '`-p`',
-                                '`carried from`', '`rest carried from`', '`checks/kept/`', '`docs-only (run due; ',
-                                '`docs-only (checked; ', '`Re-judge:`', 'Q47 (3)', 'Q47 (4)', 'Q47 (7)',
-                                'effort is not lowered', 'SHOULD-FIX', 'picked by the person at G3',
-                                'checks-docs-only', 'checks-docs-and-code', 'checks-readme-only',
-                                'tests do not pin the wording of record documents', '15,000',
-                                'documents are decided by path', 'only unittest discover commands',
-                                'is not run', 'Not taken', '261127-accept-speedup', '617 s'))
-
     def test_docs_only_places_in_design(self):
         self.assert_words(self.line_of('| **④ Accept** |'), ('docs-only round', 'carried'))
         self.assert_words(self.line_of('- **Verify and Review scope'), ('docs-only', '`Re-judge:`'))
         tree = self.section('### 4.7 ', '### 4.7.1 ')
         self.assert_words(tree, ('ma_readers', '`checks/kept/`'))
-
-    def test_status_line_starts_with_the_newest_entry(self):
-        line = re.search(r'^- Status: .*$', self.text, re.M).group(0)
-        self.assertTrue(line.startswith('- Status: design draft v0.89 (2026-11-29, plugin 0.38.1:'), line[:110])
-        self.assertIn('v0.88 (2026-11-29, plugin 0.38.0:', line)
-        self.assertNotIn('design draft v0.88', line)
-        self.assertIn('v0.87 (2026-11-28, plugin 0.37.1:', line)
-        self.assertNotIn('design draft v0.87', line)
-        self.assertIn('v0.86 (2026-11-27, plugin 0.37.0:', line)
-        self.assertNotIn('design draft v0.86', line)
-        self.assertIn('v0.84 (2026-11-26, plugin 0.35.0:', line)
-        self.assertNotIn('design draft v0.84', line)
-        self.assertIn('v0.83 (2026-11-26, plugin 0.34.0:', line)
-        self.assertNotIn('design draft v0.83', line)
-        self.assertIn('v0.82 (2026-11-26, plugin 0.33.0:', line)
-        self.assertNotIn('design draft v0.82', line)
-        self.assertIn('v0.80 (2026-11-25, plugin 0.31.0:', line)
-        self.assertNotIn('design draft v0.80', line)
-        self.assertIn('v0.79 (2026-11-24, plugin 0.30.0:', line)
-        self.assertNotIn('design draft v0.79', line)
-        self.assertIn('v0.78 (2026-11-24, plugin 0.29.1: three fixes from task retrospectives', line)
-        self.assertNotIn('design draft v0.78', line)
-        self.assertIn('v0.77 (2026-11-24, plugin 0.29.0: review findings re-judge', line)
-        self.assertIn('v0.76 (2026-11-24, plugin 0.28.1: the monitor\'s Report tab shows Background research', line)
-        self.assertIn('v0.75 (2026-11-24, plugin 0.28.0: Background research (Q45)', line)
-        self.assertIn('v0.74 (2026-11-23, plugin 0.27.0:', line)
-        self.assertIn('v0.72 (2026-11-23, plugin 0.25.2:', line)
-        self.assertIn('v0.70 (2026-11-22, plugin 0.25.0:', line)
-        self.assertIn('v0.69 (2026-11-22, plugin 0.24.0:', line)
-        self.assertIn('v0.68 (2026-11-22, plugin 0.23.2:', line)
-        self.assertIn('v0.67 (2026-11-22, plugin 0.23.1: Phase timeline return marks and the duration fix', line)
-        self.assertIn('v0.66 (2026-11-21, plugin 0.23.0: Antigravity as a third host', line)
-        self.assertIn('v0.65 (2026-11-21, plugin 0.22.1: researcher notes and the findings table', line)
-        self.assertIn('v0.64 (2026-11-21, plugin 0.22.0: remote take at G3 and fixes from task retrospectives', line)
-        self.assertIn('v0.63 (2026-11-21, plugin 0.21.2: session folder guard', line)
-        self.assertIn('v0.62 (2026-11-20, plugin 0.21.1: a session moved into a coder worktree', line)
-        self.assertIn('v0.61 (2026-11-20, plugin 0.21.0: the chat report of every gate approval', line)
-        self.assertIn('v0.60 (2026-11-20, plugin 0.20.0: step letters', line)
-        self.assertIn('v0.59 (2026-11-20, plugin 0.19.0: plan-reviewer judges', line)
-        self.assertIn('v0.58 (2026-11-19, plugin 0.18.1: fixes from', line)
-        self.assertIn('v0.57 (2026-11-18, plugin 0.18.0: coder notes', line)
-        self.assertIn('v0.56 (2026-11-17, plugin 0.17.0: Scope Review', line)
-        self.assertIn('v0.55 (2026-11-17, plugin 0.16.0: project blueprint', line)
-        self.assertIn('v0.54 (2026-11-16, plugin 0.15.0: Intake script', line)
-        self.assertIn('v0.53 (2026-11-16, plugin 0.14.3:', line)
-        self.assertIn('v0.52 (2026-11-15, plugin 0.14.2:', line)
-        self.assertIn('plugin 0.14.1: Intake order.', line)
-        self.assertIn('v0.51 (2026-11-11, plugin 0.14.0:', line)
-        self.assertIn('v0.50 (2026-11-10, plugin 0.13.0:', line)
-        self.assertIn('v0.49 (2026-11-06, plugin 0.12.0:', line)
-        self.assertIn('`changed-files.md`', line[:line.index('v0.48 (')])
-        self.assertIn('`report-ko.json`', line[:line.index('v0.48 (')])
-        self.assertIn('v0.48 (2026-11-05, plugin 0.11.3:', line)
-        self.assertIn('plugin 0.11.3:', line[:line.index('v0.47 (')])
-        self.assertIn('plugin 0.11.2:', line[:line.index('v0.47 (')])
-        self.assertIn('v0.47 (2026-11-04, plugin 0.11.1:', line)
-        self.assertIn('v0.46 (2026-11-04, plugin 0.11.0:', line)
-        self.assertIn('v0.45 (2026-11-03, plugin 0.10.0:', line)
-        self.assertIn('v0.44 (2026-11-03, plugin 0.9.0:', line)
-        self.assertIn('v0.43 (', line)
-        self.assertIn('plugin 0.8.0', line)
-        self.assertIn('plugin 0.9.0', line)
 
     def test_plan_findings_route_described(self):
         """Criterion 9: the mark, the popup, the choices, the order, delegated approval and the architect input."""
@@ -490,13 +402,6 @@ class ArchDocTest(unittest.TestCase):
         self.assertNotIn('prototype', section)
         self.assertNotIn('artifact', section)
 
-    def test_decision_log_has_q26_to_q28(self):
-        for q in ('Q26', 'Q27', 'Q28'):
-            rows = [l for l in self.text.splitlines() if l.startswith(f'| {q} |')]
-            self.assertEqual(len(rows), 1, q)
-        q28 = [l for l in self.text.splitlines() if l.startswith('| Q28 |')][0]
-        self.assertIn('open-html.py', q28)
-
     def test_run_log_kinds_name_the_guard_line(self):
         section = self.section('### 4.7.2 ', '### 4.7.3 ')
         self.assertIn('`guard:`', section)
@@ -523,13 +428,6 @@ class ArchDocTest(unittest.TestCase):
         self.assertIn('≈ $', snap[0])
         self.assertIn('ma_prices', self.section('**Price table**', '\n**'))
 
-    def test_status_line_plugin_version_matches_plugin_json(self):
-        line = self.text.splitlines()[3]
-        found = re.search(r'plugin (\d+\.\d+\.\d+)', line)
-        self.assertIsNotNone(found, line[:80])
-        manifest = json.loads((REPO / '.claude-plugin' / 'plugin.json').read_text(encoding='utf-8'))
-        self.assertEqual(found.group(1), manifest['version'])
-
     def test_principles_name_the_assumption_principle_and_judge_misses(self):
         section = self.section('### 4.1 Principles', '### 4.1.1 ')
         self.assertIn('assumption about what the model cannot do alone', section)
@@ -545,11 +443,6 @@ class ArchDocTest(unittest.TestCase):
     def test_security_section_names_the_environment_deny(self):
         section = self.section('### 4.12 ', '## 5. ')
         self.assertIn('may not read the environment', section)
-
-    def test_decision_log_has_q23_row(self):
-        rows = [l for l in self.text.splitlines() if l.startswith('| Q23 |')]
-        self.assertEqual(len(rows), 1, rows)
-        self.assertIn('2026-10-30', rows[0])
 
     def test_security_section_names_the_read_roots_and_git_mv(self):
         section = self.section('### 4.12 ', '## 5. ')
@@ -584,21 +477,17 @@ class ArchDocTest(unittest.TestCase):
             self.assertIn(word, panel, word)
         self.assertIn('21 rules, all `Read` rules', panel)
         self.assertNotIn('merges by hand', panel)
-        q44 = next(l for l in self.text.splitlines() if l.startswith('| Q44 |'))
-        for word in ('only while the skill has been called and is running a task', 'permission-guard.py', 'F7'):
-            self.assertIn(word, q44, word)
 
     def test_arch_steps_remove_cd_rule_before_active(self):
-        # criterion 4: the continue, Abort and Accept steps and Q17 name the `Cd(...)` removal before the `.active` deletion
+        # criterion 4: the continue, Abort and Accept steps name the `Cd(...)` removal before the `.active` deletion
         text = self.text
         cont = text[text.index('**If `Status: done` (the session was cut off'):]
         cont = cont[:cont.index('\n')]
         abort = text[text.index('**Abort**\n\nThe procedure when'):]
         abort = abort[abort.index('\n3. '):abort.index('\n4. ')]
         accept = next(l for l in text.splitlines() if l.strip().startswith('3. Last,') and 'active-index.json' in l)
-        q17 = next(l for l in text.splitlines() if l.startswith('| Q17 |'))
         for name, part, mark in (('continue', cont, 'delete only `.active`'), ('abort', abort, 'delete `.active`'),
-                                 ('accept', accept, 'delete `.active`'), ('Q17', q17, 'deletes only `.active`')):
+                                 ('accept', accept, 'delete `.active`')):
             self.assertIn('`Cd(...)` rule', part, name)
             self.assertIn(mark, part, name)
             self.assertLess(part.index('`Cd(...)` rule'), part.index(mark), name)
@@ -612,9 +501,8 @@ class ArchDocTest(unittest.TestCase):
         abort = text[text.index('**Abort**\n\nThe procedure when'):]
         abort = abort[abort.index('\n3. '):abort.index('\n4. ')]
         accept = next(l for l in text.splitlines() if l.strip().startswith('3. Last,') and 'active-index.json' in l)
-        q17 = next(l for l in text.splitlines() if l.startswith('| Q17 |'))
         s44 = next(l for l in text.splitlines() if 'removed on every path that deletes `.active`' in l)
-        for name, part in (('continue', cont), ('abort', abort), ('accept', accept), ('Q17', q17), ('4.4 bullet', s44)):
+        for name, part in (('continue', cont), ('abort', abort), ('accept', accept), ('4.4 bullet', s44)):
             self.assertIn('`worktree.py cleanup`', part, name)
             self.assertIn('4.6', part, name)
             self.assertIn('cd-guard.py --remove', part, name)
@@ -628,16 +516,6 @@ class ArchDocTest(unittest.TestCase):
         for text in ('my-agent plan gate: write outside the task folder', 'my-agent verdict gate:',
                      'cannot parse the command'):
             self.assertIn(text, section)
-
-    def test_decision_log_has_q24_row(self):
-        rows = [l for l in self.text.splitlines() if l.startswith('| Q24 |')]
-        self.assertEqual(len(rows), 1, rows)
-        self.assertIn('2026-10-30', rows[0])
-
-    def test_decision_log_has_q25_row(self):
-        rows = [l for l in self.text.splitlines() if l.startswith('| Q25 |')]
-        self.assertEqual(len(rows), 1, rows)
-        self.assertIn('2026-10-31', rows[0])
 
     def test_host_layer_section(self):
         section = self.section('### 4.14 ', '### 4.15 ')
@@ -672,9 +550,6 @@ class ArchDocTest(unittest.TestCase):
             self.assertIn(text, limits)
         for word in ('fallback', 'workaround'):
             self.assertNotIn(word, section.lower())
-        self.assertIn('Antigravity CLI (`agy`) as a third host (4.15)', self.text.splitlines()[4])
-        q43 = next(l for l in self.text.splitlines() if l.startswith('| Q43 |'))
-        self.assertIn('stays `[proposed]` until a task has run end to end in Antigravity', q43)
 
     def test_host_differences_name_the_question_tool(self):
         section = self.section('### 4.14 ', '### 4.15 ')
@@ -788,9 +663,6 @@ class ArchDocTest(unittest.TestCase):
         self.assert_words(remote, ('`Rework: fix all open items (Recommended)` / `Commit` / `Rework` / `Abort`',
                                    '`Commit (Recommended)` / `Rework` / `Abort`',
                                    'only with no open review item', 'never recommended'))
-        q41 = self.line_of('| Q41 |')
-        self.assert_words(q41, ('only with no open review item',))
-        self.assertNotIn('`Commit` stays recommended', q41)
 
     def test_revise_findings_popup_comes_before_the_fix(self):
         """Criteria 6, 8: a REVISE in the Plan Review item does not skip the marked-findings popup."""
@@ -915,17 +787,13 @@ class ArchDocTest(unittest.TestCase):
         self.assertEqual([r.split(' ')[0] for r in rows], list(ma_schema.STEP_IDS))
         ids = self.section('- **Step IDs (2026-11-25, plugin 0.31.0):**', '### 4.4 ')
         self.assert_words(ids, ('`1A`', '`4B`', '`n=1`…`n=8`', 'still read', 'mixed'))
-        for path in (ARCH, ARCH.with_name('my-agent-monitor-design.md')):
-            text = path.read_text(encoding='utf-8')
-            for pat in (r'\b[1-8]\. (Intake|Explore|Plan|Execute|Merge|Verify|Review)', r'step:? n=[1-8]\b',
-                        r'\b[1-8] (Intake|Explore|Execute|Merge|Plan Review|Review →)\b', r'\bstep [1-8] ·'):
-                self.assertEqual(re.findall(pat, text), [], (path.name, pat))
+        for pat in (r'\b[1-8]\. (Intake|Explore|Plan|Execute|Merge|Verify|Review)', r'step:? n=[1-8]\b',
+                    r'\b[1-8] (Intake|Explore|Execute|Merge|Plan Review|Review →)\b', r'\bstep [1-8] ·'):
+            self.assertEqual(re.findall(pat, self.text), [], pat)
 
     def test_no_old_gate_names_in_design_docs(self):
-        """Criterion 15: G1-A and G1-B in the architecture doc, the monitor design doc and the HITL guide."""
-        for name in ('my-agent-architecture.md', 'my-agent-monitor-design.md', 'hitl-orchestration-guide.md'):
-            text = ARCH.with_name(name).read_text(encoding='utf-8')
-            self.assertEqual(re.findall(r'G1[ab]\b', text), [], name)
+        """Criterion 15: G1-A and G1-B in the design files."""
+        self.assertEqual(re.findall(r'G1[ab]\b', self.text), [])
         self.assertIn('old lowercase gate names', self.section('- **Step IDs (2026-11-25, plugin 0.31.0):**', '### 4.4 '))
 
     def test_blueprint_popup_recommendation_in_design(self):
@@ -955,10 +823,8 @@ class ArchDocTest(unittest.TestCase):
             'names it in the request or runs the session from it', 'running-task popup', 'Git check',
             '`--dev`'))
         self.assertLess(bullet.index('what the work is on'), bullet.index('Otherwise the run folder'))
-        q10 = self.line_of('| Q10 |')
-        self.assertIn('Replaced 2026-11-26', q10)
         for number, line in enumerate(self.text.splitlines(), 1):
-            if line.startswith(('- Status:', '| Q10 |')) or 'replaced 2026-11-26' in line.lower():
+            if 'replaced 2026-11-26' in line.lower():
                 continue
             for stale in ('Other path', 'location popup', 'Where should the task location', 'Current folder',
                           'item 2 offers', 'item 2 popup', 'Asking the location'):
@@ -1041,8 +907,7 @@ class ArchDocTest(unittest.TestCase):
                                 'no popup', 'no `git worktree unlock`', 'dev.md` 3B Merge'))
 
     def test_unit_copies_in_4_6_and_q46(self):
-        """Criteria 3, 15: 4.6 names the tool, the store, the state file, exit 3, the session guard rule and cleanup;
-        the decision row records the plan's answers, the inline coder role included."""
+        """Criteria 3, 15: 4.6 names the tool, the store, the state file, exit 3, the session guard rule and cleanup."""
         s46 = self.section('### 4.6 ', '### 4.7 ')
         self.assert_words(s46, ('`worktree.py`', '`<task folder>/copy-store`', '`unit-copies.json`', 'exit 3',
                                 '`sequential: <reason>`', '`Cd(/<resolved location>/.claude/worktrees/**)`',
@@ -1051,16 +916,6 @@ class ArchDocTest(unittest.TestCase):
                                 'Session guard before the first copy, every profile', 'sweep'))
         self.assertNotIn('only the first parallel group', s46)
         self.assertNotIn('isolation: "worktree"` in the Agent call only', s46)
-        row = self.line_of('| Q46 | Parallel coders in unit copies')
-        self.assert_words(row, ('(1) **Resume and abort:**', '`(running)` copy gets the `Merge` / `Redo` / `Discard` popup',
-                                '`(kept)` copy gets one chat line', 'approved `## Existing work` rows',
-                                '(2) **Absolute paths in check commands:**', '(3) **A unit\'s change to an ignored file**',
-                                '(4) **Ignored files absent from copies:**', '`Not run in copy:`',
-                                '(5) **Transcript first line and the fail-closed guard:**', '(6) **A session in a linked worktree',
-                                '(7) **No size popup:**', '(8) **A coder group run in a workflow uses copies too:**',
-                                '(9) **An inline coder role (`pass=inline`) gets no copies:**', '"Apply all"',
-                                "criterion 3", 'Not taken'))
-        self.assertIn('Superseded 2026-11-27 (plugin 0.36.0) by Q46', self.line_of('| Q9 | Parallel coders in the dev profile'))
 
     def test_git_mv_and_read_git_forms_for_a_copy_coder(self):
         """Criterion 12: a coder in its own copy is refused `git mv` and git commands but the read forms; the main-tree
@@ -1102,30 +957,6 @@ class ArchDocTest(unittest.TestCase):
         """Criterion 16: 4.7 "File layout" lists the rule file, the state file, the store and the patch."""
         layout = self.section('### 4.7 ', '### 4.7.1 ')
         self.assert_words(layout, ('unit-copies.md', 'unit-copies.json', 'copy-store/', '<unit>.patch', 'worktree (coder unit copies'))
-
-    def test_q47_accept_speed_up_row(self):
-        """Criteria 3, 7, 12: the Q47 row holds each decision of the accept speed-up and what was not taken."""
-        row = self.line_of('| Q47 | Accept speed-up: one check run, judges together |')
-        self.assert_words(row, (
-            '`check-commands.py`', '`checks.md`', '`checks/<nn>.log`', 'in 3B', 'Not taken',
-            'the fingerprint', 'git-ignored files are not in it', "the person's choice for the limit",
-            '`<task_dir>/<task-id>/` is always left out', 'no fingerprint', 'tree changed by the run',
-            'one chat line', 'rerun once', 'stale', 'missing',
-            '`(checks.md)`', 'covered by <full suite command>', 'the evidence bar is unchanged',
-            'the criteria file', 'only the existing dev check', 'cites `checks.md`',
-            'the verifier and the reviewer start together', 'one message', 'sequential fallback',
-            'ALL PASS and BLOCKER 0', 'small fix', 'Back to Execute',
-            'the review of a Verify FAIL round', 'feeds the next round',
-            '`verdict-fresh-check.py`', '`scope-guard.py`', 'Codex starts them together',
-            'Antigravity only with a cited source', '15,000 characters',
-            '`intake.py work-branch`', '`my-agent-task/<task-id>`', 'no work branch',
-            'findings list table after every Scope Review and Plan Review judgment',
-            'judge-fixture', 'before', 'after', 'the longest time limit the host accepts',
-            'light path', 'twice the measured duration',
-            'The gate report and the monitor with 4A and 4B overlapping', "each judge's tokens once, in exactly one stretch",
-            'the Verify round count and the judge misses', 'the 4A and 4B timeline rows overlapping',
-            "the verifier's agent item on step 4A", 'ending 4A at the 4B start'))
-        self.assertNotIn('Antigravity starts them together', row)
 
     def test_raised_size_limit_in_design(self):
         """Criterion 10: the limit lines say 15,000; the old limit appears only in the version history and as the old value."""
@@ -1225,7 +1056,7 @@ class ArchDocTest(unittest.TestCase):
         self.assertNotIn('Even then, commit and push go through the G2 `ask`', self.text)
 
     def test_g3_take_labels_stay_english_in_design(self):
-        """Criterion 1: the G3 take labels stay English in every request language, in the language rule, 4.4 and Q49."""
+        """Criterion 1: the G3 take labels stay English in every request language, in the language rule and 4.4."""
         words = ('`Commit`', '`Commit and push`', '`Commit and merge into <branch>`', '` (Recommended)`',
                  'stay in English in every request language', 'only the question and the option descriptions',
                  '`커밋 (Recommended)`', 'not counted')
@@ -1234,7 +1065,6 @@ class ArchDocTest(unittest.TestCase):
         guard = self.bullet('### 4.4 ', '### 4.5 ', '- **Permission guard (2026-11-23, plugin 0.26.0):**')
         record = next(l for l in guard.splitlines() if l.startswith('  - **The G3 record'))
         self.assert_words(record, words[4:])
-        self.assert_words(self.line_of('| Q49 |'), words[4:6] + words[7:])
         bullet = self.bullet('### 4.4 ', '### 4.5 ', '- **Record deny for the G3 answer (2026-11-29, plugin 0.38.0, Q49):**')
         self.assert_words(bullet, ('outside that window such a command is run as before', 'nothing is denied for an unknown target'))
 
@@ -1260,7 +1090,6 @@ class ArchDocTest(unittest.TestCase):
         head = "- Remaining risk, the hook `allow` for the person's G3 commit (2026-11-29, plugin 0.38.0, Q49):"
         a = sec.index(head)
         twelve = sec[a:sec.index('\n- ', a + 4)]
-        q49 = self.line_of('| Q49 |')
         guard = self.bullet('### 4.4 ', '### 4.5 ', '- **Permission guard (2026-11-23, plugin 0.26.0):**')
         g3_record = next(l for l in guard.splitlines() if l.startswith('  - **The G3 record'))
         check = next(l for l in guard.splitlines() if l.startswith('  - **The transcript check'))
@@ -1269,8 +1098,6 @@ class ArchDocTest(unittest.TestCase):
                 self.assert_words(text, ('the forms the guards recognise from the command', 'a pipe into a runner', '`xargs`',
                                          '`python3 -m`', 'inside and outside the live window alike',
                                          'a forged transcript is the separate accepted limit'))
-        self.assert_words(q49, ('the forms the guards recognise from the command', 'accepted limit',
-                                'a script file that calls the writer'))
         self.assert_words(g3_record, ('the forms the guards recognise from the command',))
         self.assert_words(check, ('does not count unless it agrees with the transcript',))
         for text in (self.text,):
@@ -1306,9 +1133,7 @@ class ArchDocTest(unittest.TestCase):
         self.assert_words(record, ('`why`',))
         for label in ('`Commit and merge into <branch>`',):
             self.assertIn(label, record)
-            self.assertIn(label, self.line_of('| Q49 |'))
         self.assertNotIn('`Commit and merge into <default branch>`', record)
-        self.assertNotIn('`Commit and merge into <default branch>`', self.line_of('| Q49 |'))
 
     def test_task_worktree_remove_runs_with_untracked_visible_in_design(self):
         """Criterion 9: the worktree removal shows untracked files whatever the person's git config says; the kept line after a refused delete."""
@@ -1317,7 +1142,6 @@ class ArchDocTest(unittest.TestCase):
         self.assert_words(worktree, (
             '`git -c status.showUntrackedFiles=normal worktree remove <path>`', "the person's git config cannot hide an untracked file",
             'the worktree was removed but the branch delete is refused', "`this session's folder is gone, close this session`"))
-        self.assert_words(self.line_of('| Q49 |'), ('`git -c status.showUntrackedFiles=normal worktree remove <path>`',))
 
     def test_g3_record_deny_in_design(self):
         """Criterion 2: only the hook writes the record; a run of the writer and an unknown target in the live window are denied."""
@@ -1382,8 +1206,6 @@ class ArchDocTest(unittest.TestCase):
         self.assertLess(cont.index('`worktree.py cleanup`'), cont.index('delete only `.active`'))
         self.assertLess(cont.index('delete only `.active`'), cont.index('`task-branch.py cleanup`'))
         self.assertNotIn('so only `.active` and the `Cd(...)` rule cleared"', cont)
-        q17 = next(l for l in self.text.splitlines() if l.startswith('| Q17 |'))
-        self.assertLess(q17.index('deletes only `.active`'), q17.index('`task-branch.py cleanup`'))
         self.assertIn('`task-branch.py cleanup`', self.section('### 4.8.2 ', '### 4.9 '))
 
     def test_task_worktree_cleanup_cases_in_design(self):
@@ -1403,8 +1225,6 @@ class ArchDocTest(unittest.TestCase):
             "plain `-d` compares", "main checkout's HEAD"))
         self.assertLess(worktree.index('When the base lacks the commit'), worktree.index('When the base already holds the commit'))
         self.assertLess(worktree.index('When the base already holds the commit'), worktree.index('`git worktree remove <worktree path>`'))
-        row = self.line_of('| Q49 |')
-        self.assert_words(row, ('already holds the commit', '`-c branch.<work>.remote=. -c branch.<work>.merge=refs/heads/<base>`'))
 
     def test_g3_deny_code_of_a_runner_and_limit_wording_in_design(self):
         """Criterion 2: what counts as the code of a runner, the hidden file name of the limit, the transcript sentence once."""
@@ -1542,7 +1362,6 @@ class ArchDocTest(unittest.TestCase):
         check = next(l for l in guard.splitlines() if l.startswith('  - **The transcript check'))
         self.assert_words(check, ('has no non-empty `answers`',))
         self.assertNotIn('no `answers` key', check)
-        self.assert_words(self.line_of('| Q49 |'), ('with no non-empty `answers` in its input',))
         use_up = next(l for l in guard.splitlines() if l.startswith('  - **Use-up'))
         self.assert_words(use_up, (
             '`mark_used` reads the record again', 'only when it is still the record the evidence was for (the same `tool_use_id`)',
@@ -1566,7 +1385,6 @@ class ArchDocTest(unittest.TestCase):
         # the rejoined sentence: ancestor case and the kept case without the submodule sentence between them
         self.assertRegex(work, r'moves it forward[^.]*\(git itself refuses[^)]*\); otherwise the branch is kept')
         self.assertIn('no longer holds the task commit (amended or reset)', commit)
-        self.assertIn('no longer holds the task commit (amended or reset)', self.line_of('| Q49 |'))
         worktree = next(l for l in cleanup.splitlines() if l.startswith('  - **Task worktree ('))
         self.assert_words(worktree, (
             'also deletes git-ignored files in the worktree', '`.env.local`', 'the folder of an earlier aborted task',
@@ -1574,23 +1392,10 @@ class ArchDocTest(unittest.TestCase):
             'the person is told at creation', 'changes.md "Task worktree"', 'retro.md "Task branch"'))
         created = self.line_of("  - **The person's task worktree (2026-11-01, item 19):**")
         self.assert_words(created, ('git-ignored files', 'changes.md "Task worktree"'))
-        q49 = self.line_of('| Q49 |')
-        self.assert_words(q49, ('`--no-recurse-submodules`', 'has commits after the task commit', 'The sha of `Delivered: commit:<sha>`',
-                                'git-ignored files'))
 
     def test_g3_files_in_the_file_layout(self):
         layout = self.section('### 4.7 ', '### 4.7.1 ')
         self.assert_words(layout, ('g3-answer.json', 'g3-answer.py', 'ma_g3', 'task-branch'))
-
-    def test_q49_row(self):
-        row = self.line_of('| Q49 |')
-        self.assert_words(row, (
-            "Person's G3 commit without a second dialog; task branch cleanup", '2026-11-29', 'plugin 0.38.0',
-            'Not taken', 'run-log', 'the model writes it', 'record deny alone', 'does not meet', 'use-up in the record alone',
-            'replays', 'retry', 'delays every commit', '`transcript_path`', '`bare_label`', '`GIT_SAFE`', 'live window',
-            '`my-agent-task/<task-id>`', 'git config', '`git fetch --no-recurse-submodules . <work>:refs/heads/<target>`', '`git merge --ff-only`',
-            'task log copy', 'cut-off retrospective', 'Claude Code only', 'bypassPermissions', 'wrapped', 'fails safe',
-            '4.4', '4.6', '4.7', '4.7.1', '4.8.2', '4.11', '4.12', '4.14', '4.15'))
 
     def test_reference_articles_list_both_local_copies(self):
         ref = (REPO / 'docs' / 'reference.md').read_text(encoding='utf-8')

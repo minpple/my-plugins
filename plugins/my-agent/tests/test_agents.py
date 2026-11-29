@@ -131,8 +131,8 @@ class AgentsTest(unittest.TestCase):
             self.assertTrue((REPO / rel).is_file(), rel)
 
     def test_architecture_counts_and_table_match_manifest(self):
-        """ARCH 4.5 ("L2: <a>, L3: <b>, <n> in all") and its table agree with the manifest."""
-        arch = (REPO / 'docs' / 'build-guide' / 'my-agent-architecture.md').read_text(encoding='utf-8')
+        """Design 4.5 ("L2: <a>, L3: <b>, <n> in all") and its table agree with the manifest."""
+        arch = (REPO.parent.parent / 'docs' / 'rules' / 'design' / 'agents.md').read_text(encoding='utf-8')
         section = arch[arch.index('### 4.5 Agent definitions'):arch.index('### 4.5.1')]
         l2 = [r for r in MANIFEST if '/l2-design-judge/' in r]
         l3 = [r for r in MANIFEST if '/l3-workers/' in r]
@@ -215,8 +215,8 @@ class AgentsTest(unittest.TestCase):
         self.assertIn('Judge misses', body)
 
     def test_gate_analyst_popup_action_rule(self):
-        """The popup-side action per clear tendency, in the agent and in ARCH 4.11 (e)."""
-        arch = (REPO / 'docs' / 'build-guide' / 'my-agent-architecture.md').read_text(encoding='utf-8')
+        """The popup-side action per clear tendency, in the agent and in design 4.11 (e)."""
+        arch = (REPO.parent.parent / 'docs' / 'rules' / 'design' / 'maintenance.md').read_text(encoding='utf-8')
         body = split(REPO / 'l2-design-judge' / 'agents' / 'gate-analyst.md')[1]
         for text in (body, arch):
             for phrase in ('popup-side action', "if the recommended option is always picked, skip that popup's question or keep its default",
@@ -658,14 +658,10 @@ class AgentsTest(unittest.TestCase):
             self.assertIn('adds nothing', dev)
 
     def test_architect_tools_match_docs(self):
-        """The architect's tools in 4.5 and in the plan-steps doc follow TABLE (criterion 6)."""
-        docs = REPO / 'docs' / 'build-guide'
-        arch = (docs / 'my-agent-architecture.md').read_text(encoding='utf-8')
+        """The architect's tools in design 4.5 follow TABLE (criterion 6)."""
+        arch = (REPO.parent.parent / 'docs' / 'rules' / 'design' / 'agents.md').read_text(encoding='utf-8')
         row = next(l for l in arch.splitlines() if l.startswith('| L2 | `my-agent:architect`'))
         self.assertIn(f"| {TABLE['architect'][2]} (its own plan file only) |", row)
-        steps = (docs / 'my-agent-plan-steps-2-9.md').read_text(encoding='utf-8')
-        row = next(l for l in steps.splitlines() if l.lstrip().startswith('| architect | opus |'))
-        self.assertIn(f"`{TABLE['architect'][2]}`", row)
     def test_background_research_researcher(self):
         """The researcher has two call points and writes a background note (criterion 4)."""
         fm, body = split(REPO / 'l3-workers' / 'agents' / 'researcher.md')

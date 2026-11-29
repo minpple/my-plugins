@@ -46,7 +46,7 @@ class BuildDocsTest(unittest.TestCase):
         self.assertLessEqual(names, on_levels)
 
     def test_artifact_list_matches_the_file_layout(self):
-        tree = {name for name, _ in bd.tree_files(bd.read(bd.ARCH))}
+        tree = {name for name, _ in bd.tree_files(bd.design())}
         self.assertEqual({a[0] for a in bd.ARTIFACTS}, tree)
 
     def test_four_levels_eight_steps_five_gates(self):

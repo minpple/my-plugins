@@ -7,7 +7,8 @@ usage: build-docs.py            write docs/architecture.html (and docs/.nojekyll
 Everything on the page is read from the plugin's own files: plugin.json, the agent definitions, SKILL.md, the phase
 and profile files, hooks.json, permissions.json, the L4 scripts and lib docstrings, `ma_schema` (formats),
 scope-guard's `rules()` (read and write scopes) and, for what has no runtime form (the level table, L1's four
-components, the 8-step table, the gate table), my-agent-architecture.md. ARTIFACTS, STEP_RULES and L1_SOURCES below
+components, the 8-step table, the gate table), the design files in docs/rules/design/ (DESIGN_FILES, read in that
+order as one text). ARTIFACTS, STEP_RULES and L1_SOURCES below
 only say where to look; a heading that cannot be found stops the build, so a renamed heading shows up at once.
 The page itself (tools/docs-template.html) is static: no server, no network.
 """
@@ -26,7 +27,13 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 PLUGIN = REPO / 'plugins' / 'my-agent'
 L4 = PLUGIN / 'l4-tools-guards'
-ARCH = PLUGIN / 'docs' / 'build-guide' / 'my-agent-architecture.md'
+DESIGN = REPO / 'docs' / 'rules' / 'design'
+# The design files in reading order (the table in docs/rules/design/README.md).
+DESIGN_FILES = ('overview.md', 'platform-facts.md', 'steps-and-profiles.md', 'gates.md', 'agents.md', 'delegation.md',
+                'file-layout.md', 'skill-layout.md', 'run-log.md', 'monitor.md', 'blueprint-and-coder-notes.md',
+                'failure-handling.md', 'change-requests.md', 'resume-and-task-location.md', 'maintenance.md',
+                'security.md', 'testing.md', 'hosts.md', 'out-of-scope.md')
+RUN_LOG, GATES = DESIGN / 'run-log.md', DESIGN / 'gates.md'
 TEMPLATE = Path(__file__).resolve().parent / 'docs-template.html'
 OUT = REPO / 'docs' / 'architecture.html'
 
@@ -48,7 +55,7 @@ ARTIFACTS = [
     ('.gitignore', ['1'], 'L1 · L4 intake.py create', [(NEW_TASK, 'item', ('Intake (step 1A, Router)', '5.'))]),
     ('intake.md', ['1'], 'L1 Router · L4 intake.py create', [(NEW_TASK, 'fence', 'Status: active')]),
     ('run-log.md', ['1', '2', '3', '4', '5', '6', '7', '8'], 'L1 Recorder · L4 hooks',
-     [(ARCH, 'b', 'line format'), (ARCH, 'b', 'who records what')]),
+     [(RUN_LOG, 'b', 'line format'), (RUN_LOG, 'b', 'who records what')]),
     ('explore.md', ['2'], 'my-agent:explorer (L1 saves the report)',
      [('l3-workers/agents/explorer.md', 'h', 'Report format')]),
     ('scope.md', ['2'], 'L1', [('l1-orchestration/phases/define.md', 'item', ('1B Explore → Scope', '4.'))]),
@@ -60,21 +67,21 @@ ARTIFACTS = [
     ('plan-review.md', ['4'], 'my-agent:plan-reviewer',
      [('l2-design-judge/agents/plan-reviewer.md', 'h', '`plan-review.md` format')]),
     ('prototype/', ['G1-B'], 'my-agent:writer', [('l3-workers/agents/writer.md', 'h', 'Rules per job')]),
-    ('report/', ['G1-B', '8'], 'my-agent:writer', [(ARCH, 'b', 'Gate report files (`report/`)')]),
+    ('report/', ['G1-B', '8'], 'my-agent:writer', [(GATES, 'b', 'Gate report files (`report/`)')]),
     ('work/', ['5', '6'], 'my-agent:researcher · my-agent:writer',
      [('l3-workers/agents/researcher.md', 'h', 'Note format'), ('l3-workers/agents/writer.md', 'h', 'Rules per job')]),
     ('unit-copies.json', ['5', '6'], 'L4 worktree.py', [('l4-tools-guards/scripts/worktree.py', 'doc', None)]),
     ('copy-store/', ['5', '6'], 'L4 worktree.py', [('l4-tools-guards/scripts/worktree.py', 'doc', None)]),
-    ('coder-notes.md', ['5', '6'], 'L1 (from coder final reports)', [(ARCH, 'h', '4.7.6 Coder notes')]),
+    ('coder-notes.md', ['5', '6'], 'L1 (from coder final reports)', [(DESIGN / 'blueprint-and-coder-notes.md', 'h', '4.7.6 Coder notes')]),
     ('verify.md', ['7'], 'my-agent:verifier', [('l2-design-judge/agents/verifier.md', 'h', '`verify.md` format')]),
     ('review.md', ['8'], 'my-agent:reviewer', [('l2-design-judge/agents/reviewer.md', 'h', '`review.md` format')]),
-    ('deliverable/', ['8'], 'L1', [(ARCH, 'b', 'Storing the deliverable after G3')]),
+    ('deliverable/', ['8'], 'L1', [(GATES, 'b', 'Storing the deliverable after G3')]),
     ('g3-answer.json', ['8'], 'L4 g3-answer.py · permission-guard.py', [('l4-tools-guards/hooks/g3-answer.py', 'doc', None)]),
     ('gate-tally.md', ['R'], 'L4 gate-report.py tally', [('l2-design-judge/agents/gate-analyst.md', 'h', 'Input')]),
     ('gate-report.md', ['R'], 'my-agent:gate-analyst',
      [('l2-design-judge/agents/gate-analyst.md', 'h', '`gate-report.md` format')]),
     ('main-usage.json', ['R'], 'L4 usage-snapshot.py', [('l4-tools-guards/lib/ma_usage.py', 'doc', None)]),
-    ('archive/', ['G1-B', '5', 'R'], 'L1', [(ARCH, 'h', '4.8.1 Change requests during a task')]),
+    ('archive/', ['G1-B', '5', 'R'], 'L1', [(DESIGN / 'change-requests.md', 'h', '4.8.1 Change requests during a task')]),
     ('.archived/<task-id>/', ['R'], 'the person (archive-tasks.py)',
      [('l4-tools-guards/scripts/archive-tasks.py', 'doc', None)]),
 ]
@@ -103,7 +110,7 @@ L1_SOURCES = {
     'Orchestrator': [(SKILL, 'h', 'Phase files'), (SKILL, 'h', 'Procedure files'), (SKILL, 'h', 'Change requests'),
                      (SKILL, 'h', 'Data and instructions')],
     'Gatekeeper': [(SKILL, 'h', 'Question rules'), (SKILL, 'h', 'Gates')],
-    'Recorder': [(ARCH, 'b', 'who records what'), (ARCH, 'b', 'Popup records')],
+    'Recorder': [(RUN_LOG, 'b', 'who records what'), (RUN_LOG, 'b', 'Popup records')],
 }
 
 
@@ -114,6 +121,11 @@ class SourceError(Exception):
 def read(path) -> str:
     p = path if isinstance(path, Path) else PLUGIN / path
     return p.read_text(encoding='utf-8')
+
+
+def design() -> str:
+    """The design files as one text, in reading order."""
+    return '\n\n'.join(read(DESIGN / name) for name in DESIGN_FILES)
 
 
 def rel(path) -> str:
@@ -500,7 +512,7 @@ def l4_details(agent_list) -> dict:
     scripts = [{'name': p.name, 'doc': docstring(p)} for p in sorted((L4 / 'scripts').glob('*.py'))]
     lib = [{'name': p.name, 'doc': docstring(p)} for p in sorted((L4 / 'lib').glob('*.py'))]
     tools = sorted({t for a in agent_list for t in a['tools']})
-    arch = read(ARCH)
+    arch = design()
     return {'hooks': hooks, 'ask': perms['ask'], 'deny': perms['deny'], 'scripts': scripts, 'lib': lib,
             'tools': tools, 'g2': md(cut_bold(arch, 'actions G2 asks about', 'arch')),
             'hardGate': md(cut_bold(arch, 'G1-B hard gate', 'arch'))}
@@ -626,15 +638,14 @@ def principles(arch: str) -> str:
 
 
 def build() -> str:
-    arch = read(ARCH)
+    arch = design()
     sg = scope_guard()
     agent_list = agents(sg)
     flow, steps, retro, skip, gates = steps_and_gates(arch)
     lvls, level_notes = levels(arch, agent_list, steps)
-    status = re.search(r'^- Status: design draft (v[\d.]+)', arch, re.M).group(1)
     manifest = json.loads(read('.claude-plugin/plugin.json'))
     data = {
-        'version': manifest['version'], 'description': manifest['description'], 'design': status,
+        'version': manifest['version'], 'description': manifest['description'],
         'scopeDoc': md(ast.get_docstring(ast.parse(read('l4-tools-guards/hooks/scope-guard.py'))).split('\n\n')[0]),
         'principles': principles(arch), 'levels': lvls, 'levelNotes': level_notes,
         'delegation': md(cut_bold(arch, 'How it differs from Gemini 4-Level', 'arch')),

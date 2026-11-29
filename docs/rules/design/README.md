@@ -24,4 +24,6 @@ How my-agent is designed to work, one topic per file. Read them in this order; a
 | `hosts.md` | 4.14, 4.15 | The Codex and Antigravity host layers |
 | `out-of-scope.md` | 5 | What the design leaves out |
 
-A `Q<n>` in the text names a row of the decision log in the earlier architecture document (`plugins/my-agent/docs/build-guide/my-agent-architecture.md`, chapter 7), which also holds the dated history of each section.
+These files were cut from the earlier architecture document, `docs/archive/build-guide/my-agent-architecture.md`. A `Q<n>` in the text names a row of its decision log (chapter 7), and "this document" in a sentence means these design files.
+
+A new, renamed or removed file changes this table, `DESIGN_FILES` in `tools/build-docs.py` and `FILES` in `plugins/my-agent/tests/test_arch_doc.py` together; `test_arch_doc` compares them.

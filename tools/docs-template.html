@@ -265,7 +265,7 @@ function viewOverview() {
   const phases = [...new Set(D.steps.map(s => s.phase))];
   const gateAfter = { '2': 'G1-A', '4': 'G1-B', '8': 'G3' };
   return `<h1 class="page">How my-agent is put together</h1>
-  <p class="lede">${esc(D.description)}. Every value on this page is read from the plugin files of version ${esc(D.version)} (design ${esc(D.design)}) by <code>tools/build-docs.py</code>.</p>
+  <p class="lede">${esc(D.description)}. Every value on this page is read from the plugin files of version ${esc(D.version)} by <code>tools/build-docs.py</code>.</p>
   <div class="kpis">
     <a class="kpi" href="#levels" style="color:inherit;text-decoration:none"><b>${D.levels.length}</b><span>levels</span></a>
     <a class="kpi" href="#levels/L2" style="color:inherit;text-decoration:none"><b>${D.agents.length}</b><span>subagents (L2 ${D.agents.filter(a => a.level === 'L2').length} · L3 ${D.agents.filter(a => a.level === 'L3').length})</span></a>
@@ -503,7 +503,7 @@ document.addEventListener('keydown', e => {
   const v = ['overview', 'levels', 'flow', 'artifacts', 'vocab'][+e.key - 1];
   if (v) location.hash = v;
 });
-$('ver').textContent = `plugin ${D.version} · design ${D.design}`;
+$('ver').textContent = `plugin ${D.version}`;
 applyTheme();
 window.addEventListener('hashchange', route);
 route();
