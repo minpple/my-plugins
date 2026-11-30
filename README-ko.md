@@ -8,6 +8,7 @@ minpple의 Claude Code 플러그인 마켓플레이스입니다.
 |---|---|---|
 | `my-agent` | 0.38.5 | 사람의 승인(HITL)을 끼운 멀티 에이전트 작업 스킬: 계획 → 실행 → 검증 → 리뷰 |
 | `my-agent-tray` | 0.1.8 | my-agent 모니터용 macOS 메뉴바 앱 (선택; my-agent 0.5.0 이상 필요) |
+| `my-scaffold` | 0.1.0 | 프로젝트의 Claude Code 작업 구조를 만드는 스킬: CLAUDE.md, `.claude/rules`, 스펙, 결정 기록, 자료, 테스트 (`/my-scaffold`) |
 
 ## 요구 사항
 
@@ -27,6 +28,7 @@ minpple의 Claude Code 플러그인 마켓플레이스입니다.
 claude plugin marketplace add minpple/my-plugins
 claude plugin install my-agent@my-plugins
 claude plugin install my-agent-tray@my-plugins   # 선택: macOS 메뉴바 앱
+claude plugin install my-scaffold@my-plugins     # 선택: 프로젝트 구조 스킬
 ```
 
 my-agent의 훅과 권한 규칙은 스킬이 작업을 수행하는 동안에만, 그 작업을 수행하는 세션에만 적용됩니다. 플러그인을 켜 두었더라도 작업을 하고 있지 않은 세션은 이 규칙으로 묻거나 막지 않습니다. 작업 중에는 플러그인의 `permission-guard.py` 훅이 `plugins/my-agent/l4-tools-guards/permissions/permissions.json`의 `ask`·`deny` 목록을 모든 호스트(Claude Code, Codex, Antigravity)에서 적용합니다. Codex와 Antigravity에서는 서브에이전트의 ask가 거부가 되고, 밖으로 보내는 MCP 도구는 호스트가 목록의 이름을 줄 때만 일치합니다. `ask` 목록은 위험한 행동 확인(G2: `git commit`, `git push`, `rm -rf`, 패키지 설치, 밖으로 보내는 MCP 도구)을 띄웁니다. 예외는 Claude Code의 `dev` 프로필에서 커밋 하나입니다: G3 팝업에서 사람이 직접 `Commit`(또는 원격 반영 선택지)을 고른 바로 뒤의 작업 커밋은 다시 묻지 않고, 푸시와 그 밖의 모든 커밋은 계속 묻습니다. 그 커밋 뒤에 정리 단계가 직접, 가능하면 작업을 시작한 브랜치를 그 커밋으로 fast-forward한 다음 작업이 만든 작업 브랜치와 작업 워크트리를 지웁니다(워크트리 안의 git이 무시하는 파일, 예를 들어 `.env.local`도 함께 사라집니다). 안전하게 할 수 없거나 작업 브랜치에 작업 커밋 뒤의 커밋이 있으면 이유를 적은 채팅 한 줄과 함께 남겨 둡니다. `deny` 목록은 비밀값·자격 증명 파일 읽기(`*.pem`, `*.key`, `*.p12`, `~/.ssh`, `~/.aws`, `~/.gnupg`, `~/.kube`, …, 그리고 `.env` 파일은 `.env`, `.env.local`, `.env.production`, `.env.development`, `.env.staging`, `.env.test`, `.env.<name>.local`만)를 막습니다. 그 밖의 `.env.<name>` 파일(예: `.env.prod`, `.env.dev`, `.env.ci`)과 템플릿 파일(`.env.example`)은 막지 않으므로, 비밀값을 다른 이름으로 두었다면 그 이름의 `Read` 규칙을 자기 설정에 직접 추가합니다. `~/.claude/settings.json`에는 아무것도 병합하지 않습니다. 0.26.0 이전 버전에서 이 목록을 병합해 두었다면 그곳의 `permissions`에서 해당 규칙을 지우세요. 지우지 않으면 모든 세션에서 계속 작동합니다. `bypassPermissions` 모드에서는 `ask`가 거부로 바뀌고, auto 모드에서는 Claude Code가 훅의 ask에 대화상자를 띄우는 것에 `ask`가 달려 있습니다. 작업 중에는 `git-guard.py` 훅도 모든 호스트에서 파싱한 `git push`·`git commit` 명령을 판단합니다. 강제 푸시(`-f`, `--force`, `+` refspec, `--mirror`), 원격 ref를 지우는 푸시, `git commit -n`, 훅 건너뛰기 옵션, 훅 경로 덮어쓰기는 막고, `--force-with-lease`는 먼저 묻습니다. 읽기 deny 규칙은 호스트의 파일 읽기 도구(Claude Code의 파일 도구, Antigravity의 `read_file`, `view_file`, `grep_search`, `find_by_name`)와 명령에 적힌 경로(`cat .env`, `head x.pem`)만 막고, 변수로 만든 경로나 파일을 직접 여는 하위 프로세스는 막지 못합니다: `sh -c 'cat "$HOME"/x.key'`는 파일을 읽습니다. OS 수준의 방법은 Claude Code의 샌드박스입니다.
@@ -113,6 +115,8 @@ claude plugin update my-agent@my-plugins
 claude plugin uninstall my-agent@my-plugins
 claude plugin update my-agent-tray@my-plugins      # 설치했다면
 claude plugin uninstall my-agent-tray@my-plugins   # 설치했다면
+claude plugin update my-scaffold@my-plugins        # 설치했다면
+claude plugin uninstall my-scaffold@my-plugins     # 설치했다면
 ```
 
 ## 저장소 구조

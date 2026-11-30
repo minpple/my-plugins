@@ -14,6 +14,11 @@
       "name": "my-agent-tray",
       "source": "./plugins/my-agent-tray",
       "description": "macOS menu bar app for the my-agent monitor (build it yourself with swiftc; no skills or commands; needs my-agent 0.5.0 or later)"
+    },
+    {
+      "name": "my-scaffold",
+      "source": "./plugins/my-scaffold",
+      "description": "Skill that sets up a project's Claude Code working structure (CLAUDE.md, .claude/rules, specs, decisions, ref sources, library, tests)"
     }
   ]
 }

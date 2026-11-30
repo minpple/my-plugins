@@ -1,11 +1,12 @@
 # my-plugins
 
-Claude Code plugin marketplace: `my-agent` and `my-agent-tray`.
+Claude Code plugin marketplace: `my-agent`, `my-agent-tray` and `my-scaffold`.
 
 ## Layout
 
 - `plugins/my-agent/`: `skills/` (`my-agent/SKILL.md` core rules, `monitor`, `mock-up`), `l1-orchestration/` (procedures, phases, profiles, host notes), `l2-design-judge/agents/` (planner and judges), `l3-workers/agents/` (explorer, researcher, writer, coder), `l4-tools-guards/` (hooks, scripts, shared `lib/`), `codex/` and `antigravity/` (generated host copies), `monitor/` (read-only web monitor), `tests/`, `docs/` (`agent-models.example.json`, `reference.md`).
 - `plugins/my-agent-tray/`: the menu bar app (macOS Swift, Windows).
+- `plugins/my-scaffold/`: one skill, `skills/my-scaffold/SKILL.md`, that sets up a project's Claude Code working structure; no code or tests.
 - `docs/`: GitHub Pages (`architecture.html` generated, `index.html` and `index-ko.html` by hand), `rules/` (`design/`: how my-agent is designed to work; `policy/`: principles for working here), `blueprint/` (the project record) and `archive/` (earlier documents, kept as they were).
 - `tools/`: `build-docs.py` and `docs-template.html` (the architecture page), `codex-probe/`, `claude-skill-check.py` (which skills a fresh session registers), `claude_mcp_server.py`. `tests/`: tests for `tools/`, the pages and the READMEs.
 
@@ -87,13 +88,14 @@ Each plugin has its own version. When you raise one, change all these places of 
 
 - my-agent: `"version"` in `plugins/my-agent/.claude-plugin/plugin.json`, in `plugins/my-agent/.codex-plugin/plugin.json` and in `plugins/my-agent/.antigravity-plugin/plugin.json` (`build-codex.py --write` and `build-antigravity.py --write` generate the Codex and Antigravity ones from the Claude one, so run both after raising the version, and after a merge that raised it), and the `my-agent` rows of the plugin tables in `README.md` and `README-ko.md`
 - my-agent-tray: `"version"` in `plugins/my-agent-tray/.claude-plugin/plugin.json`, and the `my-agent-tray` rows of the plugin tables in `README.md` and `README-ko.md`
+- my-scaffold: `"version"` in `plugins/my-scaffold/.claude-plugin/plugin.json`, and the `my-scaffold` rows of the plugin tables in `README.md` and `README-ko.md`; its `SKILL.md` carries no version
 - Not shown by the `grep` below, also in the same commit: the version literals in `plugins/my-agent/tests/test_version_sync.py` (`test_every_version_place_shows_…`); then `python3 tools/build-docs.py`.
 
 Check that the values show the same version for each plugin:
 
 ```sh
-grep -n '"version"' plugins/my-agent/.claude-plugin/plugin.json plugins/my-agent/.codex-plugin/plugin.json plugins/my-agent/.antigravity-plugin/plugin.json plugins/my-agent-tray/.claude-plugin/plugin.json
-grep -n '^| `my-agent' README.md README-ko.md
+grep -n '"version"' plugins/my-agent/.claude-plugin/plugin.json plugins/my-agent/.codex-plugin/plugin.json plugins/my-agent/.antigravity-plugin/plugin.json plugins/my-agent-tray/.claude-plugin/plugin.json plugins/my-scaffold/.claude-plugin/plugin.json
+grep -n '^| `my-' README.md README-ko.md
 ```
 
 Tag that commit `<plugin>-v<version>` (for example `git tag my-agent-v0.5.1`) and push the tag with the commit (`git push origin main my-agent-v0.5.1`). Tag every version on the commit that raised it; the versions tagged neither locally nor on the remote are listed in `docs/blueprint/backlog.md`. The older `v0.x` tags stay as they are.

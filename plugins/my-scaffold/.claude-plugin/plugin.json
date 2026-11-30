@@ -1,0 +1,8 @@
+{
+  "name": "my-scaffold",
+  "version": "0.1.0",
+  "description": "Skill that sets up a project's Claude Code working structure: CLAUDE.md, .claude/rules, specs, decisions, ref sources, library and tests",
+  "author": {
+    "name": "minpple"
+  }
+}

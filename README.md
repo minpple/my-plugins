@@ -8,6 +8,7 @@ A Claude Code plugin marketplace by minpple.
 |---|---|---|
 | `my-agent` | 0.38.5 | Multi-agent task skill with human approval (HITL): plan → execute → verify → review |
 | `my-agent-tray` | 0.1.8 | macOS menu bar app for the my-agent monitor (optional; needs my-agent 0.5.0 or later) |
+| `my-scaffold` | 0.1.0 | Skill that sets up a project's Claude Code working structure: CLAUDE.md, `.claude/rules`, specs, decisions, sources and tests (`/my-scaffold`) |
 
 ## Requirements
 
@@ -27,6 +28,7 @@ Nothing else is installed.
 claude plugin marketplace add minpple/my-plugins
 claude plugin install my-agent@my-plugins
 claude plugin install my-agent-tray@my-plugins   # optional: macOS menu bar app
+claude plugin install my-scaffold@my-plugins     # optional: project structure skill
 ```
 
 The hooks and the permission rules of my-agent apply only while the skill is running a task, in the session that runs it; a session that has the plugin on but runs no task is not asked or blocked by them. During a task the plugin's `permission-guard.py` hook applies the `ask` and `deny` lists of `plugins/my-agent/l4-tools-guards/permissions/permissions.json` on every host (Claude Code, Codex, Antigravity); on Codex and Antigravity a subagent's ask is a deny, and an outward MCP tool is matched only when the host gives the listed name. The `ask` list raises the risky-action prompts (G2: `git commit`, `git push`, `rm -rf`, package installs, MCP tools that send outward). One commit is the exception, on Claude Code in the `dev` profile: the task commit right after your own `Commit` answer (or a remote take) in the G3 popup is not asked a second time; pushes and every other commit still ask. After that commit, the cleanup itself fast-forwards the branch the task came from to the commit when it can, then removes the work branch and the task worktree the task made (git-ignored files in the worktree, such as `.env.local`, go with it); when that is not safely possible, or the work branch has commits after the task commit, they are kept, with one chat line that says why. The `deny` list blocks reads of secret and credential files (`*.pem`, `*.key`, `*.p12`, `~/.ssh`, `~/.aws`, `~/.gnupg`, `~/.kube`, …, and these `.env` files only: `.env`, `.env.local`, `.env.production`, `.env.development`, `.env.staging`, `.env.test` and `.env.<name>.local`). Other `.env.<name>` files (for example `.env.prod`, `.env.dev`, `.env.ci`) and the template files (`.env.example`) are not denied; if you keep secrets under another name, add a `Read` rule for it to your own settings. Nothing is merged into `~/.claude/settings.json`: if you merged the list for a version before 0.26.0, remove those rules from `permissions` there, or they keep acting in every session. In `bypassPermissions` mode an `ask` becomes a deny, and in auto mode an `ask` rests on Claude Code showing the dialog for a hook's ask. During a task the `git-guard.py` hook also judges the parsed `git push` and `git commit` command on every host. It denies force pushes (`-f`, `--force`, a `+` refspec, `--mirror`), pushes that delete remote refs, `git commit -n`, the hook-skipping option and a hooks-path override, and it asks before `--force-with-lease`. Read deny rules stop the host's file-read tools (Claude Code's file tools; on Antigravity `read_file`, `view_file`, `grep_search` and `find_by_name`) and the paths named in a command (`cat .env`, `head x.pem`), not a path built from a variable or a subprocess that opens the file itself: `sh -c 'cat "$HOME"/x.key'` still reads the file. Claude Code's sandbox is the OS-level option.
@@ -113,6 +115,8 @@ claude plugin update my-agent@my-plugins
 claude plugin uninstall my-agent@my-plugins
 claude plugin update my-agent-tray@my-plugins      # if installed
 claude plugin uninstall my-agent-tray@my-plugins   # if installed
+claude plugin update my-scaffold@my-plugins        # if installed
+claude plugin uninstall my-scaffold@my-plugins     # if installed
 ```
 
 ## Repository layout

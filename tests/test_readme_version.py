@@ -1,4 +1,4 @@
-"""plugin.json and both READMEs agree on the my-agent and my-agent-tray versions and on the data folder setting."""
+"""plugin.json and both READMEs agree on the my-agent, my-agent-tray and my-scaffold versions and on the data folder setting."""
 import json
 import re
 import tempfile
@@ -60,7 +60,7 @@ class ManifestVersionTest(unittest.TestCase):
         self.assertEqual(version_mismatches(self.make('1.0.0', '1.0.0'), '1.0.0'), [])
 
     def test_repo_plugins_match_readme_rows(self):
-        for plugin in ('my-agent', 'my-agent-tray'):
+        for plugin in ('my-agent', 'my-agent-tray', 'my-scaffold'):
             for readme in READMES:
                 self.assertEqual(version_mismatches(REPO / 'plugins' / plugin, readme_row_version(readme, plugin)), [],
                                  '%s %s' % (plugin, readme.name))

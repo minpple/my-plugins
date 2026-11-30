@@ -26,10 +26,11 @@ class CodexMarketplaceTest(unittest.TestCase):
         self.assertEqual(codex['name'], 'my-agent')
         self.assertEqual(codex['version'], claude['version'])
 
-    def test_claude_marketplace_lists_both(self):
+    def test_claude_marketplace_lists_every_plugin(self):
         cm = json.loads((ROOT / '.claude-plugin' / 'marketplace.json').read_text())
-        self.assertEqual([p['name'] for p in cm['plugins']], ['my-agent', 'my-agent-tray'])
+        self.assertEqual([p['name'] for p in cm['plugins']], ['my-agent', 'my-agent-tray', 'my-scaffold'])
         self.assertEqual(cm['plugins'][0]['source'], './plugins/my-agent')
+        self.assertEqual(cm['plugins'][2]['source'], './plugins/my-scaffold')
 
 
 if __name__ == '__main__':
