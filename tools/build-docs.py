@@ -7,7 +7,7 @@ usage: build-docs.py            write docs/architecture.html (and docs/.nojekyll
 Everything on the page is read from the plugin's own files: plugin.json, the agent definitions, SKILL.md, the phase
 and profile files, hooks.json, permissions.json, the L4 scripts and lib docstrings, `ma_schema` (formats),
 scope-guard's `rules()` (read and write scopes) and, for what has no runtime form (the level table, L1's four
-components, the 8-step table, the gate table), the design files in docs/rules/design/ (DESIGN_FILES, read in that
+components, the 8-step table, the gate table), the design files in docs/specs/ (DESIGN_FILES, read in that
 order as one text). ARTIFACTS, STEP_RULES and L1_SOURCES below
 only say where to look; a heading that cannot be found stops the build, so a renamed heading shows up at once.
 The page itself (tools/docs-template.html) is static: no server, no network.
@@ -27,8 +27,8 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 PLUGIN = REPO / 'plugins' / 'my-agent'
 L4 = PLUGIN / 'l4-tools-guards'
-DESIGN = REPO / 'docs' / 'rules' / 'design'
-# The design files in reading order (the table in docs/rules/design/README.md).
+DESIGN = REPO / 'docs' / 'specs'
+# The design files in reading order (the table in docs/specs/README.md).
 DESIGN_FILES = ('overview.md', 'platform-facts.md', 'steps-and-profiles.md', 'gates.md', 'gates-guards.md', 'gates-g3.md',
                 'agents.md', 'delegation.md', 'file-layout.md', 'skill-layout.md', 'run-log.md',
                 'monitor.md', 'blueprint-and-coder-notes.md',

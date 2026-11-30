@@ -52,7 +52,7 @@ codex plugin add my-agent@my-plugins
 - Codex는 에이전트 정의를 플러그인이 아니라 `~/.codex/agents/`에서 불러옵니다. Intake가 my-agent 역할 열 개를 `my-agent-<role>`로 그곳에 설치하므로 Codex가 서브에이전트를 my-agent 역할로 실행합니다. 설치되기 전에는 Codex가 그 이름을 거부하고, 서브에이전트 시작·종료 기록과 역할 기반 점검이 적용되지 않습니다.
 - 작업을 시작할 때 Intake가 `~/.codex/agents/`의 my-agent 에이전트 열 개를 점검하고, 없거나 오래되었으면 설치하기 전에 물어봅니다(`build-codex.py --install-agents`). my-agent 버전 주석이 없는 파일은 덮어쓰지 않습니다. 새 에이전트는 새 Codex 세션에서 보입니다.
 - `/my-agent:monitor`는 Codex에서 스킬 `my-agent:monitor`이며, Codex가 목록에 올립니다.
-- Codex에서 다른 점: coder 작업 단위 복사본 없음, 백그라운드 시작 없음, 플러그인 설정이 전달되지 않음. Codex에는 자체 G2 권한 대화상자가 없습니다. 위험한 작업은 호출을 멈추고, my-agent가 자기 팝업으로 묻고, `Allow once` 뒤에 그 호출 하나만 통과시킵니다. 모델 프리셋은 `agent-models.json`의 `codex` 섹션으로 Codex에서도 적용되고, 에이전트의 `tools`와 `maxTurns`는 쓸 수 없습니다. `plugins/my-agent/l1-orchestration/hosts.md`가 이름을 하나씩 대응시키고, `docs/rules/design/hosts.md`의 4.14절에 제한이 정리되어 있습니다.
+- Codex에서 다른 점: coder 작업 단위 복사본 없음, 백그라운드 시작 없음, 플러그인 설정이 전달되지 않음. Codex에는 자체 G2 권한 대화상자가 없습니다. 위험한 작업은 호출을 멈추고, my-agent가 자기 팝업으로 묻고, `Allow once` 뒤에 그 호출 하나만 통과시킵니다. 모델 프리셋은 `agent-models.json`의 `codex` 섹션으로 Codex에서도 적용되고, 에이전트의 `tools`와 `maxTurns`는 쓸 수 없습니다. `plugins/my-agent/l1-orchestration/hosts.md`가 이름을 하나씩 대응시키고, `docs/specs/hosts.md`의 4.14절에 제한이 정리되어 있습니다.
 
 ## Antigravity에서 쓰기
 

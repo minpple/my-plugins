@@ -1,6 +1,6 @@
 """Builds the five mock-up tasks (webapp-v22.html TASKS) as real my-agent task folders.
 
-Run-log lines and file shapes follow docs/rules/design/run-log.md (4.7.2) and the agent definitions (C8). File mtimes are set to
+Run-log lines and file shapes follow docs/specs/run-log.md (4.7.2) and the agent definitions (C8). File mtimes are set to
 the times the mock-up shows, so the whole tree is regenerated on every test run.
 """
 import json

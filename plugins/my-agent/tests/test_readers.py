@@ -16,8 +16,8 @@ SUITE = 'cd plugins/my-agent && python3 -m unittest discover -s tests'
 MONITOR = 'cd plugins/my-agent/monitor && python3 -m unittest discover tests'
 ROOTSUITE = 'python3 -m unittest discover -s tests'
 TRAY = 'cd plugins/my-agent-tray && python3 -m unittest discover -s tests'
-ARCH = 'docs/rules/design/agents.md'                      # a design file two test files read by name
-BLUEPRINT_DESIGN = 'docs/rules/design/blueprint-and-coder-notes.md'
+ARCH = 'docs/specs/agents.md'                      # a design file two test files read by name
+BLUEPRINT_DESIGN = 'docs/specs/blueprint-and-coder-notes.md'
 
 
 def readers(command, documents):
@@ -30,8 +30,8 @@ def readers(command, documents):
 
 class IsDocument(unittest.TestCase):
     def test_documents(self):
-        for p in ('docs/index.html', 'docs/blueprint/decisions.md', 'docs/.nojekyll',
-                  'docs/rules/design/gates.md',
+        for p in ('docs/index.html', 'docs/decisions/001-gates-and-popups.md', 'docs/.nojekyll',
+                  'docs/specs/gates.md',
                   'plugins/my-agent/docs/agent-models.example.json'):
             self.assertTrue(mr.is_document(p), p)
 
@@ -119,17 +119,17 @@ class Narrowed(unittest.TestCase):
 class RealSources(unittest.TestCase):
     """Criterion 3: the reader sets of this repository, from the real test sources."""
 
-    def test_blueprint_documents_have_no_reader(self):
-        docs = ['docs/blueprint/decisions.md', 'docs/blueprint/features.md', 'docs/blueprint/backlog.md']
+    def test_record_documents_have_no_reader(self):
+        docs = ['docs/decisions/001-gates-and-popups.md', 'docs/decisions/_TEMPLATE.md', 'docs/backlog/README.md']
         for c in (SUITE, MONITOR, ROOTSUITE, TRAY):
             self.assertEqual(readers(c, docs), [], c)
 
     def test_design_files(self):
         self.assertEqual(readers(SUITE, [ARCH]), ['test_agents.py', 'test_arch_doc.py'])
         self.assertEqual(readers(SUITE, [BLUEPRINT_DESIGN]), ['test_arch_doc.py', 'test_blueprint.py'])
-        self.assertEqual(readers(SUITE, ['docs/rules/design/gates.md']), ['test_arch_doc.py'])
-        self.assertEqual(readers(SUITE, ['docs/rules/design/README.md']), ['test_arch_doc.py'])
-        self.assertEqual(readers(SUITE, ['docs/rules/policy/testing.md']), [])
+        self.assertEqual(readers(SUITE, ['docs/specs/gates.md']), ['test_arch_doc.py'])
+        self.assertEqual(readers(SUITE, ['docs/specs/README.md']), ['test_arch_doc.py'])
+        self.assertEqual(readers(SUITE, ['docs/policy/memory-and-records.md']), [])
         self.assertEqual(readers(ROOTSUITE, [ARCH]), ['test_build_docs.py'])
         self.assertEqual(readers(MONITOR, [ARCH]), [])
         self.assertEqual(readers(TRAY, [ARCH]), [])
@@ -151,7 +151,7 @@ class RealSources(unittest.TestCase):
         self.assertEqual(readers(second, [ARCH]), [])
 
     def test_this_file_is_not_selected(self):
-        docs = [ARCH, 'docs/index.html', 'docs/index-ko.html', 'docs/blueprint/decisions.md', 'docs/architecture.html']
+        docs = [ARCH, 'docs/index.html', 'docs/index-ko.html', 'docs/decisions/001-gates-and-popups.md', 'docs/architecture.html']
         self.assertEqual(mr.reading_tests([Path(__file__)], docs, LOC), {})
 
 

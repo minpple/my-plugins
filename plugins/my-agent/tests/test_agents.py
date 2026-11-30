@@ -132,7 +132,7 @@ class AgentsTest(unittest.TestCase):
 
     def test_architecture_counts_and_table_match_manifest(self):
         """Design 4.5 ("L2: <a>, L3: <b>, <n> in all") and its table agree with the manifest."""
-        arch = (REPO.parent.parent / 'docs' / 'rules' / 'design' / 'agents.md').read_text(encoding='utf-8')
+        arch = (REPO.parent.parent / 'docs' / 'specs' / 'agents.md').read_text(encoding='utf-8')
         section = arch[arch.index('### 4.5 Agent definitions'):arch.index('### 4.5.1')]
         l2 = [r for r in MANIFEST if '/l2-design-judge/' in r]
         l3 = [r for r in MANIFEST if '/l3-workers/' in r]
@@ -216,7 +216,7 @@ class AgentsTest(unittest.TestCase):
 
     def test_gate_analyst_popup_action_rule(self):
         """The popup-side action per clear tendency, in the agent and in design 4.11 (e)."""
-        arch = (REPO.parent.parent / 'docs' / 'rules' / 'design' / 'maintenance.md').read_text(encoding='utf-8')
+        arch = (REPO.parent.parent / 'docs' / 'specs' / 'maintenance.md').read_text(encoding='utf-8')
         body = split(REPO / 'l2-design-judge' / 'agents' / 'gate-analyst.md')[1]
         for text in (body, arch):
             for phrase in ('popup-side action', "if the recommended option is always picked, skip that popup's question or keep its default",
@@ -308,7 +308,7 @@ class AgentsTest(unittest.TestCase):
 
     def test_design_states_the_test_integrity_standard(self):
         """4.5: the standard both definitions follow is in the design file."""
-        arch = (REPO.parent.parent / 'docs' / 'rules' / 'design' / 'agents.md').read_text(encoding='utf-8')
+        arch = (REPO.parent.parent / 'docs' / 'specs' / 'agents.md').read_text(encoding='utf-8')
         self.assertIn('`Tests changed` line', arch)
         self.assertIn('never deletes, skips or loosens a test to make a check pass', arch)
         self.assertIn('a test the diff deletes, skips or loosens is a BLOCKER', arch)
@@ -686,7 +686,7 @@ class AgentsTest(unittest.TestCase):
 
     def test_architect_tools_match_docs(self):
         """The architect's tools in design 4.5 follow TABLE (criterion 6)."""
-        arch = (REPO.parent.parent / 'docs' / 'rules' / 'design' / 'agents.md').read_text(encoding='utf-8')
+        arch = (REPO.parent.parent / 'docs' / 'specs' / 'agents.md').read_text(encoding='utf-8')
         row = next(l for l in arch.splitlines() if l.startswith('| L2 | `my-agent:architect`'))
         self.assertIn(f"| {TABLE['architect'][2]} (its own plan file only) |", row)
     def test_background_research_researcher(self):

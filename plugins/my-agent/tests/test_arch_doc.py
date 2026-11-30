@@ -1,4 +1,4 @@
-"""The design files (docs/rules/design/, read in order as one text) agree with SKILL.md, the rule files and the code."""
+"""The design files (docs/specs/, read in order as one text) agree with SKILL.md, the rule files and the code."""
 import json
 import re
 import unittest
@@ -7,8 +7,8 @@ from helpers import REPO
 import ma_schema
 from test_skill_md import SKILL, frontmatter
 
-DESIGN = REPO.parent.parent / 'docs' / 'rules' / 'design'
-# The design files in reading order (the table in docs/rules/design/README.md).
+DESIGN = REPO.parent.parent / 'docs' / 'specs'
+# The design files in reading order (the table in docs/specs/README.md).
 FILES = ('overview.md', 'platform-facts.md', 'steps-and-profiles.md', 'gates.md', 'gates-guards.md', 'gates-g3.md',
          'agents.md', 'delegation.md',
          'file-layout.md', 'skill-layout.md', 'run-log.md', 'monitor.md', 'blueprint-and-coder-notes.md',
@@ -322,7 +322,7 @@ class ArchDocTest(unittest.TestCase):
         self.assertIn('a broken permission-guard blocks Bash, Read, Grep, Glob and MCP tools on Claude Code and Codex, and every tool call on Antigravity', section)
 
     def test_hosts_says_antigravity_passes_unreadable_input_through_without_an_owned_task(self):
-        text = (REPO.parents[1] / 'docs/rules/design/hosts.md').read_text(encoding='utf-8')
+        text = (REPO.parents[1] / 'docs/specs/hosts.md').read_text(encoding='utf-8')
         self.assertIn('on Antigravity, with no active task the session owns, `permission-guard.py` passes it through', text)
 
     def test_security_section_names_the_read_roots_and_git_mv(self):
@@ -502,7 +502,7 @@ class ArchDocTest(unittest.TestCase):
                                   '`checks.md`', '`checks/`'))
         tests = self.section('### 4.13 ', '### 4.14 ')
         self.assertIn('five dev fixtures', self.row(tests, '| **Judge checks** |'))
-        self.assert_words(tests, ('Tests do not pin the wording of record documents', '`docs/blueprint/`',
+        self.assert_words(tests, ('Tests do not pin the wording of record documents', '`docs/decisions/`', '`docs/backlog/`',
                                   '`docs/handoff/`', 'Tests may pin the specification'))
         codex = self.row(self.section('### 4.14 ', '### 4.15 '), '| Unit copies and parallel work |')
         agy = self.row(self.section('### 4.15 ', '## 5. '), '| Subagent start |')

@@ -1,0 +1,6 @@
+# 019: Post-release measurement of the accept speed-up (0.37.0) and of documents-only rounds…
+
+- Kind: next
+- From: 261127-docs-only-rounds
+
+Post-release measurement of the accept speed-up (0.37.0) and of documents-only rounds (0.37.1). First measurement, task 261127-docs-only-rounds (4 rounds, from run-log.md; turns are not recorded, tokens are): both judges started in the same second in every round, so the simultaneous runs are confirmed; verifier per run R1 464 s and 5.27M tokens (full judgment, check record reused, no check command run), R2 267 s and 1.04M (criterion 8 only), R3 312 s and 0.97M (criterion 8 only), R4 457 s and 3.87M (after a code rework, criteria 1-6 and 9), against 617 s and 1.15M for one round before 0.37.0; reviewer per run 126 s 1.68M, 51 s 0.44M, 38 s 0.39M, 26 s 0.17M; 4A+4B elapsed (4A step line to last judge stop) R1 8 min 0 s, R2 4 min 42 s, R3 5 min 27 s, R4 7 min 51 s; judge misses: none named at G3 (both G3s answered by L1 under delegated approval). The documents-only path was not exercised: the task's only rework round touched code and ran in full. Still to measure: a real documents-only round (narrowed check run, verifier on `docs-only (checked; …)`, documents-only light path) and verifier turns
