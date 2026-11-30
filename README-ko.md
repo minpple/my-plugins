@@ -6,7 +6,7 @@ minpple의 Claude Code 플러그인 마켓플레이스입니다.
 
 | 플러그인 | 버전 | 설명 |
 |---|---|---|
-| `my-agent` | 0.38.5 | 사람의 승인(HITL)을 끼운 멀티 에이전트 작업 스킬: 계획 → 실행 → 검증 → 리뷰 |
+| `my-agent` | 0.39.0 | 사람의 승인(HITL)을 끼운 멀티 에이전트 작업 스킬: 계획 → 실행 → 검증 → 리뷰 |
 | `my-agent-tray` | 0.1.8 | my-agent 모니터용 macOS 메뉴바 앱 (선택; my-agent 0.5.0 이상 필요) |
 | `my-scaffold` | 0.1.0 | 프로젝트의 Claude Code 작업 구조를 만드는 스킬: CLAUDE.md, `.claude/rules`, 스펙, 결정 기록, 자료, 테스트 (`/my-scaffold`) |
 

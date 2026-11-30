@@ -56,6 +56,7 @@ The 8 steps run in pairs as 4 phases. Each phase ends at a gate. The three profi
   - explorer runs each check command once and reports `pass`, `fail` or `cannot run`; it installs and fixes nothing.
   - L1 asks one popup per failing or unrunnable command and writes the answer as an `- Environment:` line in `scope.md`. The verifier follows these lines.
   - architect names each host a coder unit fetches from (`- Needs host: <name>`), and L1 checks each before the G1-B popup.
+- **Project rules:** when explorer runs, it reads the task location's `CLAUDE.md` and `.claude/rules/`, and the rule files they tell a session to read before work the request involves. It copies the lines that apply to the request as written, each with `path:line`, under `## Project rules` of `explore.md`, and does not judge them. The architect keeps these lines, and Scope Review and Plan Review judge a criterion or work unit against one as a BLOCKER unless the scope says the line changes. Project rules alone do not make Explore run where a profile skips it.
 - **Scope width:** the Scope interview opens with one scope-width popup, `Only what was asked (Recommended)` / `Related things too` / `The richer result`. Every later scope or design popup offers the richer option second, or first as recommended after `The richer result`.
 - **Review findings:** Scope Review and Plan Review findings are handled the same way in every profile.
   - A `REVISE` (any BLOCKER) is fixed and judged again; the third `REVISE` goes to the gate popup for the person.
