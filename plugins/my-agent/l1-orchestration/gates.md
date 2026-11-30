@@ -4,13 +4,13 @@ L1 reads this file at the moments SKILL.md "Procedure files" gives.
 
 ## Delegated approval details
 
-- **Message while a popup is pending:** a message that asks for delegation ("go ahead without asking me") is recorded as the answer first (`prose=1` if sent apart, `other=1` if typed in the Other field), then the confirm popup `Turn on (Recommended)` / `Keep asking me` is shown to the person (`delegate state=on how=message`), and the pending decision is asked again (answered by L1 if on). A take-back message writes `delegate state=off how=person`, and the next popup goes to the person. Delegation stays on after an E answer and `continue`.
-- **Loop cap:** a round is one judgment that sends work back for a fix: Scope Review `REVISE`, Plan Review `REVISE`, Verify FAIL → Execute, Review BLOCKER → fix. Count rounds of the same loop since the latest `delegate state=on` line or E answer. Before a 6th round of the same loop, go to E (`ask gate=E q="Delegated approval: 5 <loop> rounds reached" rec="Give direction"`, to the person). The G3 fix loop has its own cap of 3.
+- **Message while a popup is pending:** a message that asks for delegation ("go ahead without asking me") is recorded as the answer first (L1 writes only the `prose=1` line for a message sent apart; an answer typed in the Other field is written by the popup hook on Claude Code, and by L1 with `other=1` on Codex and Antigravity), then the confirm popup `Turn on (Recommended)` / `Keep asking me` is shown to the person (`delegate state=on how=message`), and the pending decision is asked again (answered by L1 if on). A take-back message writes `delegate state=off how=person`, and the next popup goes to the person. Delegation stays on after an E answer and `continue`.
+- **Loop cap:** a round is one judgment that sends work back for a fix: Scope Review `REVISE`, Plan Review `REVISE`, Verify FAIL → Execute, Review BLOCKER → fix. Count rounds of the same loop since the latest `delegate state=on` line or E answer. Before a 6th round of the same loop, go to E (the popup `Delegated approval: 5 <loop> rounds reached`, recommended `Give direction`, to the person). The G3 fix loop has its own cap of 3.
 - The lower caps still apply: the third `REVISE` of Scope Review goes to the G1-A popup and of Plan Review to the G1-B popup for the person, and 3 Verify FAILs in a row go to E.
 - **G3 under delegated approval:** L1 answers G3 in order:
   1. Read the findings table the `pre-gate.py` call printed. On `findings: FAIL` show the cause; G3 goes to the person.
   2. No open item (BLOCKER 0, SHOULD-FIX 0 and NITPICK 0 open): answer `<Take>` (`Accept`; dev `Commit`), whatever the round count: `ask … rec="<Take>"`, `answer … by=L1`, the chat line `<question> → <Take> (answered by L1)`, then deliver (the commit's G2 dialog still goes to the person: L1's answer leaves no popup answer, so the commit asks). Open risks do not stop the take: list each on a line after the chat line (an unexpected changed path; a criterion `checked by the user later`).
-  3. Open items after 3 G3 fix rounds: go to E (`ask gate=E q="Delegated approval: 3 G3 fix rounds reached" rec="Give direction"`, to the person). A round is one G3 that L1 answered `Rework: fix all open items`, counted since the latest `delegate state=on` line or E answer; each light-path round (accept.md) counts as one G3 Rework round.
+  3. Open items after 3 G3 fix rounds: go to E (the popup `Delegated approval: 3 G3 fix rounds reached`, recommended `Give direction`, to the person). A round is one G3 that L1 answered `Rework: fix all open items`, counted since the latest `delegate state=on` line or E answer; each light-path round (accept.md) counts as one G3 Rework round.
   4. Otherwise (open SHOULD-FIX or NITPICK items): show no popup; `ask … rec="Rework: fix all open items"`, `answer gate=G3 choice="Rework: fix all open items" … by=L1`, the chat line `<question> → Rework: fix all open items (answered by L1)`, then go on as for that answer.
   - The `rec=` of a G3 that L1 answers is the choice L1 gives. New findings of a fix round are open items of the next G3. A Verify FAIL or a BLOCKER in a round follows the existing rules and caps. After `delegate state=off how=person` the next G3 goes to the person.
 
@@ -19,7 +19,7 @@ L1 reads this file at the moments SKILL.md "Procedure files" gives.
 Right before a deliverable leaves the task folder, scan it for secret patterns: copying the deliverable after G3, copying `gate-report.md` in the retrospective, copying the task log back to the main checkout (retro.md item 10), committing (dev profile, or a project that chose to commit `<task_dir>/`).
 
 1. `python3 "${CLAUDE_PLUGIN_ROOT}/l4-tools-guards/scripts/secret-scan.py" <file or folder that leaves>`. No output (exit 0): proceed. Exit 2 (`no such path`): fix it and rescan.
-2. On a hit, show the location (`<file>:<line>: <kind>`) and popup: `Remove those parts and proceed (Recommended)` / `Proceed as is` / `Abort`. Around the popup, write `ask gate=Q … rec="Remove those parts and proceed"`/`answer gate=Q` lines.
+2. On a hit, show the location (`<file>:<line>: <kind>`) and popup: `Remove those parts and proceed (Recommended)` / `Proceed as is` / `Abort`.
 3. To remove, L1 fixes only those lines (`fix` line) and repeats item 1.
 
 ## Gate reports
@@ -67,9 +67,7 @@ At G1-A, G1-B and G3 the chat report is the full gate report; the Report tab add
 
 - Conditions: Verify FAIL 3 times in a row, the same work unit (`u<n>` or `b<n>`) stopped twice (`stop:` with the same `unit=` is `end=partial` or `end=error`), a workflow ended with an error, a merge conflict exposes a plan error.
   - The count of Verify FAILs is the number of `Verdict: FAIL` since the last `Verdict: ALL PASS` (or Revise this task). Count the `result=` of verifier `stop:` lines in the run-log from the end. `Run:` is not that count: it also goes up after a PASS.
-- E always goes to the person, even while delegated approval is on. Chat report: the "Gate reports" overview table, then `### Details` with where it is stuck and what was tried. Then record and ask in a popup; its question repeats the first two rows.
-  - `python3 "${CLAUDE_PLUGIN_ROOT}/l4-tools-guards/scripts/run-log.py" ask gate=E q="<where it is stuck>" rec="<recommended choice>" --data-dir "<data folder>" --task-dir "<task_dir>"`
-  - For Verify FAIL in a row use `q="Verify FAIL x<n>: criterion <n> <one-line reason>"`; the popup body names the criterion and the reason.
+- E always goes to the person, even while delegated approval is on. Chat report: the "Gate reports" overview table, then `### Details` with where it is stuck and what was tried. Then ask in a popup; its question repeats the first two rows and says where it is stuck.
+  - For Verify FAIL in a row the question is `Verify FAIL x<n>: criterion <n> <one-line reason>`; the popup body names the criterion and the reason.
   - Popup: `Give direction` / `Change scope` / `Abort` (put the one that fits first, with `(Recommended)`)
-  - `python3 "${CLAUDE_PLUGIN_ROOT}/l4-tools-guards/scripts/run-log.py" answer gate=E choice="<chosen choice>" --data-dir "<data folder>" --task-dir "<task_dir>"`
   - After `Give direction` that changes a unit's approach, add `Scope change: u<n> <new approach>` under `plan.md` `## Approval` and its `fix … files=plan.md` line, so plan and deliverable agree.

@@ -315,7 +315,8 @@ class ProfilesTest(unittest.TestCase):
         define = (phases / 'define.md').read_text(encoding='utf-8')
         self.assertIn('I check it before G3 and tell you', define)
         self.assertIn('[check: person]', define)
-        self.assertIn('How criterion <n> is checked', define)
+        self.assertIn('The question names the criterion number and text', define)
+        self.assertNotIn('How criterion <n> is checked', define)   # the popup hook records the popup question
         accept = (phases / 'accept.md').read_text(encoding='utf-8')
         verify = accept[accept.index('## 4A Verify'):accept.index('## Back to Execute')]
         self.assertIn('Scope change: criterion <n> checked by the person', verify)
@@ -390,7 +391,7 @@ class ProfilesTest(unittest.TestCase):
         self.assertIn('### Takeaway', g1b_item1)
         self.assertIn('`Models` row', g1b_item1)
         self.assertIn('`Prototype` row', g1b_item1)
-        item3 = plan.split('4. Record before and after')[1].split('5. **Approve:**')[0]
+        item3 = plan.split('4. Order:')[1].split('5. **Approve:**')[0]
         self.assertIn('pointer line', g1a)
         for gate, sec in (('G1-A', g1a), ('G1-B', item3)):
             for word in ('pre-gate.py', 'Gate reports'):
@@ -398,7 +399,7 @@ class ProfilesTest(unittest.TestCase):
             self.assertNotIn('--url', sec)
             self.assertNotIn('--pointer', sec)   # `pre-gate.py` runs the pointer call itself (criterion 1)
             self.assertNotIn('ask gate=%s' % gate, sec)   # and writes the `ask` line itself
-            self.assertLess(sec.index('pre-gate.py" --gate %s' % gate), sec.index('answer gate=%s' % gate))
+            self.assertNotIn('answer gate=%s' % gate, sec)   # the popup hook writes the `answer` line
 
     def test_plan_lead_paragraph_required(self):
         plan = (REPO / 'l1-orchestration' / 'phases' / 'plan.md').read_text(encoding='utf-8')

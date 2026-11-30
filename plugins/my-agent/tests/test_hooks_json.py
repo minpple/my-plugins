@@ -19,6 +19,8 @@ EXPECTED = {
     ('PostToolUse', None, 'permission-log.py answer'),
     ('PreToolUse', 'AskUserQuestion', 'g3-answer.py pre'),
     ('PostToolUse', 'AskUserQuestion', 'g3-answer.py post'),
+    ('PreToolUse', 'AskUserQuestion', 'popup-log.py pre'),
+    ('PostToolUse', 'AskUserQuestion', 'popup-log.py post'),
     ('SessionStart', 'startup|resume|clear|compact|fork', 'session-notice.py'),
 }
 PREFIX = 'python3 "${CLAUDE_PLUGIN_ROOT}"/l4-tools-guards/hooks/'
@@ -65,7 +67,7 @@ class HooksJsonTest(unittest.TestCase):
             'Grep': {'scope-guard.py', 'permission-guard.py'},
             'Glob': {'scope-guard.py', 'permission-guard.py'},
             'mcp__plugin_slack_slack__slack_send_message': {'scope-guard.py', 'permission-guard.py'},
-            'AskUserQuestion': {'scope-guard.py', 'g3-answer.py pre'},
+            'AskUserQuestion': {'scope-guard.py', 'g3-answer.py pre', 'popup-log.py pre'},
         }
         for name, hooks in before.items():
             self.assertEqual(self._selected('PreToolUse', name), hooks, name)

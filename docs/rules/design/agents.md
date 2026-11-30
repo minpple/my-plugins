@@ -97,8 +97,7 @@ Detail (under `plugins/my-agent/`): `l2-design-judge/agents/*.md`, `l3-workers/a
 | `PreToolUse` | `Bash\|Edit\|Write\|NotebookEdit\|apply_patch` | `verdict-fresh-check.py`: verdict freshness (4.4 G3) | blocks |
 | `PreToolUse` | `Bash` | `git-guard.py`: force push, hook skipping (4.4) | blocks |
 | `PreToolUse` | `Bash\|Read\|Grep\|Glob\|mcp__.*` | `permission-guard.py`: the ask and deny list (4.4) | blocks |
-| `PreToolUse` | `AskUserQuestion` | `g3-answer.py pre`: the G3 popup record (4.4) | passes |
-| `PostToolUse` | `AskUserQuestion` | `g3-answer.py post`: its answer (4.4) | passes |
+| `PreToolUse`, `PostToolUse` | `AskUserQuestion` | `g3-answer.py pre` / `post`: the G3 popup record (4.4); `popup-log.py pre` / `post`: the popup `ask`/`answer` lines (4.7.2) | passes |
 | `SubagentStart`, `SubagentStop` | `^my-agent:\|^my-agent-` | `subagent-log.py start` / `stop` (4.7.2) | passes |
 | `PermissionRequest` | all tools | `permission-log.py ask`: the G2 request (4.7.2) | passes |
 | `PostToolUse` | all tools | `permission-log.py answer`: the G2 grant (4.7.2) | passes |

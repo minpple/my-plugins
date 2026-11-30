@@ -1,3 +1,7 @@
+import json
+import os
+import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -340,6 +344,137 @@ class EventsTest(unittest.TestCase):
 def stops_end(stops, ident):
     line = next(l for l in stops if f'id={ident} ' in l)
     return line[11:16]
+
+
+L4 = Path(__file__).resolve().parents[2] / 'l4-tools-guards'
+SID = 's-owner'
+REC = ' (Recommended)'
+# A popup is a list of questions: (gate, summary, option labels, index of the recommended one, answer)
+SINGLE = [('Q', 'Which way should the sample go?', ['Left', 'Right'], 0, 'Left')]
+DOUBLE = [('Q', 'First of two?', ['A', 'B'], 0, 'A'), ('Q', 'Second of two?', ['C', 'D'], 1, 'typed text')]
+G1B = [('G1-B', 'Approve this plan?', ['Approve', 'Revise'], 0, 'Approve')]
+
+
+class PopupRecorder:
+    """A scratch project whose run-log is written by `popup-log.py` (the hook) or by `run-log.py` (L1's commands)."""
+
+    def __init__(self, root):
+        self.loc = Path(root)
+        (self.loc / '.git').mkdir(parents=True)
+        (self.loc / '.my-agent' / 'task').mkdir(parents=True)
+        (self.loc / '.my-agent' / '.active').write_text(
+            f'task: task\nphase: 1\nsession: {SID}\nstarted: 2026-10-25 09:00\n', encoding='utf-8')
+        self.log = self.loc / '.my-agent' / 'task' / 'run-log.md'
+        env = {k: v for k, v in os.environ.items() if k != 'CLAUDE_PLUGIN_OPTION_TASK_DIR'}
+        self.env = dict(env, MA_HOST='', CLAUDECODE='1', MA_TASK_DIR='.my-agent', MA_DATA_DIR=str(self.loc / 'none'))
+
+    def run(self, script, *args, payload=None):
+        r = subprocess.run([sys.executable, str(L4 / script), *args], input=payload, capture_output=True, text=True,
+                           cwd=self.loc, env=self.env, timeout=30)
+        assert r.returncode == 0, r.stdout + r.stderr
+        return r
+
+    def l1(self, kind, *fields):
+        self.run('scripts/run-log.py', kind, *fields, f'session={SID}', '--cwd', str(self.loc))
+
+    def questions(self, popup):
+        return [{'question': f'[3A] Execute · {g}\n{q}', 'header': 'H', 'multiSelect': False,
+                 'options': [{'label': l + (REC if i == r else ''), 'description': 'd'} for i, l in enumerate(ls)]}
+                for g, q, ls, r, _a in popup]
+
+    def hook(self, mode, popup):
+        qs = self.questions(popup)
+        p = {'hook_event_name': 'PostToolUse' if mode == 'post' else 'PreToolUse', 'tool_name': 'AskUserQuestion',
+             'session_id': SID, 'cwd': str(self.loc), 'tool_input': {'questions': qs}}
+        if mode == 'post':
+            p['tool_response'] = {'questions': qs, 'answers': {
+                q['question']: next((o['label'] for o in q['options'] if o['label'].replace(REC, '') == a), a)
+                for q, (*_, a) in zip(qs, popup)}}
+        self.run('hooks/popup-log.py', mode, payload=json.dumps(p))
+
+    def ask(self, popup, by_hook):
+        """The `ask` lines of a popup (a G1-B `ask` is `pre-gate.py`'s, `run-log.py ask`, in both)."""
+        if popup[0][0] == 'G1-B':
+            self.l1('ask', 'gate=G1-B', f'q={popup[0][1]}', f'rec={popup[0][2][popup[0][3]]}')
+        elif by_hook:
+            self.hook('pre', popup)
+        else:
+            for n, (g, q, ls, r, _a) in enumerate(popup, 1):
+                self.l1('ask', f'gate={g}', *([f'qn={n}'] if len(popup) > 1 else []), f'q={q}', f'rec={ls[r]}')
+
+    def answer(self, popup, by_hook):
+        if by_hook:
+            self.hook('post', popup)
+            return
+        for n, (g, _q, ls, _r, a) in enumerate(popup, 1):
+            self.l1('answer', f'gate={g}', *([f'qn={n}'] if len(popup) > 1 else []), f'choice={a}',
+                    *([] if a in ls else ['other=1']))
+
+    def events(self):
+        return build_events(read_lines(self.log))
+
+
+class HookWrittenPopupLinesTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name).resolve()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def rec(self, name):
+        return PopupRecorder(self.root / name)
+
+    def test_waiting_is_on_after_the_hook_ask_and_off_after_its_answer(self):
+        r = self.rec('a')
+        r.ask(SINGLE, True)
+        e = r.events()
+        self.assertEqual(e.waiting, {'gate': 'Q', 'q': 'Which way should the sample go?'})
+        self.assertEqual(e.gates, {'Q': 'wait'})
+        r.answer(SINGLE, True)
+        e = r.events()
+        self.assertIsNone(e.waiting)
+        self.assertNotIn('Q', e.gates)
+        self.assertEqual(e.answered['Q'], 'Left')
+
+    def test_pairing_by_gate_and_qn_is_the_same_as_in_the_l1_written_log(self):
+        result = []
+        for name, by_hook in (('hook', True), ('l1', False)):
+            r = self.rec(name)
+            for popup in (SINGLE, DOUBLE, G1B):
+                r.ask(popup, by_hook)
+                if popup is DOUBLE:   # the second question is answered first: matched by `qn`, not by order
+                    e = r.events()
+                    self.assertEqual({x['tx'] for x in e.log if x['k'] == 'popup'},
+                                     {'Q Which way should the sample go?', 'Q First of two?', 'Q Second of two?'})
+                    self.assertEqual(len(e.waiting or {}), 2)
+                r.answer(popup, by_hook)
+            e = r.events()
+            result.append(([(x['tx'], x['sub']) for x in e.log if x['k'] == 'popup'], e.gates, e.answered, e.waiting))
+        self.assertEqual(result[0], result[1])
+        popups, gates, answered, waiting = result[0]
+        self.assertEqual(popups, [('Q Which way should the sample go?', 'Left'), ('Q First of two?', 'A'),
+                                  ('Q Second of two?', 'typed text'), ('G1-B Approve this plan?', 'Approve')])
+        self.assertEqual((gates, waiting), ({}, None))
+
+    def test_g1_b_waits_after_the_pregate_ask_and_the_hook_answer_ends_it(self):
+        r = self.rec('g')
+        r.ask(G1B, True)   # no hook ask for a gate popup: the `ask` is the one `run-log.py ask` wrote
+        self.assertEqual(r.events().waiting, {'gate': 'G1-B', 'q': 'Approve this plan?'})
+        r.answer(G1B, True)
+        e = r.events()
+        self.assertEqual((e.waiting, e.answered['G1-B']), (None, 'Approve'))
+
+    def test_a_reused_ask_after_a_cancel_pairs_with_one_answer(self):
+        r = self.rec('c')
+        r.ask(SINGLE, True)
+        r.ask(SINGLE, True)   # the popup was cancelled and shown again: the pending ask is reused
+        self.assertEqual(len([x for x in r.events().log if x['k'] == 'popup']), 1)
+        r.answer(SINGLE, True)
+        e = r.events()
+        self.assertEqual([(x['tx'], x['sub']) for x in e.log if x['k'] == 'popup'],
+                         [('Q Which way should the sample go?', 'Left')])
+        self.assertIsNone(e.waiting)
 
 
 if __name__ == '__main__':

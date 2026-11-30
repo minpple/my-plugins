@@ -11,12 +11,17 @@ import ma_schema
 SPECIAL = set('"\'\\')
 
 
+def flat(value) -> str:
+    """The text as a line holds it: each newline one space (what a parsed value gives back)."""
+    return str(value).replace('\r\n', ' ').replace('\n', ' ').replace('\r', ' ')
+
+
 def value_text(value) -> str:
     if value is None:
         return '-'
     if value is True or value is False:
         return 'true' if value else 'false'
-    text = str(value).replace('\r\n', ' ').replace('\n', ' ').replace('\r', ' ')
+    text = flat(value)
     if text == '' or any(c.isspace() or c in SPECIAL for c in text):
         return '"' + text.replace('\\', '\\\\').replace('"', '\\"') + '"'
     return text

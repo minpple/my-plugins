@@ -43,6 +43,7 @@
     ├── unit-copies.json            # (parallel coder units) the running and created unit copies; written only by worktree.py (4.6)
     ├── copy-store/                 # (non-git location) the bare repository the unit copies are made from (4.6)
     ├── g3-answer.json              # (dev, Claude Code) the person's latest G3 popup answer; written only by hooks (4.4)
+    ├── popup-prefill.json          # (Claude Code) `tool_use_id`s of prefilled popup calls between `pre` and `post`; written only by popup-log.py (4.7.2)
     ├── coder-notes.md              # what earlier coder units learned; L1 writes it, later coders read it (4.7.6)
     ├── prototype/                  # (optional) single-HTML prototype for a G1 popup
     ├── report/                     # the writer's gate report prose G1-B.md and G3.md (4.4)

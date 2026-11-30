@@ -14,7 +14,7 @@ The rules (`SKILL.md`, the phase, profile and procedure files, the agent definit
 
 | Subject | Claude Code | Codex |
 |---|---|---|
-| Question to the person | `AskUserQuestion` popup | `request_user_input` with the choices; `ask` and `answer` lines as usual. The tool runs in Plan mode, and in Default mode only when the feature `default_mode_request_user_input` is on. When it is unavailable L1 names the feature, asks nothing in chat text and stops; at Intake nothing is created. An unanswered popup is asked again until the person answers. |
+| Question to the person | `AskUserQuestion` popup | `request_user_input` with the choices; L1 writes the `ask`/`answer` lines. The tool runs in Plan mode, and in Default mode only when the feature `default_mode_request_user_input` is on. When it is unavailable L1 names the feature, asks nothing in chat text and stops; at Intake nothing is created. An unanswered popup is asked again until the person answers. |
 | Subagent start | `Agent` with `subagent_type` `my-agent:<role>` | `collaborationspawn_agent` with `agent_type` `my-agent-<role>`. No `isolation` and no `run_in_background` field. |
 | Agent definitions | loaded from the plugin | loaded only from `<codex home>/agents/`. `build-codex.py --install-agents` copies the ten files there with a version comment and never overwrites a file without that comment. Intake checks them (`--check-agents`) and asks `Install (Recommended)` / `Skip`; L1 never answers that popup. New agents show in a new session. |
 | `tools`, `maxTurns` of a definition | honored | not available: the installed files carry neither, so the role checks of scope-guard are what limits an agent. |
@@ -63,7 +63,7 @@ Antigravity (`agy`) is the third host, with the same three parts as Codex (4.14)
 
 | Subject | Claude Code | Antigravity |
 |---|---|---|
-| Question to the person | `AskUserQuestion` popup | `ask_question` with the choices; `ask` and `answer` lines as usual. |
+| Question to the person | `AskUserQuestion` popup | `ask_question` with the choices; L1 writes the `ask`/`answer` lines. |
 | Subagent start | `Agent` with `subagent_type` `my-agent:<role>` | `invoke_subagent` with `TypeName` `my-agent-<role>`. It always runs in the background and the session is resumed when the subagent replies; L1 waits without polling. The verifier and the reviewer start in one turn. |
 | Agent definitions | loaded from the plugin | loaded from `<agy home>/agents/`, not from a root `agents/` folder, which Claude Code would load a second time. `build-antigravity.py --install-agents` copies the ten files there with a version comment and leaves a file without that comment alone. Intake checks them (`--check-agents`) and asks `Install (Recommended)` / `Skip`; L1 never answers that popup. New agents show in a new session. |
 | Generated agent file | the definition file as written | frontmatter `name`, `description`, `subagent: true` and the mapped `tools`, then the body verbatim. `model` is left out so the `Model` call argument takes effect. A role whose tools include `Grep` or `Glob` gets a short search-scope note. |

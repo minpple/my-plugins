@@ -31,7 +31,7 @@ Part of 4.4 (HITL gates). At G3 the person takes the deliverable (Accept, in the
 **Commit after G3**
 
 - **Permission guard, the person's G3 commit:** the one exception to "every `git commit` asks". In the dev profile the person's own `Commit` or remote-take answer in the G3 popup approves the one task commit that follows it, and no G2 dialog is raised for it.
-- **What the permission rests on:** a record of the popup answer that a hook wrote (`g3-answer.json`, by `g3-answer.py`), never L1's run-log `answer` line, which the model writes.
+- **What the permission rests on:** a record of the popup answer that a hook wrote (`g3-answer.json`, by `g3-answer.py`), never a run-log `answer` line, whoever writes it.
 - **Evidence, all of it:** Claude Code; the main session that owns the task; not `bypassPermissions`; a record of this task and session with a counted take label, not prefilled by the model and not used; and the transcript check.
 - **The transcript check:** the session transcript, which Claude Code writes, must show the popup call, the person's answer to it, no later G3 popup and no commit attempt after the answer.
 - **Qualifying commit:** `git commit` with `-m` options and nothing else, as one simple command without substitution.

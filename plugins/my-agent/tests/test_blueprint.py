@@ -241,14 +241,14 @@ class BlueprintRulesTest(unittest.TestCase):
         self.assertIn('`Keep it` / `Change it`', bullet)
         self.assertNotIn('Keep it (Recommended)', bullet)
         self.assertNotIn('rec="Keep it"', bullet)
-        self.assertIn('rec="<', bullet)
+        self.assertNotIn('ask gate=', bullet)   # the popup hook writes the popup lines
 
     def test_blueprint_popup_recommends_the_judged_choice(self):
         bullet = self.blueprint_bullet()
         for part in ('the choice you judge right first with `(Recommended)`', 'the question gives the reason in one line',
                      'Recommend `Change it` when the request cannot be met while the line stays or a change is better',
-                     'else `Keep it` (e.g. an incidental conflict)', '`answer gate=Q`',
-                     'on `Change it`, write the change into the scope'):
+                     'else `Keep it` (e.g. an incidental conflict)',
+                     'On `Change it`, write the change into the scope'):
             self.assertIn(part, bullet)
 
     def test_blueprint_popup_one_per_line(self):

@@ -1,10 +1,11 @@
 """run-log.py: the L1 Recorder's CLI (architecture 4.7.2 "who records what", P9)."""
 import json
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 
-from helpers import L4, events, log_lines, make_task, parse, run_script
+from helpers import CLAUDE_HOOK_ENV, L4, events, log_lines, make_task, parse, run_hook, run_script
 
 SCRIPT = L4 / 'scripts' / 'run-log.py'
 
@@ -74,6 +75,46 @@ class RunLogTest(unittest.TestCase):
         self.run_log('answer', 'gate=G3', 'choice=Accept', 'session=given')
         self.assertEqual(parse(log_lines(self.task)[-1])['session'], 'given')
 
+    def asks(self):
+        return [l for l in log_lines(self.task) if ' ask:' in l]
+
+    def test_ask_without_answer_is_reused(self):
+        self.assertEqual(self.run_log('ask', 'gate=G1-B', 'q=Approve the plan?', 'rec=Approve').returncode, 0)
+        r = self.run_log('ask', 'gate=G1-B', 'q=Approve the plan?', 'rec=Approve')
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn('reused', r.stdout)
+        self.assertEqual(len(self.asks()), 1)
+        self.run_log('ask', 'gate=G1-B', 'qn=2', 'q=Other?', 'rec=-')   # another qn is another decision
+        self.run_log('ask', 'gate=G3', 'q=Accept?', 'rec=-')   # another gate too
+        self.assertEqual(len(self.asks()), 3)
+        self.run_log('ask', 'gate=G1-B', 'q=Approve the plan?', env={'CLAUDE_CODE_SESSION_ID': 's-other'})
+        self.assertEqual(len(self.asks()), 4)   # another session too
+
+    def test_ask_for_another_question_is_a_new_decision(self):
+        self.run_log('ask', 'gate=G1-B', 'q=Approve the plan?')
+        r = self.run_log('ask', 'gate=G1-B', 'q=Approve the revised plan?')
+        self.assertNotIn('reused', r.stdout)
+        self.assertEqual(len(self.asks()), 2)
+        r = self.run_log('ask', 'gate=G1-B', 'q=Approve the revised plan?')   # the same one again
+        self.assertIn('reused', r.stdout)
+        self.assertEqual(len(self.asks()), 2)
+
+    def test_ask_with_a_multi_line_q_is_reused_when_the_same(self):
+        self.run_log('ask', 'gate=G1-B', 'q=Approve?\nSecond line')
+        r = self.run_log('ask', 'gate=G1-B', 'q=Approve?\nSecond line')
+        self.assertIn('reused', r.stdout)
+        self.assertEqual(len(self.asks()), 1)
+
+    def test_ask_after_answer_is_a_new_decision(self):
+        self.run_log('ask', 'gate=G1-B', 'q=Approve the plan?')
+        self.run_log('answer', 'gate=G1-B', 'choice=Other', 'prose=1')
+        r = self.run_log('ask', 'gate=G1-B', 'q=Approve the plan?')
+        self.assertNotIn('reused', r.stdout)
+        self.assertEqual(len(self.asks()), 2)
+        self.run_log('answer', 'gate=G1-B', 'choice=Approve')
+        self.run_log('ask', 'gate=G1-B', 'q=Approve the plan?')
+        self.assertEqual(len(self.asks()), 3)
+
     def test_qn_prose_pre_pass_through(self):
         self.run_log('ask', 'gate=Q', 'qn=2', 'q=x', 'rec=-')
         self.run_log('answer', 'gate=Q', 'qn=2', 'choice=a', 'prose=1')
@@ -82,6 +123,74 @@ class RunLogTest(unittest.TestCase):
         self.assertEqual(a['qn'], '2')
         self.assertEqual((b['qn'], b['prose']), ('2', '1'))
         self.assertEqual(c['pre'], '1')
+
+    def git_repo(self, name='repo'):
+        """A real git repository with one commit and an active task; returns (location, task folder, HEAD sha)."""
+        loc = self.root / name
+        loc.mkdir()
+        g = ['git', '-C', str(loc), '-c', 'user.name=t', '-c', 'user.email=t@example.com']
+        subprocess.run([*g, 'init', '-q'], check=True)
+        (loc / 'a.txt').write_text('a\n')
+        (loc / 'b.txt').write_text('b\n')
+        subprocess.run([*g, 'add', '.'], check=True)
+        subprocess.run([*g, 'commit', '-q', '-m', 'first'], check=True)
+        sha = subprocess.run([*g, 'rev-parse', 'HEAD'], check=True, capture_output=True, text=True).stdout.strip()
+        return loc, make_task(loc, session='s-active', git=False), sha
+
+    def run_base(self, loc, *args, env=None):
+        return run_script(SCRIPT, 'base', *args, '--cwd', str(loc), env=dict(self.env, **(env or {})))
+
+    def test_base_finds_commit_and_clean(self):
+        loc, task, sha = self.git_repo()
+        self.assertEqual(self.run_base(loc).returncode, 0)
+        f = parse(log_lines(task)[-1])
+        self.assertEqual((f['commit'], f['dirty']), (sha, 'clean'))
+
+    def test_base_dirty_counts_changed_and_new_files_only(self):
+        loc, task, sha = self.git_repo()
+        (loc / 'a.txt').write_text('changed\n')
+        (loc / 'new.txt').write_text('n\n')
+        (loc / 'mod.pyc').write_text('x')
+        (loc / 'pkg' / '__pycache__').mkdir(parents=True)
+        (loc / 'pkg' / '__pycache__' / 'm.cpython-311.txt').write_text('x')
+        (task / 'intake.md').write_text('Status: active\n')
+        self.assertEqual(self.run_base(loc).returncode, 0)
+        f = parse(log_lines(task)[-1])
+        self.assertEqual(f['commit'], sha)
+        self.assertTrue(f['dirty'].startswith('2 entries: '), f['dirty'])
+        self.assertIn('a.txt', f['dirty'])
+        self.assertIn('new.txt', f['dirty'])
+        for noise in ('.my-agent', '.pyc', '__pycache__'):
+            self.assertNotIn(noise, f['dirty'])
+        self.assertLessEqual(len(f['dirty']), 120)
+
+    def test_base_given_values_are_kept(self):
+        loc, task, _ = self.git_repo()
+        (loc / 'a.txt').write_text('changed\n')
+        self.assertEqual(self.run_base(loc, 'commit=abc1234', 'dirty=custom').returncode, 0)
+        f = parse(log_lines(task)[-1])
+        self.assertEqual((f['commit'], f['dirty']), ('abc1234', 'custom'))
+        self.assertEqual(self.run_base(loc, 'commit=abc1234').returncode, 0)
+        f = parse(log_lines(task)[-1])
+        self.assertEqual(f['commit'], 'abc1234')
+        self.assertTrue(f['dirty'].startswith('1 entry: '), f['dirty'])
+
+    def test_base_without_a_value_writes_a_dash(self):
+        plain = tempfile.TemporaryDirectory()   # outside self.root, whose fake .git would make it a repository
+        self.addCleanup(plain.cleanup)
+        loc = Path(plain.name).resolve()
+        task = make_task(loc, session='s-active', git=False)
+        r = self.run_base(loc)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        f = parse(log_lines(task)[-1])
+        self.assertEqual((f['commit'], f['dirty']), ('-', '-'))
+        loc2, task2, _ = self.git_repo('repo2')
+        empty = self.root / 'nogit-bin'
+        empty.mkdir()
+        r = self.run_base(loc2, env={'PATH': str(empty)})
+        self.assertEqual(r.returncode, 0, r.stderr)
+        f = parse(log_lines(task2)[-1])
+        self.assertEqual((f['commit'], f['dirty']), ('-', '-'))
 
     def statusline(self, name, text):
         d = self.root / 'statusline'
@@ -369,6 +478,59 @@ class RunLogTest(unittest.TestCase):
             '2026-10-25 09:00:10 guard: hook=scope-guard agent=my-agent:coder id=a2 tool=Bash decision=deny why=x\n')
         r = self.run_log('step', 'n=3B', 'name=Merge')
         self.assertIn('MISMATCH: my-agent:coder configured sonnet, actual claude-opus-5-5', r.stdout)
+
+    def test_hook_written_popup_lines_do_not_hide_subagent_mismatch(self):
+        """The popup `ask` and `answer` lines the popup hook writes are no L1 line: the reference point of the
+        MISMATCH report is the L1 line before them."""
+        (self.task / 'run-log.md').write_text(
+            '2026-10-25 09:00:00 step: n=5 name=Execute rev=0 session=s\n'
+            '2026-10-25 09:00:01 start: agent=my-agent:coder id=a1 configured=sonnet effort=medium\n'
+            '2026-10-25 09:00:09 stop: id=a1 actual=claude-opus-5-5 tokens=10 in=1 out=1 cw=1 cr=7 secs=8 '
+            'result=DONE end=ok mismatch=1\n')
+        text = '[3A] Execute · Q\nWhich way should the sample go?'
+        questions = [{'question': text, 'header': 'H', 'multiSelect': False,
+                      'options': [{'label': 'Left (Recommended)', 'description': 'd'},
+                                  {'label': 'Right', 'description': 'd'}]}]
+        for event, mode in (('PreToolUse', 'pre'), ('PostToolUse', 'post')):
+            payload = {'hook_event_name': event, 'tool_name': 'AskUserQuestion', 'session_id': 's-active',
+                       'tool_input': {'questions': questions}}
+            if mode == 'post':
+                payload['tool_response'] = {'questions': questions, 'answers': {text: 'Left (Recommended)'}}
+            r = run_hook('popup-log.py', mode, payload, self.root, env=dict(self.env, **CLAUDE_HOOK_ENV))
+            self.assertEqual(r.returncode, 0, r.stderr)
+        kinds = [ln.split(' ', 2)[2].split(':', 1)[0] for ln in log_lines(self.task)]
+        self.assertEqual(kinds[-2:], ['ask', 'answer'])
+        r = self.run_log('step', 'n=3B', 'name=Merge')
+        self.assertEqual(r.stdout.count('MISMATCH: my-agent:coder configured sonnet, actual claude-opus-5-5'), 1, r.stdout)
+        r = self.run_log('step', 'n=4A', 'name=Verify')
+        self.assertNotIn('MISMATCH', r.stdout)
+
+    def test_l1_marked_popup_lines_are_reference_points(self):
+        """An `answer` with by=L1, prose=1 or pre=1 is an L1 line: it is the reference point, so a stop before it is
+        reported once already and not printed again (an unmarked one, the hook's, is skipped)."""
+        for mark in ('by=L1', 'prose=1', 'pre=1'):
+            with self.subTest(mark=mark):
+                (self.task / 'run-log.md').write_text(
+                    '2026-10-25 09:00:00 step: n=3A name=Execute rev=0 session=s\n'
+                    '2026-10-25 09:00:01 start: agent=my-agent:coder id=a1 configured=sonnet effort=medium\n'
+                    '2026-10-25 09:00:09 stop: id=a1 actual=claude-opus-5-5 tokens=10 in=1 out=1 cw=1 cr=7 secs=8 '
+                    'result=DONE end=ok mismatch=1\n'
+                    f'2026-10-25 09:00:10 answer: gate=Q choice=Left session=s {mark}\n')
+                r = self.run_log('step', 'n=3B', 'name=Merge')
+                self.assertNotIn('MISMATCH: my-agent:coder', r.stdout)
+
+    def test_unmarked_popup_lines_are_reference_points_on_codex_and_antigravity(self):
+        """No popup hook runs there: L1 writes every popup line, so an unmarked `answer` is an L1 line too."""
+        for host, reported in (('codex', False), ('antigravity', False), ('claude', True)):
+            with self.subTest(host=host):
+                (self.task / 'run-log.md').write_text(
+                    '2026-10-25 09:00:00 step: n=3A name=Execute rev=0 session=s\n'
+                    '2026-10-25 09:00:01 start: agent=my-agent:coder id=a1 configured=sonnet effort=medium\n'
+                    '2026-10-25 09:00:09 stop: id=a1 actual=claude-opus-5-5 tokens=10 in=1 out=1 cw=1 cr=7 secs=8 '
+                    'result=DONE end=ok mismatch=1\n'
+                    '2026-10-25 09:00:10 answer: gate=Q choice=Left session=s\n')
+                r = self.run_log('step', 'n=3B', 'name=Merge', env={'MA_HOST': host})
+                self.assertEqual('MISMATCH: my-agent:coder' in r.stdout, reported, r.stdout)
 
     def test_data_dir_finds_run_index(self):
         """A run folder outside git is found through <data folder>/active-index.json."""

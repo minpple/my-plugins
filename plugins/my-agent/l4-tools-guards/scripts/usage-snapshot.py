@@ -9,7 +9,10 @@ usage: usage-snapshot.py [--cwd DIR] [--data-dir DIR] [--task-dir DIR]
 --task-dir is the task subfolder (setting `task_dir`, default .my-agent).
 --data-dir is the data folder (its active-index.json finds the task of a run folder outside git; its prices.json
 overrides the bundled list prices, as for the monitor).
-Prints `saved: <path> (<n> rows, ≈ $<usd>)`; the cost comes from the shared table `lib/ma_prices.py`.
+Also saves the L1 call counts under the key `calls` (`ma_usage.count_calls`: calls, single-tool calls, run-log calls,
+tool uses per tool, from the Claude transcripts; a Codex session adds none).
+Prints one line, `saved: <path> (<n> rows, ≈ $<usd>); L1 calls <n> (single tool <n>, run-log <n>); tools: <name> <n>, …`
+(for a Codex session `calls not counted for Codex session <id>`); the cost comes from the shared table `lib/ma_prices.py`.
 The transcripts are read from $MA_CLAUDE_PROJECTS (default ~/.claude/projects). The task is treated as finished:
 the last step window ends 1 second after the last run-log line, as the monitor counts a finished task.
 exit: 0 written, 1 no active task (or the task folder does not exist), 2 bad arguments,

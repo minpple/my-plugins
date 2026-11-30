@@ -31,7 +31,7 @@ Every task ends with a retrospective in ④ Accept, after the G3 take, in every 
 | 5 | Feedback items: each suggestion marked `clear` (L1), other improvement points of the task at their level, and one L2 item when `Judge misses` is above 0 | L1, `feedback.py` |
 | 6 | Count of open feedback items per level | L4 `feedback.py count` |
 | 7 | Missing-call check and mode check (4.7.2); each missing call is an L4 item | L4 `gate-report.py check` |
-| 8 | Snapshot of the main session's tokens per step (4.8.2) | L4 `usage-snapshot.py` |
+| 8 | Snapshot of the main session's tokens per step and its L1 call counts over the step windows: calls, calls with a single tool use, tool uses per tool kind, shell calls that run the run-log script (4.8.2) | L4 `usage-snapshot.py` |
 | 9 | In a task worktree: the task log is copied to the main checkout (4.6) | L4 `task-log-copy.py` |
 | 10 | Cleanup: the `Cd(...)` rule (4.6), `.active` and the task's line in `active-index.json`; in the dev profile, last of all, the task branch cleanup (4.4) | L1, L4 |
 

@@ -156,8 +156,11 @@ class UsageTest(Base):
         d = self.task()
         r = run_script(SNAP, '--task-folder', str(d), env=self.env)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertEqual(r.stdout.strip(), f'saved: {d / ma_usage.SNAPSHOT} (1 rows)')   # no price: no cost shown
+        self.assertEqual(r.stdout.strip(), f'saved: {d / ma_usage.SNAPSHOT} (1 rows); '   # no price: no cost shown
+                                           f'calls not counted for Codex session {SESSION}')
         self.assertEqual(ma_usage.read_snapshot(d)[(0, 1)]['gpt-6-luna']['cache_read_input_tokens'], 800)
+        calls = json.loads((d / ma_usage.SNAPSHOT).read_text(encoding='utf-8'))['calls']
+        self.assertEqual(calls, {'l1': 0, 'single_tool': 0, 'run_log': 0, 'tools': {}})   # nothing counted from Codex
 
     def test_snapshot_with_a_price_row(self):
         self.records()
@@ -165,7 +168,7 @@ class UsageTest(Base):
         prices = {'gpt-6-luna': {'input': 1.0, 'output': 2.0, 'cache_write': 1.0, 'cache_read': 0.5}}
         code, message = ma_usage.write_snapshot(d, self.root / 'claude', datetime(2026, 1, 2), prices)
         self.assertEqual(code, 0, message)
-        self.assertTrue(message.endswith('(1 rows, ≈ $0.00)'), message)   # (400 + 80 + 400) / 1M
+        self.assertIn('(1 rows, ≈ $0.00); ', message)   # (400 + 80 + 400) / 1M
 
     def test_archive_writes_main_usage(self):
         self.records()
@@ -189,7 +192,7 @@ class UsageTest(Base):
             'id': 'a', 'model': 'claude-opus-5-5', 'usage': {'input_tokens': 10, 'output_tokens': 5}}}) + '\n')
         r = run_script(SNAP, '--task-folder', str(d), env=self.env)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertRegex(r.stdout, r'^saved: .*main-usage\.json \(1 rows, ≈ \$\d+\.\d\d\)$')
+        self.assertRegex(r.stdout, r'^saved: .*main-usage\.json \(1 rows, ≈ \$\d+\.\d\d\); L1 calls 1 \(single tool 0, run-log 0\)$')
         self.assertEqual(ma_usage.read_snapshot(d)[(0, 1)]['claude-opus-5-5']['input_tokens'], 10)
 
 

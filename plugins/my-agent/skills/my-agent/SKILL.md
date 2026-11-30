@@ -22,7 +22,7 @@ Codex: before the first question or command, read `l1-orchestration/hosts.md` in
 - Ask one popup per topic. A scope question whose single recommended answer is likely to be replaced may use multi-select (recommended first) or the Other field.
 - A popup stands alone: a technical question opens with a one-line plain explanation; it names each thing by what it contains, not a chat-only label; each option says what it leads to.
 - For a popup written in a phase or profile file, use the choices as written; give a better choice's reason in one line in the question body.
-- Write an `ask` line before a popup, an `answer` line after it (`recorder.md` "Recorder rules").
+- On Claude Code the popup hook records the `ask` and `answer` of every popup L1 shows; L1 writes them only in the cases of `recorder.md` "Popup lines" (and for every popup on Codex and Antigravity).
 - Every popup but G2 starts with `[<step ID>] <step name> · <gate>` (`G1-A`, `G1-B`, `G3`, `E`, `Q`), the question on the next line. Names are short English, also in another language; other cases: `recorder.md` “Popup label”.
 - A popup with several parts (a part: one fact or item the decision needs): the first line is the short question; each later line is `- ` and one part; the last is `- Next: …`. A line has at most two sentences; line breaks between parts, no blank line.
 - **Settled popup:** after Intake, a non-gate popup whose answer follows from the request, the files or the person's earlier answer in this task is not asked: write the `ask` line and `answer … by=L1` with the recommended choice; show `<question> → <choice> (answered by L1)`. Always asked: G1-A, G1-B, G3, G2, E, Intake popups, a popup without a recommended choice, one the person answered before with another choice or a question back. Delegated approval rules stay.
@@ -75,8 +75,8 @@ The monitor and the G2 dialog are outside the levels.
 ### Tool choice
 
 - Read files with Read, Grep and Glob; write them with Edit and Write; never `cat`, `sed -i`, `echo >` or a heredoc for a file.
-- Bash only for plugin scripts, single git commands, `date`, check commands (`python3 -m unittest discover -s <absolute folder>`) and copy commands (`mkdir -p`, `cp -pR <folder>/.` (its contents, so a rerun does not nest), `cp -p`, `cmp`; an archive is `archive.py`): one command per call, absolute paths, no `cd`, no variable assignment, no `;`/`&&`/`|`, no redirection, no `$(` or backticks. Get a value in its own call first.
-- At every point of a task, send tool calls that do not need each other's result in one message (record lines, Reads, script calls), not only within one step.
+- Bash only for plugin scripts, single git commands, `date`, check commands (`python3 -m unittest discover -s <absolute folder>`) and copy commands (`mkdir -p`, `cp -pR <folder>/.` (its contents, so a rerun does not nest), `cp -p`, `cmp`; an archive is `archive.py`): one command per call, absolute paths, no `cd`, no variable assignment, no `;`/`&&`/`|`, no redirection, no `$(` or backticks. A value L1 would fetch by a command only to pass to a plugin script is found by the script; any other value is fetched in its own call first.
+- At every point of a task, send tool calls that do not need each other's result in one message (record lines, Reads, script calls), not only within one step. A record call (`step` and the other run-log lines) goes in the same message as the next call that does not need its output, never alone.
 
 ### Change requests
 

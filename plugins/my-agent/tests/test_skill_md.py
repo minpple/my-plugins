@@ -174,7 +174,7 @@ class SkillMdTest(unittest.TestCase):
             for m in re.finditer(r'ask gate=[^`\n]*', path.read_text(encoding='utf-8')):
                 seen += 1
                 self.assertIn('rec=', m.group(0), f'{path.name}: {m.group(0)}')
-        self.assertGreaterEqual(seen, 8)
+        self.assertGreaterEqual(seen, 1)   # the popup hook writes the popup lines; the recorder keeps the L1 cases
 
     def test_other_marker_rule(self):
         self.assertIn('if the answer was typed in (Other), add `other=1` at the end', self.recorder)
@@ -188,7 +188,7 @@ class SkillMdTest(unittest.TestCase):
 
     def test_rec_template_runs_as_written(self):
         found = [a for n, a in self.templates() if a.startswith('ask') and 'rec=' in a]
-        self.assertGreaterEqual(len(found), 3)   # the gate popups ask through pre-gate.py; these are the rest
+        self.assertGreaterEqual(len(found), 1)   # the gate popups ask through pre-gate.py, the others by the popup hook
         with tempfile.TemporaryDirectory() as tmp:
             proj = Path(tmp).resolve() / 'proj'
             make_task(proj)
@@ -473,7 +473,8 @@ class SkillMdTest(unittest.TestCase):
         """3 G3 fix rounds, then E; the count starts at the latest `delegate state=on` line or E answer."""
         sec = self.delegated()
         g3 = sec[sec.index('**G3 under delegated approval:**'):]
-        self.assertIn('ask gate=E q="Delegated approval: 3 G3 fix rounds reached" rec="Give direction"', g3)
+        self.assertIn('the popup `Delegated approval: 3 G3 fix rounds reached`, recommended `Give direction`', g3)
+        self.assertNotIn('ask gate=E', g3)
         self.assertIn('A round is one G3 that L1 answered `Rework: fix all open items`, counted since the latest '
                       '`delegate state=on` line or E answer', g3)
         self.assertNotIn('NITPICK fix rounds', sec)
@@ -533,6 +534,51 @@ class SkillMdTest(unittest.TestCase):
         for path in ONE_READ:
             self.assertLess(len(path.read_text(encoding='utf-8')), PROCEDURE_CHARS, path.name)
 
+    def test_popup_hook_records_shown_popups(self):
+        """Criteria 1 and 3: on Claude Code the popup hook writes the popup lines; L1 writes them only in its cases."""
+        for word in ('popup-log.py', 'writes the `ask` and `answer` lines of every popup L1 shows', '`ask` and `answer … by=L1`',
+                     '`ask` and `answer … pre=1`', '`answer … prose=1`', 'does not own `.active`',
+                     '`resume.md` `continue` items 2–3', 'every popup on Codex and Antigravity', 'by=L1', 'prose=1', 'pre=1'):
+            self.assertIn(word, self.recorder, word)
+        self.assertIn('the popup hook records the `ask` and `answer` of every popup L1 shows', self.text)
+        self.assertIn('recorder.md "Popup lines"', self.resume)
+        self.assertIn('L1 writes the `ask` line before and the `answer` line after every popup', (L1 / 'hosts.md').read_text(encoding='utf-8'))
+        for path in [SKILL] + sorted(L1.rglob('*.md')):
+            for line in path.read_text(encoding='utf-8').splitlines():
+                if not re.search(r'(?<![-\w])(ask|answer) gate=', line) or path.name == 'recorder.md':
+                    continue
+                kept = (path.name == 'gates.md' and 'by=L1' in line) or (path.name == 'hosts.md' and 'answer gate=G2' in line)
+                self.assertTrue(kept, f'{path.name}: {line[:120]}')
+
+    def test_record_calls_go_with_the_next_call(self):
+        """Criterion 6: a record call goes in the same message as the next call that does not need its output."""
+        tools = self.section('### Tool choice', '### Change requests')
+        self.assertIn('A record call (`step` and the other run-log lines) goes in the same message as the next call that does '
+                      'not need its output, never alone', tools)
+        self.assertIn('A record call goes in the same message as the next call that does not need its output', self.recorder)
+        for phase, words in (('define', ('Record, in the same message as the Explore call', 'the researcher calls (item 2)')),
+                             ('plan', ('Record, in the same message as the `agent-models.py show` call of item 2 (with no `Models:` line, '
+                                       'in the same message as the architect call)',
+                                       'Record, in the same message as the `plan-lint.py` call of item 2')),
+                             ('build', ('Record, in the same message as item 2\'s call', 'in the same message as the first call of item 2')),
+                             ('accept', ("with the judges' calls (item 3)", 'records the `fix` line and archives it in one message'))):
+            text = self.phase(phase)
+            for word in words:
+                self.assertIn(word, text, word)
+
+    def test_base_record_takes_no_values(self):
+        """Criterion 7: `run-log.py base` finds the commit and the change summary; no rule file fetches them."""
+        row = next(l for l in self.recorder.splitlines() if l.startswith('| Execute start'))
+        self.assertIn('run-log.py" base --data-dir', row)
+        self.assertIn('base --data-dir "<data folder>"', self.phase('build'))
+        self.assertIn('the bare `base` record', (L1 / 'profiles' / 'dev.md').read_text(encoding='utf-8'))
+        self.assertIn('A value L1 would fetch by a command only to pass to a plugin script is found by the script; any other value is fetched in its own call first', self.text)
+        for path in [SKILL] + sorted(L1.rglob('*.md')):
+            text = path.read_text(encoding='utf-8')
+            for gone in ('commit=<git rev-parse HEAD>', 'commit=<HEAD>', 'dirty=<summary>', 'dirty="<git status --porcelain summary>"',
+                         'run `git rev-parse HEAD` first'):
+                self.assertNotIn(gone, text, f'{path.name}: {gone}')
+
     def test_fewer_main_session_calls(self):
         """2026-11-16: an archive is one script call, the approval time comes from the answer line, independent calls
         go in one message, and the profile file is read only when it is not in context."""
@@ -543,8 +589,11 @@ class SkillMdTest(unittest.TestCase):
             self.assertNotIn(gone, rec)
         self.assertTrue((L4 / 'scripts' / 'archive.py').is_file())
         approve = next(l for l in self.phase('plan').splitlines() if l.startswith('5. **Approve:**'))
-        self.assertIn('from the line the `answer` command printed (no `date` call)', approve)
-        self.assertIn('the date and minute the `answer` line printed', self.phase('define'))
+        self.assertIn('the time on the popup result line `popup-log: <time> answer: …`', approve)
+        self.assertIn('else Read the last `answer` line of `run-log.md`. No `date` call', approve)
+        define = self.phase('define')
+        self.assertIn('the time on the popup result line `popup-log: <time> answer: …`', define)
+        self.assertIn('else of the last `answer` line of `run-log.md` (Read it). No `date` call', define)
         tools = self.section('### Tool choice', '### Change requests')
         self.assertIn("that do not need each other's result in one message", tools)
         phase = self.section('### Phase files', '### Procedure files')
@@ -858,8 +907,11 @@ class SkillMdTest(unittest.TestCase):
                      'A command with the word `git` but no such shape'):
             self.assertNotIn(gone, self.rules)
         for kept in ('write `Follows:`', 'the verdict hook cannot tell whether it is a commit',
-                     'run `git rev-parse HEAD` first', 'follow "Tool choice"'):
+                     'follow "Tool choice"'):
             self.assertIn(kept, self.rules)
+        for gone in ('run `git rev-parse HEAD` first', 'commit=<git rev-parse HEAD>', 'commit=<HEAD>', 'dirty=<summary>',
+                     'dirty="<git status --porcelain summary>"'):
+            self.assertNotIn(gone, self.rules)
         row = next(l for l in self.text.splitlines() if l.startswith('| L4 |'))
         self.assertNotIn('monitor', row)   # the note stands on its own line under the table, not in the L4 cell
         self.assertIn('\nThe monitor and the G2 dialog are outside the levels.\n', self.text)
@@ -1106,7 +1158,7 @@ class SkillMdTest(unittest.TestCase):
         self.assertIn('the script writes the `cost` line of the moment itself', verify)
         general = accept[accept.index('5. **G3 popup:**'):accept.index('6. **Accept:**')]
         devp = self.dev_g3()
-        dev = devp[devp.index('3. Record before and after the popup.'):devp.index('4. **Commit:**')]
+        dev = devp[devp.index('3. Order:'):devp.index('4. **Commit:**')]
         self.assertIn('right before the G3 popup', general)
         self.assertNotIn(cmd, general)   # the `pre-gate.py` call writes the `cost` and `ask` lines itself
         self.assertIn('pre-gate.py" --gate G3', general)
@@ -1292,14 +1344,14 @@ class SkillMdTest(unittest.TestCase):
             self.assertNotIn('run-log.py" cost', part, gate)
         order = 'the `pre-gate.py` call'
         self.assertIn(order, define[define.index('- Order:'):])
-        self.assertIn(order, plan[plan.index('4. Record before and after'):])
-        self.assertIn(order, dev[dev.index('3. Record before and after'):])
+        self.assertIn(order, plan[plan.index('4. Order:'):])
+        self.assertIn(order, dev[dev.index('3. Order:'):])
 
     def test_gate_report_writer_at_g1b_and_dev_g3(self):
         """Criterion 4: G1-B and the dev G3 call the writer first (`Gate report:`); L1 adds only the commit, diff and cost rows."""
         plan, dev = self.phase('plan'), self.dev_g3()
-        step4 = plan[plan.index('4. Record before and after'):plan.index('5. **Approve:**')]
-        step3 = dev[dev.index('3. Record before and after'):dev.index('4. **Commit:**')]
+        step4 = plan[plan.index('4. Order:'):plan.index('5. **Approve:**')]
+        step3 = dev[dev.index('3. Order:'):dev.index('4. **Commit:**')]
         self.assertIn('the writer call (`Gate report: G1-B`)', step4)
         self.assertIn('--report-text "<absolute task folder>/report/G1-B.md"', step4)
         self.assertLess(step4.index('the writer call'), step4.index('the `pre-gate.py` call'))
@@ -1473,7 +1525,7 @@ class SkillMdTest(unittest.TestCase):
         """Criterion 6: unmarked findings are applied without a popup (READY and REVISE); marked ones, any severity, go in one popup before the fix."""
         line = self.plan_step4_should_fix()
         for word in ('`[ask person]`, any severity', 'the findings list table above', 'one popup that lists them',
-                     'ask gate=Q … rec="Apply all"', 'with the SHOULD-FIX line', 'these findings change the scope or need your answer',
+                     'with the SHOULD-FIX line', 'these findings change the scope or need your answer',
                      '`- Next:` last', '`Apply all (Recommended)` / `Approve without applying` / `Pick myself`',
                      'They skip only SHOULD-FIX and NITPICK items; a BLOCKER is always fixed',
                      'No marked finding: no popup', 'Delegated approval answers `Apply all`'):
@@ -1490,11 +1542,12 @@ class SkillMdTest(unittest.TestCase):
 
     def test_scope_width_popup_and_richer_option(self):
         """Criterion 7: the interview opens with the width popup; later popups offer the richer option second, first after `The richer result`."""
-        rule = ('opens with one scope-width popup (`ask gate=Q … rec="Only what was asked"`/`answer gate=Q` lines): '
+        rule = ('opens with one scope-width popup: '
                 '`Only what was asked (Recommended)` / `Related things too` / `The richer result`')
         for name in ('dev', 'general', 'research'):
             text = (L1 / 'profiles' / f'{name}.md').read_text(encoding='utf-8')
             self.assertIn(rule, text, name)
+            self.assertNotIn('ask gate=', text, name)
             self.assertIn('Every later scope or design popup offers the richer option second, and first with '
                           '`(Recommended)` after `The richer result`', text, name)
             self.assertIn('related items in the same task, plus documents, screens and tests', text, name)
@@ -1664,8 +1717,10 @@ class PlanFindingRouteTest(unittest.TestCase):
         self.assertNotIn('`Cancel`', self.block())
         self.has(popup, 'one per round', '`[4B] Review → Deliver · Q`', '"Popup label"', '"Question rules"',
                  'a short question', 'each `[plan]` finding', 'what it contains', 'one `- ` line per choice',
-                 'what it leads to', '`- Next:` last', 'ask gate=Q … rec="<recommended>"',
-                 'answer gate=Q choice="<choice>"', '`by=L1`', '`(Recommended)`')
+                 'what it leads to', '`- Next:` last', 'The popup hook records it',
+                 'recorder.md "Popup lines"', '`by=L1`', '`(Recommended)`')
+        self.assertNotIn('ask gate=', popup)
+        self.assertNotIn('answer gate=', popup)
         self.has(popup, 'a SHOULD-FIX is listed', 'a problem worth fixing that does not block the gate')
         changes = self.changes
         self.assertLess(changes.index('\n- **A request after G3 acceptance**'), changes.index('\n### Plan findings (Review)\n'))

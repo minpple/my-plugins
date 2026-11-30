@@ -3,10 +3,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from helpers import L4, records, run_script
+from helpers import CLAUDE_HOOK_ENV, L4, make_task, records, run_hook, run_script
 import ma_logline
 
 SCRIPT = L4 / 'scripts' / 'check-run.py'
+SID = 's-owner'
 
 
 def L(kind, **f):
@@ -52,6 +53,65 @@ class CheckRunTest(unittest.TestCase):
         (self.T / 'scope.md').write_text('# Scope\n')
         self.assertIn('info popups: 2 (general normal path: 3)', self.check().stdout)
         self.assertNotIn('FAIL', r.stdout)
+
+    def popup_log(self, name, by_hook, *popups):
+        """The run-log lines of POPUPS recorded by `popup-log.py` (`by_hook`) or by `run-log.py` commands; the `ask`
+        of a G1-B or G3 popup is `pre-gate.py`'s (`run-log.py ask`) in both."""
+        loc = Path(self.tmp.name) / name
+        task = make_task(loc, session=SID)
+        env = dict(CLAUDE_HOOK_ENV, MA_DATA_DIR=str(Path(self.tmp.name) / 'none'))
+
+        def l1(kind, *fields):
+            r = run_script(L4 / 'scripts' / 'run-log.py', kind, *fields, f'session={SID}', '--cwd', str(loc), env=env)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+        def hook(mode, qs, answers=None):
+            p = {'hook_event_name': 'PostToolUse' if answers else 'PreToolUse', 'tool_name': 'AskUserQuestion',
+                 'session_id': SID, 'tool_input': {'questions': qs}}
+            if answers:
+                p['tool_response'] = {'questions': qs, 'answers': answers}
+            self.assertEqual(run_hook('popup-log.py', mode, p, loc, env=env).returncode, 0)
+
+        for popup in popups:   # each question: (gate, summary, option labels, index of the recommended one, answer)
+            qs = [{'question': f'[3A] Execute · {g}\n{q}', 'header': 'H', 'multiSelect': False,
+                   'options': [{'label': l + (' (Recommended)' if i == r else ''), 'description': 'd'}
+                               for i, l in enumerate(ls)]} for g, q, ls, r, _a in popup]
+            if popup[0][0] in ('G1-B', 'G3'):
+                l1('ask', f'gate={popup[0][0]}', f'q={popup[0][1]}', f'rec={popup[0][2][popup[0][3]]}')
+            if by_hook:
+                hook('pre', qs)
+                hook('post', qs, {q['question']: next((o['label'] for o in q['options'] if o['label'].replace(' (Recommended)', '') == a), a)
+                                  for q, (*_, a) in zip(qs, popup)})
+                continue
+            qn = lambda n: [f'qn={n}'] if len(popup) > 1 else []   # noqa: E731
+            for n, (g, q, ls, r, _a) in enumerate(popup, 1):
+                if g not in ('G1-B', 'G3'):
+                    l1('ask', f'gate={g}', *qn(n), f'q={q}', f'rec={ls[r]}')
+            for n, (g, _q, ls, _r, a) in enumerate(popup, 1):
+                l1('answer', f'gate={g}', *qn(n), f'choice={a}', *([] if a in ls else ['other=1']))
+        return (task / 'run-log.md').read_text(encoding='utf-8').splitlines()
+
+    def test_hook_written_popup_lines_count_and_pair_like_l1_written_ones(self):
+        """The same popups in a hook-written and an L1-written run-log: same popup count, G1-B and G3 `answer` found."""
+        before = [[('Q', 'Which way?', ['Left', 'Right'], 0, 'Left')], [('E', 'What next?', ['Retry', 'Stop'], 1, 'Retry')],
+                  [('Q', 'First?', ['A', 'B'], 0, 'A'), ('Q', 'Second?', ['C', 'D'], 1, 'typed text')],
+                  [('G1-B', 'Plan approval?', ['Approve', 'Revise'], 0, 'Approve')]]
+        final = [[('G3', 'Final acceptance?', ['Accept', 'Rework'], 0, 'Accept')]]
+        outs = []
+        base = [ln for ln in self.lines if 'gate=G1-B' not in ln and 'gate=G3' not in ln]
+        i = next(i for i, ln in enumerate(base) if ln.split(' ', 2)[2].startswith('step: n=5'))
+        j = next(i for i, ln in enumerate(base) if ln.split(' ', 2)[2].startswith('deliver:'))
+        for name, by_hook in (('hook', True), ('l1', False)):
+            first, last = self.popup_log(name + '-a', by_hook, *before), self.popup_log(name + '-b', by_hook, *final)
+            self.lines = base[:i] + first + base[i:j] + last + base[j:]
+            r = self.check()
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            outs.append(r.stdout)
+        self.assertEqual(outs[0], outs[1])
+        self.assertIn('info popups: 6 (general normal path: 2)', outs[0])
+        self.assertIn('ok   gates', outs[0])
+        self.assertIn('ok   approval-order', outs[0])
+        self.assertIn('ok   g3', outs[0])
 
     def test_guard_lines_give_no_finding(self):
         self.lines.insert(5, L('guard', hook='scope-guard', agent='my-agent:coder', id='a1', tool='Bash',

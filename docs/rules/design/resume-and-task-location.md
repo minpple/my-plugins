@@ -117,7 +117,7 @@ Runs on `Abort` in a popup, or when Intake aborts the previous task.
 **Task records over time**
 
 - **What decays:** the main session's tokens per step come only from its transcript, which Claude Code deletes after `cleanupPeriodDays` (default 30). The run-log keeps the rest.
-- **Usage snapshot:** so that a finished task's record does not change, `usage-snapshot.py` writes `main-usage.json` in the task folder on accept (last item of the retrospective) and on abort: one row per (rev, step, model) with the four usage counts, summed by the monitor's rule (`ma_usage`).
+- **Usage snapshot:** so a finished task's record stays fixed, `usage-snapshot.py` writes `main-usage.json` in the task folder on accept (last item of the retrospective) and on abort: one row per (rev, step, model) with the four usage counts and the L1 call counts (`maintenance.md`), summed by the monitor's rule (`ma_usage`).
   - Without the transcript it writes nothing, and it never replaces an existing file with a partial one.
 - **The monitor reads it:** for a finished task with `main-usage.json` the monitor reads the file, not the transcript, at the current prices. The monitor writes nothing.
 - **Moving finished tasks out:** the person, not L1, runs `archive-tasks.py`. A `done` or `aborted` task whose last run-log line is N days old (default 30) moves to `<task_dir>/.archived/<task-id>/`, after a snapshot when it has none. The task in `.active` never moves.

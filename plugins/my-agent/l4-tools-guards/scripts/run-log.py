@@ -28,6 +28,11 @@ baseline the tally measures the Intake stretch against), when the statusline fil
 After a `step` line that opens a phase (n=2A Plan, n=3A Execute, also with back=, n=4A Verify) the script writes the
 `cost:` line of that moment itself, as `cost` would (reset=1 when lower), so the two lines keep their order in one
 call; without a statusline value it writes and prints nothing extra. The other steps (1B, 2B, 3B, 4B) never write a cost line.
+`base` fills in commit= (`git rev-parse HEAD` of the task location) and dirty= (`clean`, or `<n> entries: <first paths>`, `1 entry: <path>` for one, cut
+to 120 characters, from `git status --porcelain` without the task records folder and derived files: `.pyc`, `__pycache__/`)
+when not given; a value given is kept, and one the script cannot find (no repository, no git, a failure, a timeout) is `-`.
+An `ask` of G1-A, G1-B or G3 writes no line while the same session's latest `ask` or `answer` of that gate and `qn` is an
+`ask` with the same q= (a popup shown again after a cancel): it prints that it reused the pending `ask` and exits 0.
 `ask` takes no prose=, other= or pre= (they belong on the `answer` line): one line on stderr, exit 1, nothing written.
 Prints the line, then one MISMATCH line per subagent stop: line with
 mismatch=1 written since the previous L1 line, and PARTIAL lines (with unit=)
@@ -42,6 +47,7 @@ import json
 import math
 import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -60,7 +66,9 @@ PHASE_STEPS = ('2A', '3A', '4A')   # the steps that open phases ② ③ ④: the
 GATE_VALUES = ma_schema.PEOPLE_POPUPS + ('G2',)   # G2 answers are recorded here too (the Codex permission relay, ma_g2)
 KINDS = ('step', 'ask', 'answer', 'revision', 'cost', 'stale', 'base', 'abort', 'deliver', 'resume',
          'rules-changed', 'merge', 'fix', 'delegate', 'profile', 'models', 'inline')
-RESULT_CHARS = 200   # longest `result=` an inline line takes from its result file
+GIT_TIMEOUT = 10   # seconds for each git command of `base`
+DIRTY_CHARS = 120   # longest `dirty=` value `base` finds
+RESULT_CHARS = 200  # longest `result=` an inline line takes from its result file
 
 
 def statusline_cost(session):
@@ -95,9 +103,31 @@ def session_cost(session, data_dir):
     return (est, None) if est is not None else (None, why)
 
 
+REUSE_GATES = ('G1-A', 'G1-B', 'G3')   # the popups pre-gate.py records; the popup hook reuses a pending `ask` the same way
+
+
+def pending_ask(lines, fields) -> bool:
+    """The latest `ask` or `answer` of this gate, session and `qn` is an `ask` of the same question, `q` (a popup shown
+    again after a cancel); any `answer`, a `prose=1` one included, makes the next `ask` a new decision."""
+    if fields.get('gate') not in REUSE_GATES:
+        return False
+    last = None
+    for kind, f in lines:
+        if kind in ('ask', 'answer') and f.get('gate') == fields['gate'] and f.get('session') == fields.get('session') \
+                and f.get('qn') == fields.get('qn'):
+            last = f if kind == 'ask' else None
+    return last is not None and last.get('q') == (ma_logline.flat(fields['q']) if 'q' in fields else None)
+
+
 def subagent_mismatches(lines) -> list:
-    """MISMATCH lines for stop: lines with mismatch=1 after the last L1 line."""
-    last_l1 = max((i for i, (k, f) in enumerate(lines) if not ma_logline.is_hook_line(k, f)), default=-1)
+    """MISMATCH lines for stop: lines with mismatch=1 after the last L1 line. On Claude Code a popup `ask` or `answer`
+    without L1's marks (by=, prose=, pre=) is no reference point: the popup hook writes those lines too. On Codex and
+    Antigravity L1 writes every popup line, so each is a reference point."""
+    hook_popups = ma_host.env_host() == 'claude'
+    last_l1 = max((i for i, (k, f) in enumerate(lines)
+                   if not ma_logline.is_hook_line(k, f)
+                   and not (hook_popups and k in ('ask', 'answer') and not {'by', 'prose', 'pre'} & set(f))),
+                  default=-1)
     starts = {f.get('id'): f for k, f in lines if k == 'start'}
     out = []
     for kind, f in lines[last_l1 + 1:]:
@@ -139,6 +169,46 @@ def inline_fields(fields, given, cwd):
             return 1
         result = next((ln.strip() for ln in text.splitlines() if ln.strip()), '-')[:RESULT_CHARS]
     return [('agent', given['agent']), ('unit', given.get('unit') or '-'), ('file', path), ('result', result)]
+
+
+def git_out(location, *args):
+    """Stripped stdout of `git -C <location> <args>`, or None (git missing, not a repository, failure or timeout)."""
+    try:
+        res = subprocess.run(['git', '-C', str(location), '-c', 'core.quotepath=false', *args],
+                             capture_output=True, text=True, timeout=GIT_TIMEOUT)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return res.stdout if res.returncode == 0 else None
+
+
+def base_fields(active, given):
+    """The `commit=` and `dirty=` fields a `base` line lacks: HEAD of the task location, and its uncommitted entries
+    (as `<n> entries: <first paths>` cut to DIRTY_CHARS, or `clean`) without the task records folder and derived
+    files (`.pyc`, `__pycache__/`). A value that cannot be found is `-`."""
+    out = []
+    if 'commit' not in given:
+        head = git_out(active.location, 'rev-parse', 'HEAD')
+        out.append(('commit', head.strip() or '-' if head is not None else '-'))
+    if 'dirty' not in given:
+        dirty = '-'
+        top = git_out(active.location, 'rev-parse', '--show-toplevel')
+        status = git_out(active.location, 'status', '--porcelain', '--untracked-files=all') if top else None
+        if status is not None:
+            try:
+                records = active.task_dir.parent.relative_to(Path(top.strip()).resolve()).as_posix() + '/'
+            except ValueError:
+                records = None
+            paths = []
+            for row in status.splitlines():
+                path = row[3:].rpartition(' -> ')[2].strip('"')
+                if (records and (path + '/').startswith(records)) or path.endswith('.pyc') \
+                        or '__pycache__' in path.split('/'):
+                    continue
+                paths.append(path)
+            noun = 'entry' if len(paths) == 1 else 'entries'
+            dirty = f"{len(paths)} {noun}: {', '.join(paths)}"[:DIRTY_CHARS] if paths else 'clean'
+        out.append(('dirty', dirty))
+    return out
 
 
 def cost_fields(active, lines, data_dir):
@@ -227,6 +297,11 @@ def main(argv=None) -> int:
         sid = ma_host.session_id() or active.session
         if sid:
             fields.append(('session', sid))
+    if args.kind == 'ask' and pending_ask(lines, dict(fields)):
+        print('run-log: reused the pending ask (no answer after it yet); nothing written')
+        return 0
+    if args.kind == 'base':
+        fields += base_fields(active, keys)
     if args.kind == 'cost':
         cost, why = cost_fields(active, lines, args.data_dir)
         if why:

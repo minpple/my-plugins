@@ -56,7 +56,7 @@ def _overview(task, task_dir, intake, scope, plan, lines, followed_by, ko):
     for l in lines:
         if l.kind == 'deliver' and l.f.get('path'):
             delivered = l.f['path']
-        elif l.kind == 'base' and l.f.get('commit') and base is None:
+        elif l.kind == 'base' and l.f.get('commit') not in (None, '', '-') and base is None:
             base = l.f['commit'][:7]
     if delivered is None:
         shown = (read_intake(task_dir / 'intake.md') or {}).get('delivered') or []

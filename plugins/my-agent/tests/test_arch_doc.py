@@ -541,6 +541,33 @@ class ArchDocTest(unittest.TestCase):
             size = len((DESIGN / name).read_text(encoding='utf-8'))
             self.assertLessEqual(size, 15000, (name, size))
 
+    def test_popup_records_by_hook_and_call_counts_in_design(self):
+        run_log = (DESIGN / 'run-log.md').read_text(encoding='utf-8')
+        records = self.section('**Popup records', '**Guard lines**')
+        who = next(l for l in records.splitlines() if l.startswith('- **Who writes (Claude Code):**'))
+        self.assert_words(who, ('`popup-log.py`', '`PostToolUse` one `answer` per answered question',
+                                'On Codex and Antigravity L1 writes every popup line'))
+        dedupe = next(l for l in records.splitlines() if l.startswith('- **No double lines:**'))
+        self.assert_words(dedupe, ('`pre-gate.py`', '`[1A]`', 'is reused', 'After a `prose=1` answer',
+                                   'is a new decision'))
+        mine = next(l for l in records.splitlines() if l.startswith("- **L1's lines:**"))
+        self.assert_words(mine, ('`by=L1`', '`prose=1`', '`pre=1`'))
+        self.assertIn('read as popup decisions, not as hook lines', run_log)
+        base = next(l for l in records.splitlines() if l.startswith('- **`base`:**'))
+        self.assert_words(base, ('finds `commit` and `dirty` itself', 'writes `-`'))
+        hosts = (DESIGN / 'hosts.md').read_text(encoding='utf-8')
+        self.assertEqual(hosts.count('L1 writes the `ask`/`answer` lines'), 2)
+        self.assertNotIn('lines as usual', hosts)
+        row = next(l for l in (DESIGN / 'maintenance.md').read_text(encoding='utf-8').splitlines()
+                   if l.startswith('| 8 |'))
+        self.assert_words(row, ('L1 call counts', 'calls with a single tool use', 'tool uses per tool kind',
+                                'shell calls that run the run-log script'))
+        self.assertIn('L1 call counts (`maintenance.md`)', self.line_of('**Usage snapshot:**'))
+        section = self.section('### 4.5.1 ', '### 4.6 ')
+        rows = [l for l in section.splitlines() if 'popup-log.py' in l]
+        self.assertEqual(len(rows), 1)
+        self.assert_words(rows[0], ('`PreToolUse`, `PostToolUse`', '`AskUserQuestion`', '`popup-log.py pre` / `post`'))
+
     def test_permission_guard_hosts_in_design(self):
         guards = self.row(self.text, '| `permission-guard.py` |')
         self.assertTrue(guards.endswith('| All |'), guards)

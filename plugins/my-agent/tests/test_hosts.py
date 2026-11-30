@@ -181,6 +181,13 @@ class HostsTest(unittest.TestCase):
         row = next(l for l in anti.splitlines() if l.startswith('| `AskUserQuestion` popup'))
         self.assertIn(label, row)
 
+    def test_l1_writes_popup_lines_on_codex(self):
+        """Criterion 4: no popup hook runs on Codex, so L1 writes the `ask` and `answer` line of every popup."""
+        text = HOSTS.read_text(encoding='utf-8')
+        self.assertIn('No popup hook runs on Codex: L1 writes the `ask` line before and the `answer` line after every popup '
+                      '(recorder.md "Popup lines")', text)
+        self.assertIn('reuse its existing `ask` across retries', text)
+
     def test_question_check_row(self):
         row = self.find('Intake item 1')
         self.assertEqual(row[0], 'Intake item 1, `continue` item 1')

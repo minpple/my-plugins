@@ -62,6 +62,20 @@ class PreGateTest(unittest.TestCase):
         self.assertLess(out.index('| Severity |'), out.index('Report: '))
         self.assertIn(REPORT, out)   # the report text as written
 
+    def test_cancelled_popup_shown_again_reuses_the_ask(self):
+        self.put('plan-review.md', JUDGED)
+        for _ in range(2):
+            r = self.pre('G1-B', report=False)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            self.assertIn('### Plan Review findings', r.stdout)   # the other output stays
+        self.assertEqual(sum(' ask:' in l for l in log_lines(self.task)), 1)
+        self.assertIn('reused', r.stdout)
+        (self.task / 'run-log.md').write_text(
+            (self.task / 'run-log.md').read_text(encoding='utf-8')
+            + '2026-10-25 09:00:00 answer: gate=G1-B choice=Other prose=1 session=s-test\n', encoding='utf-8')
+        self.pre('G1-B', report=False)
+        self.assertEqual(sum(' ask:' in l for l in log_lines(self.task)), 2)
+
     def test_failing_ask_leaves_no_cost_line(self):
         spec = importlib.util.spec_from_file_location('pre_gate_mod', SCRIPT)
         mod = importlib.util.module_from_spec(spec)

@@ -4,6 +4,7 @@ import tempfile
 import unittest
 from datetime import datetime
 from pathlib import Path
+from unittest import mock
 
 from helpers import L4, clean_task_env, make_task, records, run_script
 
@@ -19,6 +20,21 @@ def entry(ts, mid, model='claude-opus-5-5', inp=10, out=5):
     return json.dumps({'type': 'assistant', 'timestamp': stamp,
                        'message': {'id': mid, 'model': model, 'usage': {'input_tokens': inp, 'output_tokens': out}}})
 
+
+def call(ts, mid, *blocks, side=False):
+    """One transcript line of a response: its text and `tool_use` blocks as (id, name, input); one line per call."""
+    stamp = datetime.strptime(ts, '%Y-%m-%d %H:%M:%S').astimezone().isoformat()
+    content = [{'type': 'text', 'text': 'x'}] if not blocks else \
+        [{'type': 'tool_use', 'id': i, 'name': n, 'input': inp} for i, n, inp in blocks]
+    e = {'type': 'assistant', 'timestamp': stamp, 'message': {'id': mid, 'model': 'claude-opus-5-5', 'content': content,
+                                                              'usage': {'input_tokens': 1, 'output_tokens': 1}}}
+    if side:
+        e['isSidechain'] = True
+    return json.dumps(e)
+
+
+RL = 'python3 "${CLAUDE_PLUGIN_ROOT}/l4-tools-guards/scripts/run-log.py" step n=2'
+CALLS = {'l1': 3, 'single_tool': 2, 'run_log': 1, 'tools': {'Agent': 2, 'Bash': 1, 'Read': 1}}
 
 TP = {'claude-opus-5-5': {'input': 4.0, 'output': 20.0, 'cache_write': 5.0, 'cache_read': 0.2}}
 
@@ -120,34 +136,97 @@ class UsageTest(Base):
     def test_snapshot_message_shows_usd(self):
         d, m = self.snap_message(entry('2026-10-01 10:01:00', 'a', inp=1_000_000, out=0),
                                  entry('2026-10-01 10:11:00', 'b', inp=1_000_000, out=0))
-        self.assertEqual(m, f'saved: {d / ma_usage.SNAPSHOT} (2 rows, \u2248 $8.00)')
+        self.assertEqual(m, f'saved: {d / ma_usage.SNAPSHOT} (2 rows, \u2248 $8.00); L1 calls 2 (single tool 0, run-log 0)')
 
     def test_snapshot_message_same_rates_as_monitor(self):
         d, m = self.snap_message(entry('2026-10-01 10:01:00', 'a', inp=333_333, out=1_234_567),
                                  entry('2026-10-01 10:11:00', 'b', inp=777_777, out=0))
         total = sum(ma_prices.cost(TP, model, u) for models in ma_usage.read_snapshot(d).values()
                     for model, u in models.items())
-        self.assertTrue(m.endswith(f'\u2248 ${round(total, 2):.2f})'), m)
+        self.assertIn(f'\u2248 ${round(total, 2):.2f}); ', m)
 
     def test_snapshot_message_without_priced_rows(self):
         d, m = self.snap_message(entry('2026-10-01 10:01:00', 'a', model='gpt-x'))
-        self.assertEqual(m, f'saved: {d / ma_usage.SNAPSHOT} (1 rows)')
+        self.assertTrue(m.startswith(f'saved: {d / ma_usage.SNAPSHOT} (1 rows); L1 calls 1'), m)
 
     def test_snapshot_message_mixed_rows_sum_priced_only(self):
         d, m = self.snap_message(entry('2026-10-01 10:01:00', 'a', inp=1_000_000, out=0),
                                  entry('2026-10-01 10:02:00', 'b', model='gpt-x', inp=1_000_000, out=0))
-        self.assertEqual(m, f'saved: {d / ma_usage.SNAPSHOT} (2 rows, \u2248 $4.00)')
+        self.assertTrue(m.startswith(f'saved: {d / ma_usage.SNAPSHOT} (2 rows, \u2248 $4.00); L1 calls 2'), m)
 
     def test_snapshot_message_empty(self):
         d, m = self.snap_message(entry('2026-10-01 10:30:00', 'c'))
-        self.assertEqual(m, f'saved: {d / ma_usage.SNAPSHOT} (0 rows)')
+        self.assertEqual(m, f'saved: {d / ma_usage.SNAPSHOT} (0 rows); L1 calls 0 (single tool 0, run-log 0)')
 
     def test_snapshot_file_unchanged(self):
         d, _ = self.snap_message(entry('2026-10-01 10:01:00', 'a'))
         data = json.loads((d / ma_usage.SNAPSHOT).read_text(encoding='utf-8'))
-        self.assertEqual(sorted(data), ['sessions', 'windows', 'written'])
+        self.assertEqual(sorted(data), ['calls', 'sessions', 'windows', 'written'])
         for row in data['windows']:
             self.assertEqual(sorted(row), ['model', 'rev', 'step', 'usage'])
+
+    def calls_transcript(self, session='s-1', extra=()):
+        self.transcript(
+            call('2026-10-01 09:59:00', 'before', ('t0', 'Read', {})),   # before the first step line
+            call('2026-10-01 10:01:00', 'm1', ('t1', 'Agent', {})),   # text block and two Agent blocks, three lines
+            call('2026-10-01 10:01:00', 'm1', ('t1', 'Agent', {})),   # the same block again: counted once
+            call('2026-10-01 10:01:01', 'm1', ('t2', 'Agent', {})),
+            call('2026-10-01 10:02:00', 'm1'),
+            call('2026-10-01 10:05:00', 'm2', ('t3', 'Bash', {'command': RL})),
+            call('2026-10-01 10:11:00', 'm3', ('t4', 'Read', {})),
+            call('2026-10-01 10:12:00', 'side', ('t5', 'Bash', {'command': RL}), side=True),   # sidechain: skipped
+            call('2026-10-01 10:30:00', 'after', ('t6', 'Read', {})),   # after the window
+            *extra, session=session)
+
+    def test_calls_counted_over_the_windows(self):
+        d = self.task()
+        self.calls_transcript()
+        calls, codex = ma_usage.measure_calls(d, self.claude)
+        self.assertEqual((calls, codex), (CALLS, []))
+        self.assertEqual(list(calls['tools']), ['Agent', 'Bash', 'Read'])
+
+    def test_calls_of_two_sessions_are_summed(self):
+        log = [LOG[0], LOG[1].replace('s-1', 's-2'), LOG[2]]
+        d = self.task(log=log)
+        self.transcript(call('2026-10-01 10:01:00', 'm1', ('t1', 'Agent', {}), ('t2', 'Agent', {})), session='s-1')
+        self.transcript(call('2026-10-01 10:05:00', 'x', ('t9', 'Read', {})),   # s-1 is not in step 2: its window ends
+                        call('2026-10-01 10:11:00', 'm3', ('t4', 'Read', {})), session='s-2')   # at 10:10; s-2 starts there
+        calls = ma_usage.measure_calls(d, self.claude)[0]
+        self.assertEqual((calls['l1'], calls['single_tool'], calls['tools']), (2, 1, {'Agent': 2, 'Read': 1}))
+
+    def test_saved_file_has_calls_and_windows_still_read(self):
+        d = self.task()
+        self.calls_transcript()
+        code, m = ma_usage.write_snapshot(d, self.claude, datetime(2026, 10, 2), TP)
+        self.assertEqual(code, 0, m)
+        self.assertEqual(json.loads((d / ma_usage.SNAPSHOT).read_text(encoding='utf-8'))['calls'], CALLS)
+        self.assertEqual(ma_usage.read_snapshot(d), ma_usage.measure(d, self.claude)[2])
+        self.assertEqual(sorted(ma_usage.read_snapshot(d)), [(0, 1), (0, 2)])
+
+    def test_snapshot_reads_each_transcript_once(self):
+        d = self.task()
+        self.calls_transcript()
+        opened = []
+        real = open
+
+        def counting(path, *args, **kwargs):
+            opened.append(str(path))
+            return real(path, *args, **kwargs)
+
+        with mock.patch.object(ma_usage, 'open', counting, create=True):
+            code, m = ma_usage.write_snapshot(d, self.claude, datetime(2026, 10, 2), TP)
+        self.assertEqual(code, 0, m)
+        self.assertEqual([p for p in opened if p.endswith('s-1.jsonl')].__len__(), 1, opened)
+        self.assertEqual(json.loads((d / ma_usage.SNAPSHOT).read_text(encoding='utf-8'))['calls'], CALLS)
+
+    def test_printed_line_holds_the_counts(self):
+        d = self.task()
+        self.calls_transcript()
+        r = run_script(SNAP, '--task-folder', str(d), env=self.env)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(len(r.stdout.strip().splitlines()), 1, r.stdout)
+        self.assertTrue(r.stdout.strip().endswith(
+            '; L1 calls 3 (single tool 2, run-log 1); tools: Agent 2, Bash 1, Read 1'), r.stdout)
 
 
 class SnapshotScriptTest(Base):
@@ -165,6 +244,14 @@ class SnapshotScriptTest(Base):
         self.assertEqual(r.returncode, 3)
         self.assertIn('no transcript', r.stdout)
         self.assertEqual((d / ma_usage.SNAPSHOT).read_text(encoding='utf-8'), '{"windows": []}')
+
+    def test_no_step_line_with_a_session_writes_nothing(self):
+        d = self.task(log=['2026-10-01 10:00:00 step: n=1 name=Intake rev=0', LOG[2]])
+        self.transcript(entry('2026-10-01 10:01:00', 'a'))
+        r = run_script(SNAP, '--task-folder', str(d), env=self.env)
+        self.assertEqual(r.returncode, 3)
+        self.assertEqual(r.stdout.strip(), f'usage-snapshot: {d / "run-log.md"} has no step line with a session; nothing written')
+        self.assertFalse((d / ma_usage.SNAPSHOT).exists())
 
     def test_data_dir_finds_run_index(self):
         d = self.task(status='active')
@@ -186,9 +273,9 @@ class SnapshotScriptTest(Base):
         (data / 'prices.json').write_text('{"models": {"claude-opus-5-5": {"input": 1000.0}}}', encoding='utf-8')
         r = run_script(SNAP, '--task-folder', str(d), env=dict(self.env, MA_DATA_DIR=str(data)))
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertTrue(r.stdout.strip().endswith('(1 rows, \u2248 $1.00)'), r.stdout)
+        self.assertIn('(1 rows, \u2248 $1.00);', r.stdout)
         r = run_script(SNAP, '--task-folder', str(d), env=self.env)
-        self.assertTrue(r.stdout.strip().endswith('(1 rows, \u2248 $0.00)'), r.stdout)
+        self.assertIn('(1 rows, \u2248 $0.00);', r.stdout)
 
     def test_task_dir_setting_finds_docs_agent_task(self):
         d = make_task(self.root / 'proj', task='261001-probe', sub='docs/agent')

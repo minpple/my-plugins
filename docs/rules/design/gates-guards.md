@@ -7,7 +7,7 @@ Part of 4.4 (HITL gates). G2 is the sum of the guard hooks: each gives a deny, o
 - Only while the skill is running a task: a `.active` is found for the folder of the call (4.8.2) and the call comes from the session in its `session:` line, the main thread or its subagents.
 - A session that has the plugin on but runs no task gets no verdict, no record and no notice. The hooks are still registered there (F18); with no task they read `.active`, find none and end.
 - No my-agent rule sits in the user settings, and my-agent never edits them. A rule the person put there acts in every session.
-- **Session test:** `plan-approved-check.py`, `verdict-fresh-check.py`, `git-guard.py`, `permission-guard.py` and `permission-log.py` give no output for another session's call. `session-notice.py` speaks to the owner session only.
+- **Session test:** `plan-approved-check.py`, `verdict-fresh-check.py`, `git-guard.py`, `permission-guard.py`, `permission-log.py` and `popup-log.py` give no output for another session's call. `session-notice.py` speaks to the owner session only.
 - **No session test (intended):** `scope-guard.py` and `subagent-log.py` act on every `my-agent:*` agent of an active task, because a subagent's hook input may carry another session id (4.15).
 - **Broken `.active`:** the gate hooks pass, with a one-line warning from `plan-approved-check.py` and `verdict-fresh-check.py`; scope-guard denies a my-agent agent, because a task record exists and cannot be read.
 - **Outside this limit:** the one line that names the plugin, data and task folders at session start on Codex and Antigravity (4.14, 4.15), and the broken-`.active` warning.

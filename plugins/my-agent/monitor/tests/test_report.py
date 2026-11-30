@@ -78,6 +78,19 @@ class ReportTest(unittest.TestCase):
         self.assertTrue(o['purpose'].startswith('Give the report tests one task'))
         self.assertTrue(o['background'].startswith('Give the report tests one task'))   # no labels: the first paragraph
 
+    def test_base_dash_gives_no_base_commit(self):
+        from monitor import report
+        with tempfile.TemporaryDirectory() as tmp:
+            task = Path(tmp) / 'a-task'
+            task.mkdir()
+            (task / 'intake.md').write_text('Status: active\nProfile: dev\n', encoding='utf-8')
+            info = {'id': 'a-task', 'profile': 'dev', 'status': 'running'}
+            log = task / 'run-log.md'
+            log.write_text('2026-11-02 09:00:00 base: commit=- dirty=-\n', encoding='utf-8')
+            self.assertIsNone(report.build_report(Path(tmp), task, info, [])['overview']['base'])
+            log.write_text('2026-11-02 09:00:00 base: commit=0123456789abcdef dirty=clean\n', encoding='utf-8')
+            self.assertEqual(report.build_report(Path(tmp), task, info, [])['overview']['base'], '0123456')
+
     def test_criteria(self):
         c = self.full['criteria']
         self.assertEqual([r['n'] for r in c], [1, 2, 3])
@@ -704,6 +717,42 @@ class TimelineRowsTest(unittest.TestCase):
                 (task / 'run-log.md').write_text(HEAD % '09:00:00' + f'ask: gate={gate} q="Plan?" rec=Approve\n', encoding='utf-8')
                 data = report.build_report(Path(tmp), task, {'id': 'a-task', 'profile': 'dev', 'status': 'running'}, [])
                 self.assertEqual(data['gate']['id'], 'G1-B', gate)
+
+    def test_hook_answer_ends_the_waiting_gate_after_a_pregate_ask(self):
+        """A G1-B `ask` of `pre-gate.py` and the `answer` of `popup-log.py`: waiting, then not; the same as with L1's answer."""
+        from monitor import report
+        from test_events import G1B, SINGLE, PopupRecorder
+        for by_hook in (True, False):
+            with tempfile.TemporaryDirectory() as tmp:
+                r = PopupRecorder(Path(tmp) / 'p')
+                r.ask(SINGLE, by_hook)
+                r.answer(SINGLE, by_hook)
+                r.ask(G1B, by_hook)
+                task = r.log.parent
+                (task / 'intake.md').write_text('Status: active\nProfile: dev\n', encoding='utf-8')
+                meta = {'id': 'task', 'profile': 'dev', 'status': 'running'}
+                ask = report._waiting_gate(read_lines(r.log))
+                self.assertEqual(ma_schema.gate_name(ask.f['gate']), 'G1-B', by_hook)
+                self.assertEqual(report.build_report(Path(tmp), task, meta, [])['gate']['id'], 'G1-B', by_hook)
+                r.answer(G1B, by_hook)
+                self.assertIsNone(report._waiting_gate(read_lines(r.log)), by_hook)
+                self.assertIsNone(report.build_report(Path(tmp), task, meta, [])['gate'], by_hook)
+
+    def test_hook_written_q_popups_never_make_a_waiting_gate(self):
+        """The Report banner names only G1-A, G1-B and G3: a reused `ask` of a cancelled Q popup and a two-question Q
+        popup, hook-written, leave no waiting gate."""
+        from monitor import report
+        from test_events import DOUBLE, SINGLE, PopupRecorder
+        with tempfile.TemporaryDirectory() as tmp:
+            r = PopupRecorder(Path(tmp) / 'p')
+            r.ask(SINGLE, True)
+            r.ask(SINGLE, True)
+            r.answer(SINGLE, True)
+            r.ask(DOUBLE, True)
+            r.answer(DOUBLE, True)
+            kinds = [l.kind for l in read_lines(r.log)]
+            self.assertEqual(kinds, ['ask', 'answer', 'ask', 'ask', 'answer', 'answer'])
+            self.assertIsNone(report._waiting_gate(read_lines(r.log)))
 
     def test_no_steps(self):
         t = self.tl(('09:00:00', 'ask: gate=G1a q="q" rec=Confirm'), ('09:01:00', 'answer: gate=G1a choice=Confirm'))

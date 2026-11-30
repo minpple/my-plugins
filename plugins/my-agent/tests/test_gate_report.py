@@ -6,7 +6,7 @@ import unittest
 from datetime import datetime
 from pathlib import Path
 
-from helpers import L4, make_task, parse, records, rel, run_script
+from helpers import CLAUDE_HOOK_ENV, L4, make_task, parse, records, rel, run_hook, run_script
 
 import ma_gate_report
 import ma_logline
@@ -673,6 +673,94 @@ class GateReportTest(unittest.TestCase):
                 os.environ.pop(k, None)
                 if v is not None:
                     os.environ[k] = v
+
+
+SID = 's-owner'
+REC = ' (Recommended)'
+# A Q popup, an E popup, a two-question popup with one Other answer, and G1-B (its `ask` comes from `pre-gate.py`).
+# Each question: (gate, summary, option labels, index of the recommended one, the answer)
+POPUPS = [
+    [('Q', 'Which way should the sample go?', ['Left', 'Right'], 0, 'Left')],
+    [('E', 'A unit stopped; what next?', ['Retry', 'Stop'], 1, 'Retry')],
+    [('Q', 'First of two?', ['A', 'B'], 0, 'A'), ('Q', 'Second of two?', ['C', 'D'], 1, 'a typed answer')],
+    [('G1-B', 'Approve this plan?', ['Approve', 'Revise'], 0, 'Approve')],
+]
+
+
+def popup_questions(popup):
+    return [{'question': f'[3A] Execute · {gate}\n{q}', 'header': 'H', 'multiSelect': False,
+             'options': [{'label': l + (REC if i == rec else ''), 'description': 'd'} for i, l in enumerate(labels)]}
+            for gate, q, labels, rec, _answer in popup]
+
+
+class HookWrittenPopupLines(unittest.TestCase):
+    """The same popups recorded by `popup-log.py` and by the L1 commands give the same readers' result."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name).resolve()
+        self.env = dict(CLAUDE_HOOK_ENV, MA_DATA_DIR=str(self.root / 'none'), MA_GATE_REPORT_DIR=str(self.root / 'reports'),
+                        MA_CLAUDE_PROJECTS=str(self.root / 'claude'), MA_STATUSLINE_DIR=str(self.root / 'statusline'))
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def l1(self, loc, kind, *fields):
+        r = run_script(L4 / 'scripts' / 'run-log.py', kind, *fields, f'session={SID}', '--cwd', str(loc), env=self.env)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def hook(self, loc, mode, questions, answers=None):
+        ti = {'questions': questions}
+        p = {'hook_event_name': 'PreToolUse' if mode == 'pre' else 'PostToolUse', 'tool_name': 'AskUserQuestion',
+             'session_id': SID, 'tool_input': ti}
+        if answers is not None:
+            p['tool_response'] = {'questions': questions, 'answers': answers}
+        r = run_hook('popup-log.py', mode, p, loc, env=self.env)
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def build(self, name, by_hook):
+        """A project whose run-log holds the POPUPS, written by the hook (`by_hook`) or by run-log.py commands."""
+        loc = self.root / name
+        task = make_task(loc, task=TASK, session=SID)
+        for popup in POPUPS:
+            qs = popup_questions(popup)
+            if popup[0][0] == 'G1-B':   # `pre-gate.py` writes this `ask` through `run-log.py ask`, in both logs
+                self.l1(loc, 'ask', 'gate=G1-B', f'q={popup[0][1]}', f'rec={popup[0][2][popup[0][3]]}')
+            if by_hook:
+                self.hook(loc, 'pre', qs)
+                shown = {q['question']: next((o['label'] for o in q['options'] if o['label'].replace(REC, '') == a), a)
+                         for q, (*_, a) in zip(qs, popup)}   # the label as shown, else the text typed in Other
+                self.hook(loc, 'post', qs, shown)
+                continue
+            qn = lambda n: [f'qn={n}'] if len(popup) > 1 else []   # noqa: E731
+            for n, (gate, q, labels, rec, _a) in enumerate(popup, 1):
+                if gate != 'G1-B':
+                    self.l1(loc, 'ask', f'gate={gate}', *qn(n), f'q={q}', f'rec={labels[rec]}')
+            for n, (gate, _q, labels, _rec, a) in enumerate(popup, 1):
+                self.l1(loc, 'answer', f'gate={gate}', *qn(n), f'choice={a}', *([] if a in labels else ['other=1']))
+        return loc, task
+
+    def tally_rows(self, loc):
+        r = run_script(SCRIPT, 'tally', '--cwd', str(loc), env=self.env)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        rows = [[c.strip() for c in l.strip('|').split(' | ')][1:] for l in r.stdout.splitlines()
+                if l.startswith('| ') and l[2:3].isdigit()]
+        return rows, r.stdout
+
+    def test_decision_table_and_recommended_picked_are_the_same(self):
+        hook_loc, hook_task = self.build('by-hook', True)
+        l1_loc, l1_task = self.build('by-l1', False)
+        kinds = lambda t: [ln.split(' ', 2)[2].split(':', 1)[0] for ln in (t / 'run-log.md').read_text().splitlines()]  # noqa: E731
+        self.assertEqual(kinds(hook_task), kinds(l1_task))
+        hook_rows, hook_out = self.tally_rows(hook_loc)
+        l1_rows, l1_out = self.tally_rows(l1_loc)
+        self.assertEqual(len(hook_rows), 5)
+        self.assertEqual(hook_rows, l1_rows)
+        self.assertEqual([r[0] for r in hook_rows], ['Q', 'E', 'Q', 'Q', 'G1-B'])
+        self.assertEqual([r[4] for r in hook_rows], ['yes', 'no', 'yes', 'typed (Other)', 'yes'])
+        for out in (hook_out, l1_out):
+            self.assertIn('L1 lines 10, hook lines 0, G2 lines 0 left out', out)
+        self.assertEqual(sum(r[4] == 'yes' for r in hook_rows), sum(r[4] == 'yes' for r in l1_rows))
 
 
 class SegmentsTest(unittest.TestCase):

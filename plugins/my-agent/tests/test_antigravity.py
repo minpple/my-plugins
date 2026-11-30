@@ -393,6 +393,15 @@ class AntigravityModelsAndDocsTest(unittest.TestCase):
         for bad in ('fallback', 'workaround'):
             self.assertNotIn(bad, text.lower())
 
+    def test_l1_writes_popup_lines_on_antigravity(self):
+        """Criterion 4: no popup hook runs on Antigravity, so L1 writes the popup lines; the hooks table has no `popup-log.py`."""
+        text = HOSTS_AGY.read_text(encoding='utf-8')
+        row = next(l for l in text.splitlines() if l.startswith('| `AskUserQuestion` popup'))
+        self.assertIn('No popup hook runs on this host: L1 writes the `ask` line before and the `answer` line after every popup '
+                      '(recorder.md "Popup lines")', row)
+        self.assertNotIn('popup-log.py', (REPO / 'hooks.json').read_text(encoding='utf-8'))
+        self.assertNotIn('popup-log.py', (L4 / 'scripts' / 'build-antigravity.py').read_text(encoding='utf-8'))
+
     def test_hosts_antigravity_g3_commit_is_asked(self):
         """Q49, criterion 10: the commit exception is Claude Code only; the branch cleanup is the same."""
         text = HOSTS_AGY.read_text(encoding='utf-8')

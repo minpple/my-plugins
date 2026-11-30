@@ -15,6 +15,13 @@ all summed, in the same four keys: Codex counts cached and cache-written tokens 
 (`total_tokens` = input + output), so `input_tokens` here is the input less those two, as Claude counts it. The model
 of a record is the `turn_context` model of its turn. Codex has no per-response cost, so cost is tokens times
 `prices.json`; a model without a row has no cost.
+
+The snapshot also counts the L1 calls of a task (`count_calls`): over the step windows, on every Claude session of
+the task, the main-chain assistant entries (`isSidechain` true is skipped) give the distinct `message.id` (L1 calls),
+the calls with exactly one `tool_use` block, the tool uses per tool name and the `Bash` uses that run `run-log.py`.
+The blocks of one message sit on several lines, so each is counted once by its `tool_use` id. They are saved under
+the top-level key `calls` of `main-usage.json`. A Codex record has no such entries: it adds no counts and the
+message names the session.
 """
 import json
 from datetime import datetime, timedelta
@@ -161,16 +168,26 @@ def find_transcript(root: Path, session):
     return hits[0] if hits else None
 
 
-def read_transcripts(paths) -> list:
+def raw_lines(path, cache=None) -> list:
+    """The lines of a transcript as bytes. With a `cache` dict the file is read once and later calls reuse the lines."""
+    if cache is not None and path in cache:
+        return cache[path]
+    with open(path, 'rb') as fh:
+        lines = fh.readlines()
+    if cache is not None:
+        cache[path] = lines
+    return lines
+
+
+def read_transcripts(paths, cache=None) -> list:
     """(ts, model, usage) per response of the transcripts together, the last line of a response ID winning."""
     msgs = {}
     for path in paths:
-        with open(path, 'rb') as fh:
-            for i, raw in enumerate(fh):
-                got = parse_entry(raw)
-                if got:
-                    mid, ts, model, usage = got
-                    msgs[mid or f'{path}@{i}'] = (ts, model, usage)
+        for i, raw in enumerate(raw_lines(path, cache)):
+            got = parse_entry(raw)
+            if got:
+                mid, ts, model, usage = got
+                msgs[mid or f'{path}@{i}'] = (ts, model, usage)
     return list(msgs.values())
 
 
@@ -196,11 +213,76 @@ def read_log(log: Path) -> list:
     return out
 
 
-def measure(task_dir: Path, root: Path):
-    """(sessions, missing sessions, {(rev, step): {model: usage}}) of a task treated as finished."""
+def task_windows(task_dir: Path) -> list:
+    """`windows` of a task treated as finished."""
     lines = read_log(Path(task_dir) / 'run-log.md')
-    enter = step_enter(lines)
-    wins = windows(enter, lines[-1][0] if lines else None, running=False)
+    return windows(step_enter(lines), lines[-1][0] if lines else None, running=False)
+
+
+def count_calls(paths, wins, seen, cache=None):
+    """Add the L1 calls of the Claude transcripts `paths` that fall in `wins` ((start, end, key) windows) to `seen`:
+    {'msgs': {message id: set of tool_use ids}, 'tools': {tool_use id: (name, runs run-log.py)}}."""
+    for path in paths:
+        for raw in raw_lines(path, cache):
+            if b'"assistant"' not in raw:
+                continue
+            try:
+                e = json.loads(raw)
+                msg = e.get('message') or {}
+                if e.get('type') != 'assistant' or e.get('isSidechain') or not msg.get('id'):
+                    continue
+                ts = datetime.fromisoformat(e['timestamp'].replace('Z', '+00:00')).astimezone().replace(tzinfo=None)
+                content = msg.get('content')
+                blocks = [b for b in content if isinstance(b, dict)] if isinstance(content, list) else []
+            except (ValueError, KeyError, TypeError, AttributeError):
+                continue
+            if not any(ts >= s and (en is None or ts < en) for s, en, _ in wins):
+                continue
+            ids = seen['msgs'].setdefault(msg['id'], set())
+            for b in blocks:
+                if b.get('type') == 'tool_use' and b.get('id'):
+                    ids.add(b['id'])
+                    cmd = b['input'].get('command') if isinstance(b.get('input'), dict) else None
+                    seen['tools'][b['id']] = (str(b.get('name')), b.get('name') == 'Bash'
+                                              and isinstance(cmd, str) and 'run-log.py' in cmd)
+
+
+def measure_calls(task_dir: Path, root: Path, cache=None):
+    """({'l1', 'single_tool', 'run_log', 'tools'}, Codex session ids) of a task treated as finished. A session with
+    no Claude transcript adds no counts; one with a Codex record is returned in the second value. `cache` is the
+    dict of `raw_lines`."""
+    wins = task_windows(task_dir)
+    seen, codex = {'msgs': {}, 'tools': {}}, []
+    for sess in sorted({w[0] for w in wins if w[0]}):
+        paths = find_transcripts(root, sess)
+        if paths:
+            count_calls(paths, [(s, e, k) for ss, s, e, k in wins if ss == sess], seen, cache)
+        elif ma_host.codex_record(sess) is not None:
+            codex.append(sess)
+    tools = {}
+    for name, _ in seen['tools'].values():
+        tools[name] = tools.get(name, 0) + 1
+    calls = {'l1': len(seen['msgs']), 'single_tool': sum(1 for ids in seen['msgs'].values() if len(ids) == 1),
+             'run_log': sum(1 for _, rl in seen['tools'].values() if rl),
+             'tools': dict(sorted(tools.items(), key=lambda x: (-x[1], x[0])))}
+    return calls, codex
+
+
+def calls_text(calls, codex) -> str:
+    """The counts part of the snapshot message, and a note for each Codex session."""
+    parts = []
+    if calls['l1'] or not codex:
+        parts.append(f'L1 calls {calls["l1"]} (single tool {calls["single_tool"]}, run-log {calls["run_log"]})')
+        if calls['tools']:
+            parts.append('tools: ' + ', '.join(f'{k} {v}' for k, v in calls['tools'].items()))
+    parts += [f'calls not counted for Codex session {s}' for s in codex]
+    return '; '.join(parts)
+
+
+def measure(task_dir: Path, root: Path, cache=None):
+    """(sessions, missing sessions, {(rev, step): {model: usage}}) of a task treated as finished. `cache` is the dict
+    of `raw_lines`."""
+    wins = task_windows(task_dir)
     sessions = sorted({w[0] for w in wins if w[0]})
     missing, out = [], {}
     for sess in sessions:
@@ -209,7 +291,7 @@ def measure(task_dir: Path, root: Path):
         if not paths and codex is None:
             missing.append(sess)
             continue
-        msgs = read_transcripts(paths) if paths else read_codex(codex, sess)
+        msgs = read_transcripts(paths, cache) if paths else read_codex(codex, sess)
         got = sum_windows(msgs, [(s, e, k) for ss, s, e, k in wins if ss == sess])
         for key, models in got.items():
             for model, usage in models.items():
@@ -219,10 +301,13 @@ def measure(task_dir: Path, root: Path):
     return sessions, missing, out
 
 
-def to_json(sessions, usage, now: datetime) -> dict:
+def to_json(sessions, usage, now: datetime, calls=None) -> dict:
     rows = [{'rev': rev, 'step': n, 'model': model, 'usage': u}
             for (rev, n), models in sorted(usage.items()) for model, u in sorted(models.items(), key=lambda x: str(x[0]))]
-    return {'written': now.strftime('%Y-%m-%d %H:%M:%S'), 'sessions': sessions, 'windows': rows}
+    data = {'written': now.strftime('%Y-%m-%d %H:%M:%S'), 'sessions': sessions, 'windows': rows}
+    if calls is not None:
+        data['calls'] = calls
+    return data
 
 
 def read_snapshot(task_dir: Path):
@@ -239,17 +324,20 @@ def read_snapshot(task_dir: Path):
 
 
 def write_snapshot(task_dir: Path, root: Path, now: datetime, prices=None):
-    """(0, message) after writing `<task>/main-usage.json`, or (3, cause) when nothing was written.
+    """(0, message) after writing `<task>/main-usage.json`, or (3, cause) when nothing was written. The message is one
+    line: the rows and cost, then the call counts (`calls_text`).
 
     `prices` is a `models` table; None loads the shared one (bundled, or the data folder override)."""
     task_dir = Path(task_dir)
-    sessions, missing, usage = measure(task_dir, root)
+    cache = {}
+    sessions, missing, usage = measure(task_dir, root, cache)
     target = task_dir / SNAPSHOT
     if not sessions:
         return 3, f'{task_dir / "run-log.md"} has no step line with a session; nothing written'
     if missing:
         return 3, f'no transcript for session {", ".join(missing)}; nothing written'
-    data = to_json(sessions, usage, now)
+    calls, codex = measure_calls(task_dir, root, cache)
+    data = to_json(sessions, usage, now, calls)
     try:
         target.write_text(json.dumps(data, indent=1) + '\n', encoding='utf-8')
     except OSError as exc:
@@ -259,4 +347,4 @@ def write_snapshot(task_dir: Path, root: Path, now: datetime, prices=None):
     costs = [ma_prices.cost(prices, w['model'], w['usage']) for w in data['windows']]
     costs = [c for c in costs if c is not None]
     shown = f', ≈ ${round(sum(costs), 2):.2f}' if costs else ''
-    return 0, f'saved: {target} ({len(data["windows"])} rows{shown})'
+    return 0, f'saved: {target} ({len(data["windows"])} rows{shown}); {calls_text(calls, codex)}'
