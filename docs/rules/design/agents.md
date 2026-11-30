@@ -21,7 +21,7 @@ L2: 6, L3: 4, 10 in all. The definition files sit in `l2-design-judge/agents/` (
 - **L2 layout:** an L2 definition states each common rule once, before its per-profile sections, which hold only what differs.
 - **Naming rules:** the call name `my-agent:<name>` satisfies the `my-` prefix rule (CLAUDE.md).
 - **Language:** working files and reports are English, with the headings and marker lines of the file formats kept. Text inside the deliverable follows the request's language unless the project's instructions fix one.
-- **effort:** fixed in the definition. L2 is high, because a mistake in judging or design is costly to undo. The platform's order is `CLAUDE_CODE_EFFORT_LEVEL` > the call's `effort` argument > the definition > the session effort. L1 has no `effort:` and follows the session.
+- **effort:** fixed in the definition. L2 is high. The platform's order is `CLAUDE_CODE_EFFORT_LEVEL` > the call's `effort` argument > the definition > the session effort. L1 has no `effort:` and follows the session.
 - **Presets:** a task may use a named preset from `agent-models.json` in the data folder.
   - Format: `{"<profile>": {"<preset>": {"<agent>": {"model": "…", "effort": "…"}}}}`. Models are opus, sonnet, haiku, fable; efforts are low, medium, high, xhigh, max. A missing key keeps the definition value. A missing, empty or `{}` file means no preset. Any unknown name rejects the whole file.
   - A call passes `model` and `effort` only for the fields where the preset differs from the definition (the `pass=` column of `agent-models.py show`), and none without a preset. The coder's retry on opus beats the preset's model.
@@ -45,6 +45,7 @@ L2: 6, L3: 4, 10 in all. The definition files sit in `l2-design-judge/agents/` (
   - architect: each test to add carries `(criterion <n>)` or `(exception: <case>)`. A unit that adds or renames an agent, skill or hook carries `- Plugin reload: needed (<what>)`.
   - coder: the report has a `Test first` line and may end with `Notes for later units:` and at most 10 lines (4.7.6). After a write-guard deny it reports `PARTIAL` and never retries the write another way.
   - writer: a call with `Gate report: G1-B` or `Gate report: G3` and no `Work unit:` line writes `report/G1-B.md` or `report/G3.md` (4.4).
+- **Tests kept:** the coder fixes the implementation, never deletes, skips or loosens a test to make a check pass, and names each existing test it changes on a `Tests changed` line. For the reviewer, a test the diff deletes, skips or loosens is a BLOCKER unless the plan changes what it asserts or it contradicts a criterion.
 - **Criteria only L1 can meet after G3** (the final save path, the blueprint update) are not Verify criteria: scope-reviewer and plan-reviewer flag one as a SHOULD-FIX.
 - **read and write path limits:** `tools` cannot limit paths, so the plugin hook `scope-guard.py` limits them per `agent_type` (F9). It applies only to `my-agent:` agents of an active task (F18) and has `onFailure: block`.
   - L2 default: reads the task location, writes only its own result file, Bash that only reads and checks, no web.
@@ -70,8 +71,8 @@ Detail (under `plugins/my-agent/`): `l2-design-judge/agents/*.md`, `l3-workers/a
 
 **Why a plugin**
 
-- Only a plugin can point to agent files in an arbitrary folder (F16), so the definitions stay in the level folders. No symlink is made under `~/.claude/agents/` or `~/.claude/skills/`: the skill would be loaded twice.
-- The repository is a marketplace with the plugin inside it at `plugins/my-agent`, because a marketplace path cannot point outside its folder. Added by local path it is read in place (F17): the repository files are the installed copy.
+- Only a plugin can point to agent files in an arbitrary folder (F16), so the definitions stay in the level folders. No symlink is made under `~/.claude/agents/` or `~/.claude/skills/`.
+- The repository is a marketplace with the plugin inside it at `plugins/my-agent`. Added by local path it is read in place (F17): the repository files are the installed copy.
 
 **Plugin manifest (`.claude-plugin/plugin.json`)**
 
@@ -111,7 +112,7 @@ Detail (under `plugins/my-agent/`): `l2-design-judge/agents/*.md`, `l3-workers/a
 **What stays in settings (`~/.claude/settings.json`)**
 
 - Only `my-agent@my-plugins` in `enabledPlugins`, written by the install command.
-- No permission rules: plugin settings accept only `agent` and `subagentStatusLine`, and user-settings rules would act in every session, so `permission-guard.py` applies the list during a task (4.4, 4.12).
+- No permission rules: `permission-guard.py` applies the list during a task (4.4, 4.12).
 - An edit of this file needs the person's approval and a backup first.
 
 **Install (once, with user approval)**

@@ -531,3 +531,15 @@
 11. The Codex hook-health check at Intake also watches the permission guard, so a guard that does not run is reported as `permission-guard (missing)` [check: command] → `test_hook_health.py` (Ran 8 OK)
 12. The README pair and the two feature pages say the guard acts on every host (Claude Code, Codex, Antigravity), with the same content in English and Korean [check: command] → `tests/test_readme_pages.py` `test_pages_say_the_permission_guard_acts_on_every_host` (root suite Ran 120 OK)
 13. my-agent is 0.38.3 in every version place, and the plugin suite (Ran 958 and 1112), the root suite (Ran 120), the three generator checks and the strict plugin validation (plugin folder and repository root) pass [check: command] → `test_version_sync.py` (Ran 3 OK); `grep -n '"version"'` (0.38.3 three times), README.md:9, README-ko.md:9; `build-docs.py --check`, `build-codex.py --check`, `build-antigravity.py --check` exit 0; `claude plugin validate . --strict` passed in both places
+
+## Tests kept by coder and reviewer
+- Purpose: A failing test is fixed in the implementation, not by deleting, skipping or loosening the test; the reviewer catches a weakened test from the diff. Used by L1 dev tasks (coder in 3A, reviewer in 4B) and by people reading `docs/rules/`, who also get the order that holds when two kinds of record disagree.
+- Where: plugins/my-agent/l3-workers/agents/coder.md, plugins/my-agent/l2-design-judge/agents/reviewer.md, plugins/my-agent/codex/agents/, plugins/my-agent/antigravity/agents/, docs/rules/design/agents.md, docs/rules/policy/memory-and-records.md, plugins/my-agent/tests/test_agents.py
+- Tasks: direct-261130-tests-kept
+- Updated: 2026-11-30
+
+1. The coder fixes the implementation when a test fails, changes an existing test only when the test is wrong or the plan changes the behavior it asserts, never deletes, skips or loosens a test to make a check pass, and reports each changed test on a `Tests changed` line [check: command] → `test_agents.py` `test_coder_does_not_weaken_tests`
+2. In the dev code review, a test the diff deletes, skips or loosens is a BLOCKER unless the plan changes the behavior it asserts or the old assertion contradicts a completion criterion [check: command] → `test_agents.py` `test_reviewer_blocks_a_weakened_test`
+3. Design 4.5 states the standard ("Tests kept"), and `agents.md` stays under 15,000 characters (14,982) [check: command] → `test_design_states_the_test_integrity_standard`, `test_every_design_file_is_at_most_15000_characters`
+4. When two kinds of record disagree, the rules (`docs/rules/`, `CLAUDE.md`) hold over `docs/blueprint/`, which holds over a memory, a handoff note or a task record; a disagreement is reported and the lower document corrected [check: file] → docs/rules/policy/memory-and-records.md
+5. my-agent is 0.38.4 in every version place; the plugin suite (Ran 961 and 1112), the root suite (Ran 120), the three generator checks and the strict validation pass [check: command] → `test_version_sync.py`; `build-docs.py --check`, `build-codex.py --check`, `build-antigravity.py --check`

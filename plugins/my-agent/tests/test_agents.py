@@ -286,6 +286,33 @@ class AgentsTest(unittest.TestCase):
         self.assertIn('timeout', coder)
         self.assertIn('run_in_background', coder)
 
+    def test_coder_does_not_weaken_tests(self):
+        """Coder fixes the implementation, never deletes, skips or loosens a test, and reports a changed test."""
+        coder = self._agent('coder')
+        rules = coder.split('## Rules')[1].split('\n## ')[0]
+        self.assertIn('When a test fails, fix the implementation', rules)
+        self.assertIn('only when the test is wrong or the plan changes the behavior it asserts', rules)
+        self.assertIn('Never delete, skip or loosen a test', rules)
+        done = coder.split('## When done')[1].split('\n## ')[0]
+        self.assertIn('- Tests changed: ', done)
+        self.assertIn('wrong test', done)
+        self.assertIn('plan changes the behavior', done)
+
+    def test_reviewer_blocks_a_weakened_test(self):
+        """Reviewer judges a deleted, skipped or loosened test as a BLOCKER, from the diff and not from the coder's report."""
+        rev = self._agent('reviewer')
+        dev = rev.split('### Dev (dev)')[1].split('\n## ')[0]
+        line = next(l for l in dev.splitlines() if 'deletes, skips or loosens' in l)
+        self.assertIn('BLOCKER', line)
+        self.assertIn('unless the plan changes the behavior it asserts or the old assertion contradicts a completion criterion', line)
+
+    def test_design_states_the_test_integrity_standard(self):
+        """4.5: the standard both definitions follow is in the design file."""
+        arch = (REPO.parent.parent / 'docs' / 'rules' / 'design' / 'agents.md').read_text(encoding='utf-8')
+        self.assertIn('`Tests changed` line', arch)
+        self.assertIn('never deletes, skips or loosens a test to make a check pass', arch)
+        self.assertIn('a test the diff deletes, skips or loosens is a BLOCKER', arch)
+
     def test_bash_agents_use_absolute_paths(self):
         """Every agent with Bash uses absolute paths and does not rely on an earlier cd."""
         for name in ('coder', 'explorer', 'verifier', 'reviewer'):
