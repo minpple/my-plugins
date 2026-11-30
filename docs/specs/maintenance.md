@@ -14,8 +14,9 @@ The person maintains the system. A symptom points to one level, and the fix is m
 **Maintenance records and when to step in**
 
 - **Decision records and backlog (`docs/decisions/`, `docs/backlog/`):** a dependence on external behavior, a point to watch or an accepted limit is written in a decision record; an open risk or a probe still to run is a `next` item in the backlog.
-- **Feedback file:** improvement points are kept with their level in `<data folder>/feedback.md`, written only through `feedback.py`. It has the sections `## Open` and `## Done`, one line per item: `- [open|done] L<1-4> <YYYY-MM-DD> <task-id>: <text>`. Closing an item moves it to `## Done` with what fixed it.
-- **Signal:** 4 or more open items in one level mean that level needs cleanup; the Recorder tells the person.
+- **Feedback file:** improvement points are kept with their level in `<data folder>/feedback.md`, written only through `feedback.py`. It has the sections `## Open` and `## Done`, one line per item: `- [open|done] L<1-4> <YYYY-MM-DD> <task-id>: <text>`. An open item may end with ` (again: <task-id>, <task-id>)`, the tasks it recurred in; a line without it is an item met in one task. Closing an item moves it to `## Done` with what fixed it.
+- **Filing:** before it files a point (a `clear` suggestion of the gate report, another improvement of the task, a missing-call improvement), the retrospective reads the open items of that point's level. A new problem becomes a new item; a problem an open item already describes gets no new line, and the task ID is recorded on that item; a suggestion that asks for no change is not filed. L1 judges whether two points are the same problem: it records a recurrence only when the open item clearly describes the same problem and files a new item when in doubt. The script never merges by likeness of text. A `clear` point that L1 also found itself is filed once.
+- **Signal:** an open item met in 3 or more tasks (the task that filed it and 2 or more recurrences) is shown to the person by the Recorder. The count of open items per level is not a signal. Nothing closes, deletes or expires an item by itself; the person sees the closings before they run.
 - A component that caught nothing over several tasks is a candidate for removal (4.1).
 
 **Retrospective**
@@ -28,9 +29,9 @@ Every task ends with a retrospective in ④ Accept, after the G3 take, in every 
 | 2 | Tally of the gate decisions and metrics into `gate-tally.md` | L4 `gate-report.py tally` |
 | 3 | Interpretation into `gate-report.md`: a 3-line summary, the decision table, 3–5 tendencies, suggested improvements | L2 `my-agent:gate-analyst` |
 | 4 | The check before anything leaves (4.12), then the copy to `<data folder>/gate-report/<task-id>.md`; the two paths and the summary are shown in the chat | L1, L4 `gate-report.py copy` |
-| 5 | Feedback items: each suggestion marked `clear` (L1), other improvement points of the task at their level, and one L2 item when `Judge misses` is above 0 | L1, `feedback.py` |
-| 6 | Count of open feedback items per level | L4 `feedback.py count` |
-| 7 | Missing-call check and mode check (4.7.2); each missing call is an L4 item | L4 `gate-report.py check` |
+| 5 | Feedback: each suggestion marked `clear` (L1), other improvement points of the task at their level, each filed as a new item, recorded as a recurrence on an open item, or not filed; and one L2 item when `Judge misses` is above 0, always filed with `add L2` | L1, `feedback.py` |
+| 6 | Count of open feedback items per level and the open items met in 3 or more tasks | L4 `feedback.py count` |
+| 7 | Missing-call check and mode check (4.7.2); each missing call is filed as in row 5, at L4 | L4 `gate-report.py check` |
 | 8 | Snapshot of the main session's tokens per step and its L1 call counts over the step windows: calls, calls with a single tool use, tool uses per tool kind, shell calls that run the run-log script (4.8.2) | L4 `usage-snapshot.py` |
 | 9 | In a task worktree: the task log is copied to the main checkout (4.6) | L4 `task-log-copy.py` |
 | 10 | Cleanup: the `Cd(...)` rule (4.6), `.active` and the task's line in `active-index.json`; in the dev profile, last of all, the task branch cleanup (4.4) | L1, L4 |

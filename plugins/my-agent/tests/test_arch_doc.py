@@ -317,6 +317,14 @@ class ArchDocTest(unittest.TestCase):
         self.assertIn('caught nothing over several tasks is a candidate for removal', section)
         self.assertIn('Judge misses', section)
 
+    def test_maintenance_section_states_the_feedback_recurrence_standard(self):
+        section = self.section('### 4.11 ', '### 4.12 ')
+        self.assert_words(section, ['(again: <task-id>, <task-id>)', 'met in one task', 'a new item',
+                                    'the task ID is recorded on that item', 'asks for no change is not filed', 'L1 judges',
+                                    'files a new item when in doubt', 'never merges by likeness of text', 'filed once',
+                                    '3 or more tasks', 'is not a signal', 'Nothing closes, deletes or expires an item by itself'])
+        self.assertNotIn('4 or more open items', section)
+
     def test_maintenance_section_says_a_broken_permission_guard_blocks_every_tool_on_antigravity(self):
         section = self.section('### 4.11 ', '### 4.12 ')
         self.assertIn('a broken permission-guard blocks Bash, Read, Grep, Glob and MCP tools on Claude Code and Codex, and every tool call on Antigravity', section)

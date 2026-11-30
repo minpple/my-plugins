@@ -195,6 +195,15 @@ if __name__ == '__main__':
     unittest.main()
 
 
+class FeedbackSignalPages(unittest.TestCase):
+    def test_signal_is_the_recurrence_review_line_in_both_pages(self):
+        en, ko = read('index.html'), read('index-ko.html')
+        self.assertNotIn('4 or more open improvements', en)
+        self.assertNotIn('열린 개선점이 4개 이상', ko)
+        self.assertGreaterEqual(en.count('REVIEW:'), 1)
+        self.assertEqual(en.count('REVIEW:'), ko.count('REVIEW:'))
+
+
 class GateReportPageItems(unittest.TestCase):
     """The popup label line and the gate report changes appear in both pages alike."""
 

@@ -7,7 +7,7 @@ L1 reads this file on `/my-agent status` and `/my-agent continue` (SKILL.md "Pro
 1. Find the task location: the git root of the folder you ran in → `<data folder>/active-index.json` → `<data folder>`.
 2. Collect `Status:` and `Request:` from `<task_dir>/*/intake.md` and show them as a table. Only the running task and the 4 with the most recent task ID dates; `status all` shows every task.
 3. If `.active` exists, add that task's phase and gate state: G1-B from the `Approved` line in `plan.md` `## Approval`, G3 from `intake.md` `Status: done`.
-4. Add the number of open improvements per level: the output of `python3 "${CLAUDE_PLUGIN_ROOT}/l4-tools-guards/scripts/feedback.py" count --data-dir "<data folder>"` (and its `REVIEW:` lines, if any).
+4. Show the output of `python3 "${CLAUDE_PLUGIN_ROOT}/l4-tools-guards/scripts/feedback.py" count --data-dir "<data folder>"`: the count line and each `REVIEW:` line (the per-item lines and the `more` line).
 5. If there are more than 20 task folders, add one line: "N task folders. To clean up, delete or move them yourself". Delete nothing.
 6. status only reads. It does not write to the run-log.
 

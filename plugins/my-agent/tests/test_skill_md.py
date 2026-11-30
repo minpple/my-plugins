@@ -245,6 +245,31 @@ class SkillMdTest(unittest.TestCase):
             self.assertLess(part.index('Status: done'), part.index('"Retrospective"'))
             self.assertLess(part.index('"Retrospective"'), part.index('`.active` and'))
 
+    def test_retro_feedback_filing_follows_recurrence_standard(self):
+        retro = self.retro[self.retro.index('## Retrospective'):]
+        fb = 'python3 "${CLAUDE_PLUGIN_ROOT}/l4-tools-guards/scripts/feedback.py"'
+        dd = '--data-dir "<data folder>"'
+        item5 = retro[retro.index('\n5. '):retro.index('\n6. ')]
+        item6 = retro[retro.index('\n6. '):retro.index('\n7. ')]
+        item7 = retro[retro.index('\n7. '):retro.index('\n8. ')]
+        for item, level in ((item5, 'L<n>'), (item7, 'L4')):
+            for cmd in (f'{fb} list {level} {dd}', f'{fb} again <n> <task-id> {dd}'):
+                self.assertIn(cmd, item)
+        self.assertIn(f'{fb} add L1 <task-id> "<improvement>" {dd}', item5)
+        self.assertIn(f'{fb} add L<n> <task-id> "<improvement>" {dd}', item5)
+        self.assertIn(f'{fb} add L4 <task-id> "<improvement>" {dd}', item7)
+        self.assertNotIn('`add L<1-4>`', item5)
+        self.assertIn('asks for no change is not filed', item5)
+        self.assertIn('When unsure, file a new item', item5)
+        self.assertIn('skip filing the `clear` suggestions', item5)
+        self.assertIn('own points still follow the three cases', item5)
+        self.assertIn('each `REVIEW:` line', item6)
+        self.assertNotIn('4 or more open improvements', item6)
+        self.assertNotIn('--task-dir', item5 + item6)
+        item4 = self.resume[self.resume.index('\n4. Show the output of `python3 "${CLAUDE_PLUGIN_ROOT}/l4-tools-guards/scripts/feedback.py"'):].split('\n5. ')[0]
+        self.assertIn('each `REVIEW:` line', item4)
+        self.assertNotIn('open improvements per level', item4)
+
     def test_usage_snapshot_before_active_cleanup(self):
         """4.8.2 "Task records over time": the snapshot runs while `.active` still names the task, on accept and abort."""
         cmd = 'l4-tools-guards/scripts/usage-snapshot.py"'
