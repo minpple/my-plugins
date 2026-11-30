@@ -85,7 +85,7 @@ Detail (under `plugins/my-agent/`): `skills/my-agent/SKILL.md`, `l1-orchestratio
 - **Writes outside the working directory:** after G1-B approval `plan-approved-check.py` asks about a write outside the task location, the data folder and the path the scope declares (`- Deliverable location:` or `- Save path:`). The retrospective copy folder (`<data folder>/gate-report/`, or `$MA_GATE_REPORT_DIR`) passes.
 - **`deny` rules:** 21 `Read` rules for secret files: `.env` and its environment variants (not the template files), `*.pem`, `*.key`, `*.p12`, `~/.ssh`, `~/.aws`, `~/.gnupg`, `~/.kube`, `~/.config/gh`, `~/.config/gcloud`, `~/.docker/config.json`, `~/.netrc`, `~/.npmrc`, `~/.pypirc` and `~/.git-credentials`.
 - **Who answers:** the person, always; delegated approval never answers G2. A risky action is allowed once only, never for the session (F3).
-- **One exception:** in the dev profile the person's own G3 `Commit` answer approves the one task commit that follows it (`gates-g3.md`). Every push still asks.
+- **One exception:** in the dev profile the person's own G3 `Commit` answer approves the one task commit that follows it, on Claude Code only (`gates-g3.md`). Every push still asks.
 - **On Codex:** a gate hook's ask stops the call; L1 asks in a G2 popup (`Allow once` / `Deny`) that it never answers itself, and one answer releases one call (4.14).
 - **Install:** the list is `permissions/permissions.json`, read only by `permission-guard.py`; nothing is merged into the user settings. The git guard and the verdict freshness hook add their own asks and denies (`gates-guards.md`, `gates-g3.md`).
 

@@ -20,7 +20,7 @@ Part of 4.4 (HITL gates). G2 is the sum of the guard hooks: each gives a deny, o
 | `plan-approved-check.py` | Main session of the task | Before approval: the hard gate (`gates.md`). After approval: asks about a write outside the task location | All |
 | `verdict-fresh-check.py` | Main session; the G3 record deny also covers subagents | Stale judgment: asks about a commit, denies a deliver (`gates-g3.md`). Denies writes of the check record and the G3 record | All |
 | `git-guard.py` | Main session and subagents | Denies and asks about `git push` and `git commit` forms | All |
-| `permission-guard.py` | Main session and subagents | The `ask` and `deny` list; allows the person's G3 commit | Claude Code only |
+| `permission-guard.py` | Main session and subagents | The `ask` and `deny` list; allows the person's G3 commit (Claude Code only) | All |
 | `scope-guard.py` | `my-agent:*` agents | Read and write roots per role, secret paths (4.5, 4.12) | All |
 
 - Every gate hook is a plugin `PreToolUse` hook with `onFailure: block`: an error or a timeout blocks the call. In return a hook with no task ends at once, so a hook bug does not block unrelated work.
@@ -35,7 +35,8 @@ Part of 4.4 (HITL gates). G2 is the sum of the guard hooks: each gives a deny, o
 - **Bash rules** are compared with every simple command of the line, with assignments and prefix words removed and `sh -c` and `eval` bodies read in place. A command that does not tokenize is cut at its separators and each piece compared.
 - **Read rules** cover the path of `Read`, `Grep` and `Glob` and every path a Bash command names, compared without case, as written and as resolved.
 - **Verdicts:** a `deny` rule denies; an `ask` rule is a G2 ask. The one exception is the person's own G3 commit (`gates-g3.md`).
-- **`bypassPermissions`:** an ask becomes a deny, because Claude Code may run a hook ask there without a prompt. A task cannot commit, push or install in that mode.
+- **Host delivery:** the same list and verdicts on every host, through `ma_host`. On Codex and Antigravity a subagent's ask is a deny, because nobody can answer it there; on Claude Code a subagent's ask stays an ask, shown in the main session (F3).
+- **`bypassPermissions`:** on any host whose input carries the mode, an ask becomes a deny, because Claude Code may run a hook ask there without a prompt. A task cannot commit, push or install in that mode.
 
 **Git guard**
 

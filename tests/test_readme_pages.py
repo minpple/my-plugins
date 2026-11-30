@@ -94,6 +94,17 @@ class ReadmePagesTest(unittest.TestCase):
             for word in words[path.name] + ('permission-guard.py', '0.26.0', '`bypassPermissions`'):
                 self.assertIn(word, text, path.name)
 
+    def test_pages_say_the_permission_guard_acts_on_every_host(self):
+        old = ('`permissions.json` on Claude Code', 'Claude Code에서 적용합니다', 'applies the confirmation list on Claude Code',
+               'Claude Code에서 적용하며')
+        for path in (REPO / 'README.md', REPO / 'README-ko.md', REPO / 'docs' / 'index.html',
+                     REPO / 'docs' / 'index-ko.html'):
+            text = read(path)
+            windows = [text[m.start():m.start() + 700] for m in re.finditer('permission-guard.py', text)]
+            self.assertTrue(any('Codex' in w and 'Antigravity' in w for w in windows), path.name)
+            for word in old:
+                self.assertNotIn(word, text, path.name)
+
 if __name__ == '__main__':
     unittest.main()
 

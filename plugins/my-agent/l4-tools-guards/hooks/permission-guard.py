@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Plugin hook (hooks.json, PreToolUse: Bash, Read, Grep, Glob and MCP tools): apply the `ask` and `deny` rules of
-`permissions/permissions.json` while a task is active (architecture 4.4 "Permission guard").
+"""Plugin hook (hooks.json, PreToolUse: Bash, Read, Grep, Glob and MCP tools; every tool on Antigravity): apply the
+`ask` and `deny` rules of `permissions/permissions.json` while a task is active (architecture 4.4 "Permission guard").
 
 A plugin cannot ship permission rules, and rules merged into the user settings would act in every session. This hook
 reads the list and gives the verdict itself, so the rules act only during a my-agent task: for a call of the session
 that owns the active task, the main thread and its subagents. No task, a broken `.active` and another session's call
-give no output.
+give no output (on Antigravity the pass-through answer `{"decision":"allow"}`).
 
 Rules, in the permission rule syntax (a rule in any other form is an error):
 - `Bash(<text>:*)`: a simple command that is `<text>` or starts with `<text>` and a space.
@@ -20,15 +20,23 @@ Rules, in the permission rule syntax (a rule in any other form is an error):
 Verdicts: a `deny` rule is a deny and wins over any ask; an `ask` rule is a G2 ask. With `permission_mode`
 `bypassPermissions` an ask becomes a deny (Claude Code may run a hook ask there without a prompt).
 
-The one exception to "every `git commit` asks" (architecture 4.4 "Permission guard", Q49): after the deny rules and in
-front of the ask rules, a commit-shaped Bash command while the G3 record `g3-answer.json` is live (the person's counted
-popup answer, written by the hook `g3-answer.py`) gets `allow` when `ma_g3.evidence` holds (a qualifying
-`git commit -m '…'`, this task and session, no subagent, not `bypassPermissions`, and a session transcript that
-confirms the record) and `ma_g3.use_up` could mark the record used. The first commit attempt uses the answer up,
-allowed or asked. Every other case, an error included, falls through to the ask rules. Pushes are never touched.
+On Codex and Antigravity a subagent's ask (a call with `agent_id`) is a deny, as nobody can answer it there (the text
+says L1 handles the action); a main-session ask is exit 2 with a G2 `ask` line on Codex and `force_ask` on Antigravity.
 
-It acts on Claude Code only: on Codex and Antigravity it prints nothing and exits 0. Any error → exit 2 with
-`permission-guard: <Type>: <message>`, so the call is blocked.
+The one exception to "every `git commit` asks" (architecture 4.4 "Permission guard", Q49), on Claude Code only (the G3
+record is neither read nor used on another host): after the deny rules and in front of the ask rules, a commit-shaped
+Bash command while the G3 record `g3-answer.json` is live (the person's counted popup answer, written by the hook
+`g3-answer.py`) gets `allow` when `ma_g3.evidence` holds (a qualifying `git commit -m '…'`, this task and session, no
+subagent, not `bypassPermissions`, and a session transcript that confirms the record) and `ma_g3.use_up` could mark the
+record used. The first commit attempt uses the answer up, allowed or asked. Every other case, an error included, falls
+through to the ask rules. Pushes are never touched.
+
+Hosts go through `ma_host` as in `git-guard.py`: Claude Code gets the hook JSON; Codex gets the deny JSON with exit 0
+and an ask as exit 2 with a G2 `ask` run-log line; Antigravity gets `deny` or `force_ask`. Parsing first leaves the
+Codex hook-health mark. A tool is judged by the name the host gives it (MCP rules carry Claude Code's names). Any error
+→ exit 2 with `permission-guard: <Type>: <message>`, so the call is blocked. One exception: on Antigravity an input
+the adapter refuses gets the pass-through answer when the session has no active task it owns (the hook runs for every
+tool there); with such a task it stays blocked.
 """
 import json
 import os
@@ -51,6 +59,8 @@ ASK = 'my-agent permission rules: `{rule}` asks before {what} (G2)'
 ALLOW = ('my-agent permission rules: the person\'s G3 answer `{answer}` ({at}) approves this one commit (task {task})')
 BYPASS = ('my-agent permission rules: `{rule}` asks before {what}; the bypassPermissions mode may run an ask without '
           'the G2 dialog, so it is denied')
+SUBAGENT = ('my-agent permission rules: `{rule}` asks before {what}; a subagent\'s ask cannot be answered on this host, '
+            'so it is denied: report it to L1, which handles the action')
 
 
 def load(path: Path = RULES) -> dict:
@@ -181,7 +191,8 @@ def g3_commit(inp: dict, active):
 
 
 def judge(inp: dict, rules: dict = None):
-    """Hook output (allow, deny or ask) for one Claude Code input, or None to let the call through."""
+    """Hook output (allow, deny or ask) for one Claude-shaped (adapted) input, or None to let the call through. The host
+    comes from `ma_host.hook_host(inp)`, not from `parse`, which gives `claude` for a Codex main-session Bash input."""
     cwd = inp.get('cwd') or os.getcwd()
     active = ma_active.find_active(cwd)
     if active is None or not ma_active.owns(active, inp):
@@ -194,29 +205,54 @@ def judge(inp: dict, rules: dict = None):
         what = hit(rule, tool, texts, paths, cwd)
         if what:
             return output('deny', DENY.format(rule=rule, what=what))
-    allowed = g3_commit(inp, active)
+    host = ma_host.hook_host(inp)
+    allowed = g3_commit(inp, active) if host == 'claude' else None
     if allowed:
         return allowed
     for rule in rules['ask']:
         what = hit(rule, tool, texts, paths, cwd)
         if what:
+            if host != 'claude' and ma_active.in_subagent(inp):
+                return output('deny', SUBAGENT.format(rule=rule, what=what))
             if inp.get('permission_mode') == 'bypassPermissions':
                 return output('deny', BYPASS.format(rule=rule, what=what))
             return output('ask', ASK.format(rule=rule, what=what))
     return None
 
 
+def no_owned_task(inp) -> bool:
+    """True when `inp` (a parsed hook input the adapter refused) is for Antigravity and the session has no active task
+    it owns. It reads only the session and `cwd`; any error gives False, so the call stays blocked."""
+    try:
+        if ma_host.hook_host(inp) != 'antigravity':
+            return False
+        inp = ma_host.record_input(inp) if isinstance(inp, dict) else {}
+        active = ma_active.find_active(inp.get('cwd') or os.getcwd())
+        return active is None or not ma_active.owns(active, inp)
+    except Exception:
+        return False
+
+
 def main() -> int:
     try:
-        inp = json.loads(sys.stdin.read() or '{}')
-        if not isinstance(inp, dict):
-            raise ValueError('hook input is not an object')
-        if ma_host.hook_host(inp) != 'claude':
-            return 0
-        out = judge(inp)
-        if out:
-            print(json.dumps(out, ensure_ascii=False))
-        return 0
+        raw = sys.stdin.read() or '{}'
+        inp = None
+        try:
+            inp = json.loads(raw)
+            if not isinstance(inp, dict):
+                raise ValueError('hook input is not an object')
+            call = ma_host.parse(raw)
+        except Exception:
+            if inp is not None and no_owned_task(inp):
+                print('{"decision":"allow"}')
+                return 0
+            raise
+        out = None
+        for inp in call.inps:
+            out = ma_host.stronger(out, judge(inp))
+            if ma_host.decision(out) == 'deny':
+                break
+        return ma_host.emit(call, out)
     except Exception as e:   # block the call: exit 2 is a blocking error for PreToolUse
         print(f'permission-guard: {type(e).__name__}: {e}', file=sys.stderr)
         return 2
