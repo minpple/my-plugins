@@ -270,5 +270,38 @@ class BlueprintRulesTest(unittest.TestCase):
         self.assertIn(f'Plan no work unit that writes `{ma_blueprint.DIR}/`', self.text('l2-design-judge', 'agents', 'architect.md'))
 
 
+class CoderNotesDesignTest(unittest.TestCase):
+    """Architecture 4.7.6: the dropped-approach line in the coder notes."""
+
+    def section(self):
+        arch = (REPO.parent.parent / 'docs' / 'specs' / 'blueprint-and-coder-notes.md').read_text(encoding='utf-8')
+        self.assertIn('### 4.7.6 Coder notes', arch)
+        part = arch[arch.index('### 4.7.6 Coder notes'):]
+        return part[:part.index('\nDetail (under')]
+
+    def test_dropped_approach_line_form(self):
+        sec = self.section()
+        self.assertIn('`criterion <n>: <approach tried> → <why it failed>`', sec)
+        self.assertIn('dropped because it did not work', sec)
+        self.assertIn('`criterion 2, 3: …`', sec)
+
+    def test_dropped_approach_lines_come_first(self):
+        sec = self.section()
+        self.assertIn('These lines come first in the notes part', sec)
+        self.assertIn('the ones kept when the part is longer than 10 lines', sec)
+        self.assertIn('It cuts an entry after 10 lines', sec)
+
+    def test_other_dropped_approach_is_an_ordinary_note(self):
+        self.assertIn('An approach dropped for another reason, or for no criterion, is an ordinary note', self.section())
+
+    def test_rest_of_coder_notes_kept(self):
+        sec = self.section()
+        for text in ('in at most 10 lines', 'A unit with nothing to pass writes no notes part',
+                     'appends the notes as written', '`## rev<rev> u<n> <name>`',
+                     'no entry is replaced or removed', 'No other agent gets the file',
+                     'the plan and the file list win'):
+            self.assertIn(text, sec)
+
+
 if __name__ == '__main__':
     unittest.main()

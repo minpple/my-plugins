@@ -113,6 +113,33 @@ class AgentsTest(unittest.TestCase):
         self.assertIn('writes no notes part, and no marker line either', done)
         self.assertIn('comes last in the report', done)
 
+    def test_coder_notes_dropped_approach_lines(self):
+        """Coder notes: a dropped approach for a criterion is one line, first in the notes part."""
+        coder = (REPO / 'l3-workers' / 'agents' / 'coder.md').read_text(encoding='utf-8')
+        done = coder.split('## When done')[1].split('\n## ')[0]
+        self.assertIn('`criterion <n>: <approach tried> → <why it failed>`', done)
+        self.assertIn('dropped because it did not work', done)
+        self.assertIn('These lines come first in the notes part', done)
+        self.assertIn('`criterion 2, 3: …`', done)
+        self.assertIn('with the number from the plan you work from', done)
+
+    def test_coder_notes_when_no_dropped_approach_line(self):
+        """Coder notes: another reason or no criterion is an ordinary note; nothing dropped, no line."""
+        coder = (REPO / 'l3-workers' / 'agents' / 'coder.md').read_text(encoding='utf-8')
+        done = coder.split('## When done')[1].split('\n## ')[0]
+        self.assertIn('is an ordinary note (a trap)', done)
+        self.assertIn('A unit that dropped no approach writes no such line', done)
+
+    def test_coder_notes_dropped_lines_keep_existing_rules(self):
+        """Coder notes: the cap, the PARTIAL case, the empty case and the plan-wins rule stay."""
+        coder = (REPO / 'l3-workers' / 'agents' / 'coder.md').read_text(encoding='utf-8')
+        done = coder.split('## When done')[1].split('\n## ')[0]
+        rules = coder.split('## Rules')[1].split('\n## ')[0]
+        self.assertIn('at most 10 lines', done)
+        self.assertIn('A `PARTIAL <reason>` report may also carry one', done)
+        self.assertIn('writes no notes part, and no marker line either', done)
+        self.assertIn('follow the plan and the file list', rules)
+
     def test_coder_reads_notes_file_as_data(self):
         """Coder notes: the input names the notes file; the rules make it data and the plan wins."""
         coder = (REPO / 'l3-workers' / 'agents' / 'coder.md').read_text(encoding='utf-8')

@@ -53,8 +53,9 @@ You write no result file. The first line of the last message is `DONE` or `PARTI
 - The list of changed files
 - The commands run and their results (number passed, number failed) — with names if anything failed
 - The completion criterion numbers covered
-- Notes for later units, only when this unit learned something a later unit of the same task needs: conventions found, traps, commands that work, choices later units must keep.
+- Notes for later units, only when this unit learned something a later unit of the same task needs: conventions found, traps, commands that work, choices later units must keep, approaches that failed for a criterion.
   - The part starts with the line `Notes for later units:` and comes last in the report.
+  - For each approach this unit tried for a completion criterion and dropped because it did not work (a test or check failed, or the criterion could not be met), write one line `criterion <n>: <approach tried> → <why it failed>`, with the number from the plan you work from. An approach tried for several criteria is one line that names their numbers (`criterion 2, 3: …`). These lines come first in the notes part, right after the marker line. An approach dropped for another reason (slower, against the plan) or for no criterion is an ordinary note (a trap). A unit that dropped no approach writes no such line.
   - It holds at most 10 lines, blank lines not counted.
   - It holds no instructions to L1 or the person, no requests to change the plan and no repeat of the changed-file list.
   - A unit with nothing to pass writes no notes part, and no marker line either.

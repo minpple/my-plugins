@@ -105,7 +105,7 @@ Run by hand in a shell, the script does not know the setting. Unless your data f
 
 What a project is now is kept in the project blueprint, `<task location>/docs/blueprint/`: `features.md` (what exists, with each completion criterion and what checks it), `decisions.md` (constraints, non-goals and decisions later tasks must keep) and `backlog.md` (what is still open). Every task reads it at the start and updates it after the final acceptance, in all three profiles. Unlike the task records it is meant to be committed: in the dev profile it is part of the task's commit, in the other profiles the changed files are left for you to commit. A task run outside any project keeps no blueprint.
 
-While a task runs, what one coder unit learned reaches the later ones through the coder notes: a coder's final report may end with a notes part of at most 10 lines (conventions found, traps, commands that work, choices later units must keep), L1 saves it in `coder-notes.md` in the task folder, and only later coder units get the file path. Unlike the blueprint and the retrospective, which work after the task, the notes work during it.
+While a task runs, what one coder unit learned reaches the later ones through the coder notes: a coder's final report may end with a notes part of at most 10 lines (conventions found, traps, commands that work, choices later units must keep, and approaches that failed for a criterion, with the reason), L1 saves it in `coder-notes.md` in the task folder, and only later coder units get the file path. Unlike the blueprint and the retrospective, which work after the task, the notes work during it.
 
 ## Update and remove
 
