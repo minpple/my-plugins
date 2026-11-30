@@ -39,7 +39,7 @@ Part of 4.4 (HITL gates). At G3 the person takes the deliverable (Accept, in the
 - **Still asked (on Claude Code):** every `git push`; a commit under delegated approval (no popup answer exists); a second commit; a commit after `Rework`, `Abort` or a typed answer that is no take label; a subagent's commit; any other commit form. Under `bypassPermissions` the commit is denied.
 - **Failure is an ask:** an unreadable record, a transcript that does not confirm or an error inside the check makes the commit ask; it never blocks and never allows. The git guard and the freshness check judge the allowed commit too.
 - **Record deny for the G3 answer:** only `g3-answer.py` and the guard's use-up step write `g3-answer.json`. `verdict-fresh-check.py` and `scope-guard.py` deny, for the main session and every subagent, a write of the file and a run of the hook by hand. While an answer is unused, a Bash command whose write targets cannot be told is denied as well (`git add` and the commit itself pass).
-- **Hosts:** Claude Code only. On Codex and Antigravity the permission guard does not act, so my-agent itself asks about a commit only before approval and on a stale judgment (4.14, 4.15). It depends on Claude Code letting a hook `allow` skip the dialog (4.12).
+- **Hosts:** Claude Code only. On Codex and Antigravity the permission guard asks about the first commit after the G3 answer like any other commit, and neither reads nor uses up the G3 record (4.14, 4.15). It depends on Claude Code letting a hook `allow` skip the dialog (4.12).
 
 **Remote take at G3**
 

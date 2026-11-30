@@ -57,14 +57,14 @@ The guards act only while a task is active, on the session that owns it (4.4). A
 **Asked and denied (G2)**
 
 - **Denied outright:** a read of a secret file (below), a read or write outside a role's scope, an environment dump by an agent, and the git forms the git guard hard-denies (4.4).
-- **Asked (the permission guard's part on Claude Code only, see "Other hosts"):** `git commit`, `git push`, `rm -rf`, package installs (`npm`, `pip`, `brew`) and the MCP tools that send outward (Slack messages, GitHub writes, deployments); also the `ask` cases of the plan approval hook, the verdict freshness hook and the git guard (4.4).
+- **Asked (see "Other hosts"):** `git commit`, `git push`, `rm -rf`, package installs (`npm`, `pip`, `brew`) and the MCP tools that send outward (Slack messages, GitHub writes, deployments); also the `ask` cases of the plan approval hook, the verdict freshness hook and the git guard (4.4).
 - **One exception:** the one commit right after the person's own G3 answer is allowed without a dialog, on Claude Code only (4.4 "Permission guard").
 - In `bypassPermissions` mode an ask of the permission guard or the git guard becomes a deny.
 - The list is `permissions.json`. `permission-guard.py` applies it as hook verdicts; it is not in the user settings.
 
 **Secret blocking rules (the `deny` list of `permissions.json`)**
 
-- The permission guard (Claude Code) denies a read of these paths for the main session and its subagents:
+- The permission guard denies a read of these paths for the main session and its subagents, on every host (on Codex, the paths a shell command names, since Codex has no file read tool):
   - anywhere: `.env`, `.env.local`, `.env.production`, `.env.development`, `.env.staging`, `.env.test`, `.env.*.local`, `*.pem`, `*.key`, `*.p12`;
   - under home: `.ssh/`, `.aws/`, `.config/gh/`, `.gnupg/`, `.config/gcloud/`, `.kube/`, `.netrc`, `.docker/config.json`, `.npmrc`, `.pypirc`, `.git-credentials`.
 - The list holds `Read(path)` rules only, anchored at the file system root (`//`) or home (`~/`). It covers the file tools and the paths a Bash command names.
@@ -92,7 +92,7 @@ Accepted limits. What passes them is checked by the person at G3, in the diff.
 - **Environment:** the deny covers the listed forms. Another wrapper or interpreter passes it.
 - **`*.key`:** the rule also blocks Keynote files; a private key cannot be told from one by its name.
 - **Outside a task:** none of the rules act.
-- **Other hosts:** the permission guard acts on Claude Code only. On Codex and Antigravity the `ask` and `deny` list is not applied; scope-guard, the plan approval hook, the verdict freshness hook and the git guard still act (4.14, 4.15).
+- **Other hosts:** the permission guard acts on every host, with the other gate hooks (4.14, 4.15). The outward MCP rules carry Claude Code's tool names; on Codex and Antigravity a rule matches only when the host gives the same name. Those names, and whether Codex passes MCP calls to the hook, are not verified.
 - **No OS sandbox:** Claude Code's sandbox is the OS-level option and is out of scope (chapter 5).
 
 Detail (under `plugins/my-agent/`): `l4-tools-guards/hooks/scope-guard.py`, `l4-tools-guards/hooks/permission-guard.py`, `l4-tools-guards/hooks/git-guard.py`, `l4-tools-guards/lib/ma_bash.py`, `l4-tools-guards/lib/ma_g3.py`, `l4-tools-guards/permissions/permissions.json`, `l4-tools-guards/scripts/secret-scan.py`, `l1-orchestration/gates.md`, `l2-design-judge/agents/verifier.md`, `l3-workers/agents/researcher.md`

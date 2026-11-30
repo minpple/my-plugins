@@ -206,8 +206,10 @@ class HostsTest(unittest.TestCase):
         """Q49, criterion 10: the commit exception is Claude Code only; the branch cleanup is the same; dev.md names no host."""
         row = self.find('Commit after the G3 answer')
         self.assertIn('G2 permission dialog', ' '.join(row))
-        for text in ('asked as before', 'only on Claude Code', '`task-branch.py cleanup` runs as on Claude Code'):
+        for text in ('only on Claude Code', 'permission guard asks', 'G2 popup', 'every commit', 'denies the secret reads',
+                     'only when Codex gives the listed name', '`task-branch.py cleanup` runs as on Claude Code'):
             self.assertIn(text, row[2], text)
+        self.assertNotIn('asked as before', row[2])
         dev = (helpers.REPO / 'l1-orchestration' / 'profiles' / 'dev.md').read_text(encoding='utf-8').lower()
         for word in ('codex', 'antigravity', 'claude code'):
             self.assertNotIn(word, dev, word)

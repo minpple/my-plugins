@@ -285,6 +285,16 @@ class OneAnswerOneCallTest(G2Base):
         self.passed(self.vfc(cmd))
         self.blocked(self.vfc(cmd), 'verdict-fresh-check')
 
+    def test_permission_guard_asks_and_one_answer_releases(self):
+        cmd = self.bash('git push')
+        err = self.blocked(self.run_it('permission-guard.py', cmd), 'permission-guard')
+        self.assertEqual(self.lines('ask')[0]['hook'], 'permission-guard')
+        self.blocked(self.run_it('permission-guard.py', cmd), 'permission-guard')   # no answer yet
+        self.answer(err)
+        self.passed(self.run_it('permission-guard.py', cmd))
+        self.assertEqual(self.lines('release')[0]['hook'], 'permission-guard')
+        self.blocked(self.run_it('permission-guard.py', cmd), 'permission-guard')
+
     def test_both_hooks_on_one_call(self):
         self.stale_verdicts()
         cmd = self.bash('git commit -m x')

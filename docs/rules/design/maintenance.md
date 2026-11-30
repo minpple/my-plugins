@@ -66,7 +66,7 @@ Every task ends with a retrospective in ④ Accept, after the G3 take, in every 
 **Not locking itself out (self-modification)**
 
 - The plugin reads the repository in place (F17), so a coder that fixes my-agent edits hook scripts that are running.
-- A broken gate hook blocks, because of `onFailure: block`, and not only in the session of the task: plugin hooks run in every session that has the plugin on. A broken plan approval or verdict freshness hook blocks writes and delegation, a broken scope-guard blocks my-agent agents, and a broken permission-guard blocks Bash, Read, Grep, Glob and MCP tools.
+- A broken gate hook blocks, because of `onFailure: block`, and not only in the session of the task: plugin hooks run in every session that has the plugin on. A broken plan approval or verdict freshness hook blocks writes and delegation, a broken scope-guard blocks my-agent agents, and a broken permission-guard blocks Bash, Read, Grep, Glob and MCP tools on Claude Code and Codex, and every tool call on Antigravity.
 - **Prevention:** a work unit that changes `l4-tools-guards/hooks/` is merged only after that hook's unit tests and `claude plugin validate --strict` pass. The plan states this condition.
 - **Way out:** in a normal terminal, `claude plugin disable my-agent@my-plugins` removes all plugin hooks. Restore the file with `git checkout -- <file>`, then `claude plugin enable my-agent@my-plugins`. Disabling is the only way out, because a new session has the hooks too.
 

@@ -136,7 +136,8 @@ class RealSources(unittest.TestCase):
 
     def test_feature_pages(self):
         for doc in ('docs/index.html', 'docs/index-ko.html'):
-            self.assertEqual(readers(ROOTSUITE, [doc]), ['test_feature_pages.py', 'test_step_labels.py'], doc)
+            self.assertEqual(readers(ROOTSUITE, [doc]),
+                             ['test_feature_pages.py', 'test_readme_pages.py', 'test_step_labels.py'], doc)
             for c in (SUITE, MONITOR, TRAY):
                 self.assertEqual(readers(c, [doc]), [], (c, doc))
 

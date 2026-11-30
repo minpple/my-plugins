@@ -18,7 +18,7 @@ PROFILES = REPO / 'l1-orchestration' / 'profiles'
 L4 = REPO / 'l4-tools-guards'
 HOOKS = L4 / 'hooks'
 # The asks of these hooks are what a host without a permission dialog has to put to the person.
-ASKING_HOOKS = ('plan-approved-check.py', 'verdict-fresh-check.py', 'git-guard.py')
+ASKING_HOOKS = ('plan-approved-check.py', 'verdict-fresh-check.py', 'git-guard.py', 'permission-guard.py')
 
 
 def unquote(value):
@@ -117,7 +117,7 @@ class ArchDocTest(unittest.TestCase):
             if matcher:
                 shown = matcher.replace('|', '\\|')
                 self.assertTrue(any(f'`{shown}`' in l for l in rows), (script, matcher))
-        for script in ASKING_HOOKS + ('permission-guard.py',):
+        for script in ASKING_HOOKS:
             self.assertIn(script, [s for s, _ in groups])
             self.assertEqual(len([l for l in table if script in l]), 1, script)
 
@@ -317,6 +317,14 @@ class ArchDocTest(unittest.TestCase):
         self.assertIn('caught nothing over several tasks is a candidate for removal', section)
         self.assertIn('Judge misses', section)
 
+    def test_maintenance_section_says_a_broken_permission_guard_blocks_every_tool_on_antigravity(self):
+        section = self.section('### 4.11 ', '### 4.12 ')
+        self.assertIn('a broken permission-guard blocks Bash, Read, Grep, Glob and MCP tools on Claude Code and Codex, and every tool call on Antigravity', section)
+
+    def test_hosts_says_antigravity_passes_unreadable_input_through_without_an_owned_task(self):
+        text = (REPO.parents[1] / 'docs/rules/design/hosts.md').read_text(encoding='utf-8')
+        self.assertIn('on Antigravity, with no active task the session owns, `permission-guard.py` passes it through', text)
+
     def test_security_section_names_the_read_roots_and_git_mv(self):
         section = self.security()
         for word in ('data folder', 'plugin folder', 'scratchpad'):
@@ -515,16 +523,34 @@ class ArchDocTest(unittest.TestCase):
 
     def test_hosts_commit_exception_claude_code_only(self):
         """4.14 and 4.15 say the commit exception is Claude Code only and the branch cleanup is the same."""
-        for start, end in (('### 4.14 ', '### 4.15 '), ('### 4.15 ', '## 5. ')):
+        for start, end, words in (('### 4.14 ', '### 4.15 ', ('G2',)), ('### 4.15 ', '## 5. ', ('`force_ask`', '`*`'))):
             row = self.row(self.section(start, end), '| Permission guard and the G3 commit |')
             self.assert_words(row, ('`permission-guard.py`', '`g3-answer.py`', 'no commit exception',
-                                    '`task-branch.py` cleanup is the same'))
-        # the Antigravity hooks file registers neither hook; the Claude Code one registers both
+                                    '`task-branch.py` cleanup is the same') + words)
+            self.assertNotIn('is not applied', row)
+        # the Antigravity hooks file registers the guard and not g3-answer.py; the Claude Code one registers both
         generated = (REPO / 'hooks.json').read_text(encoding='utf-8')
         registered = {script for script, _ in hook_groups()}
+        self.assertIn('permission-guard.py', generated)
+        self.assertNotIn('g3-answer.py', generated)
         for script in ('permission-guard.py', 'g3-answer.py'):
-            self.assertNotIn(script, generated)
             self.assertIn(script, registered)
+
+    def test_every_design_file_is_at_most_15000_characters(self):
+        for name in FILES:
+            size = len((DESIGN / name).read_text(encoding='utf-8'))
+            self.assertLessEqual(size, 15000, (name, size))
+
+    def test_permission_guard_hosts_in_design(self):
+        guards = self.row(self.text, '| `permission-guard.py` |')
+        self.assertTrue(guards.endswith('| All |'), guards)
+        section = self.section('**Permission guard**', '**Git guard**')
+        self.assertIn("On Codex and Antigravity a subagent's ask is a deny", section)
+        self.assertIn("on Claude Code a subagent's ask stays an ask", section)
+        other = next(l for l in self.security().splitlines() if l.startswith('- **Other hosts:**'))
+        self.assert_words(other, ('acts on every host', "MCP rules carry Claude Code's tool names", 'not verified'))
+        hosts = next(l for l in self.text.splitlines() if l.startswith('- **Hosts:** Claude Code only.'))
+        self.assert_words(hosts, ('Claude Code only', 'asks about the first commit after the G3 answer like any other commit'))
 
     def test_g3_run_not_denied_but_not_counted_in_design(self):
         """A run of the writer in an unrecognised form is not denied, and its record does not count."""

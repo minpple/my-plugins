@@ -1,5 +1,5 @@
 """permission-guard.py (architecture 4.4 "Permission guard"): the ask and deny rules of permissions.json act only
-while a task is active, for the session that owns it, on Claude Code."""
+while a task is active, for the session that owns it, on every host."""
 import importlib.util
 import json
 import os
@@ -9,9 +9,11 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from helpers import CLAUDE_HOOK_ENV, L4, clean_task_env, make_task, run_hook
+from helpers import CLAUDE_HOOK_ENV, L4, clean_task_env, log_lines, make_task, run_hook
 import ma_active
 import ma_g3
+from test_antigravity import agy_payload
+from test_codex_guards import fixture
 from test_g3_answer import G3Q, TASK, bash_entry, call_entry, filler, good_entries, record, result_entry, write_transcript
 
 SID = 's-owner'
@@ -85,13 +87,6 @@ class OnlyDuringATaskTest(Base):
         self.task()
         self.assertEqual(self.bash('pip install x', agent_id='a1', agent_type='my-agent:coder')[0], 'ask')
         self.assertEqual(self.verdict('Read', {'file_path': '.env'}, agent_id='a1', agent_type='Explore')[0], 'deny')
-
-    def test_other_hosts_give_no_output(self):
-        self.task()
-        for host in ('codex', 'antigravity'):
-            with self.subTest(host=host):
-                r = self.run_tool('Bash', {'command': 'git commit -m x'}, env={'MA_HOST': host})
-                self.assertEqual((r.returncode, r.stdout, r.stderr), (0, '', ''))
 
 
 class BashRulesTest(Base):
@@ -203,6 +198,13 @@ class ErrorTest(Base):
             r = run_hook(SCRIPT, None, stdin, self.L, env=self.env)
             self.assertEqual(r.returncode, 2)
             self.assertTrue(r.stderr.startswith('permission-guard: '), r.stderr)
+
+    def test_a_non_object_input_blocks_with_its_reason(self):
+        for stdin in ('[]', '[1]', '"x"', '3'):
+            with self.subTest(stdin=stdin):
+                r = run_hook(SCRIPT, None, stdin, self.L, env=self.env)
+                self.assertEqual(r.returncode, 2)
+                self.assertEqual(r.stderr.strip(), 'permission-guard: ValueError: hook input is not an object')
 
     def test_unknown_rule_form_is_an_error(self):
         for rule in ('Edit(//x)', 'Read(src/**)', 'Bash()', 'a b'):
@@ -439,14 +441,6 @@ class G3CommitTest(Base):
                 self.assertEqual(decision, 'ask' if 'push' in cmd else None)
                 self.assertTrue(ma_g3.live(self.T))
 
-    def test_other_hosts_give_no_output_and_leave_the_record(self):
-        for host in ('codex', 'antigravity'):
-            with self.subTest(host=host):
-                r = self.run_tool('Bash', {'command': self.COMMIT}, env={'MA_HOST': host}, transcript_path=str(self.path),
-                                  tool_use_id='toolu_cur')
-                self.assertEqual((r.returncode, r.stdout, r.stderr), (0, '', ''))
-                self.assertTrue(ma_g3.live(self.T))
-
     def test_a_deny_rule_still_wins(self):
         self.assertEqual(self.commit('cat .env && ' + self.COMMIT)[0], 'deny')
 
@@ -456,6 +450,227 @@ class G3CommitTest(Base):
         r = self.run_tool('Bash', {'command': self.COMMIT}, transcript_path=str(self.path), tool_use_id='toolu_cur')
         self.assertEqual((r.returncode, r.stderr), (0, ''))
         self.assertEqual(json.loads(r.stdout)['hookSpecificOutput']['permissionDecision'], 'ask')
+
+
+SUBAGENT_TEXT = 'cannot be answered on this host'
+MCP_SLACK = 'mcp__plugin_slack_slack__slack_send_message'
+
+
+class CodexHostTest(Base):
+    """On Codex the same verdicts, in the host's form: an ask is exit 2 with a G2 `ask` line, a deny is the deny JSON,
+    and a subagent's ask is a deny. The G3 commit exception is Claude Code only."""
+
+    def setUp(self):
+        super().setUp()
+        self.T = self.task()
+
+    def call(self, tool, ti, env=None, **over):
+        over.setdefault('session_id', SID)
+        payload = fixture('hook-pre-tool-use-bash.json', tool_name=tool, tool_input=ti, **over)
+        return run_hook(SCRIPT, None, payload, self.L, env={**self.env, 'MA_HOST': 'codex', **(env or {})})
+
+    def cmd(self, text, **kw):
+        return self.call('Bash', {'command': text}, **kw)
+
+    def asks(self):
+        return [x for x in log_lines(self.T) if ' ask: ' in x]
+
+    def assertDeny(self, r, *texts):
+        self.assertEqual((r.returncode, r.stderr), (0, ''), r.stderr)
+        out = json.loads(r.stdout)['hookSpecificOutput']
+        self.assertEqual(out['permissionDecision'], 'deny')
+        for t in texts:
+            self.assertIn(t, out['permissionDecisionReason'])
+
+    def test_an_ask_rule_stops_a_main_session_call_as_a_g2_question(self):
+        calls = (('Bash', {'command': 'git commit -m x'}, 'git commit'), ('Bash', {'command': 'git push'}, 'git push'),
+                 ('Bash', {'command': 'rm -rf build'}, 'rm -rf'), ('Bash', {'command': 'pip install x'}, 'pip install'),
+                 (MCP_SLACK, {'text': 'x'}, MCP_SLACK))
+        for i, (tool, ti, rule) in enumerate(calls, 1):
+            with self.subTest(tool=tool, ti=ti):
+                r = self.call(tool, ti)
+                self.assertEqual((r.returncode, r.stdout), (2, ''), r.stderr)
+                self.assertTrue(r.stderr.startswith('my-agent G2 (permission-guard): '), r.stderr)
+                self.assertIn(rule, r.stderr)
+                self.assertEqual(len(self.asks()), i)
+                self.assertIn('hook=permission-guard', self.asks()[-1])
+                self.assertIn('gate=G2', self.asks()[-1])
+
+    def test_a_read_of_a_deny_path_is_denied(self):
+        self.assertDeny(self.cmd('cat .env'), 'Read(')
+        self.assertDeny(self.cmd('cat ~/.ssh/id_rsa'), 'Read(')
+
+    def test_a_subagent_ask_is_a_deny_and_its_deny_rule_call_is_denied(self):
+        sub = dict(agent_id='a1', agent_type='my-agent-coder')
+        self.assertDeny(self.cmd('git push', **sub), SUBAGENT_TEXT, 'git push')
+        self.assertDeny(self.cmd('cat .env', **sub), 'Read(')
+        self.assertEqual(self.asks(), [])
+
+    def test_a_subagent_is_judged_as_codex_through_the_turn_id(self):
+        r = self.cmd('git push', env={'MA_HOST': ''}, agent_id='a1', agent_type='my-agent-coder')
+        self.assertDeny(r, SUBAGENT_TEXT)
+
+    def test_no_task_and_another_session_give_no_verdict(self):
+        r = self.cmd('git push', session_id='s-other')
+        self.assertEqual((r.returncode, r.stdout, r.stderr), (0, '', ''))
+        (self.T.parent / '.active').unlink()
+        r = self.cmd('git push')
+        self.assertEqual((r.returncode, r.stdout, r.stderr), (0, '', ''))
+
+    def test_no_rule_matches(self):
+        r = self.cmd('ls')
+        self.assertEqual((r.returncode, r.stdout, r.stderr), (0, '', ''))
+        self.assertEqual(self.asks(), [])
+
+    def test_deny_wins_when_both_match(self):
+        self.assertDeny(self.cmd('cat .env && git commit -m x'), 'Read(')
+
+    def test_bypass_mode_turns_an_ask_into_a_deny(self):
+        self.assertDeny(self.cmd('git push', permission_mode='bypassPermissions'), 'bypassPermissions')
+        self.assertEqual(self.cmd('git push').returncode, 2)
+
+    def test_an_unmapped_tool_is_judged_by_its_name(self):
+        for tool in ('mcp__other__send', 'slack_send_message'):
+            with self.subTest(tool=tool):
+                r = self.call(tool, {'text': 'x'})
+                self.assertEqual((r.returncode, r.stdout, r.stderr), (0, '', ''))
+
+    def test_malformed_input_blocks(self):
+        r = self.cmd(['git push'], agent_id='a1', agent_type='my-agent-coder')
+        self.assertEqual(r.returncode, 2)
+        self.assertTrue(r.stderr.startswith('permission-guard: '), r.stderr)
+        r = run_hook(SCRIPT, None, 'not json', self.L, env=dict(self.env, MA_HOST='codex'))
+        self.assertEqual(r.returncode, 2)
+        self.assertTrue(r.stderr.startswith('permission-guard: '), r.stderr)
+        # a main-session non-text command is passed on by the adapter and gives no verdict, as for Claude Code
+        r = self.cmd(['git push'])
+        self.assertEqual((r.returncode, r.stdout), (0, ''))
+
+    def test_the_g3_record_is_neither_read_nor_used(self):
+        rec = record()
+        path = self.T / ma_g3.RECORD
+        path.write_text(json.dumps(rec), encoding='utf-8')
+        r = self.cmd("git commit -m 'parser: accept empty lines' -m 'criteria: 1, 2'")
+        self.assertEqual(r.returncode, 2)
+        self.assertTrue(r.stderr.startswith('my-agent G2 (permission-guard): '), r.stderr)
+        self.assertEqual(json.loads(path.read_text(encoding='utf-8')), rec)
+        self.assertIsNone(ma_g3.read(self.T)['used'])
+
+
+class AntigravityHostTest(Base):
+    """On Antigravity the same verdicts as `force_ask` and `deny`; a subagent's ask is a deny; the G3 exception is
+    Claude Code only."""
+    CONV = 'conv-1'
+
+    def setUp(self):
+        super().setUp()
+        self.T = self.task(session=self.CONV)
+
+    def call(self, tool, args, env=None, session=None, permission_mode=None, **kw):
+        payload = agy_payload('PreToolUse', tool, args, session=session or self.CONV, **kw)
+        if permission_mode:
+            payload['permission_mode'] = permission_mode
+        return run_hook(SCRIPT, None, payload, self.L, env={**self.env, 'MA_HOST': 'antigravity', **(env or {})})
+
+    def out(self, r):
+        self.assertEqual((r.returncode, r.stderr), (0, ''), r.stderr)
+        return json.loads(r.stdout)
+
+    def run_cmd(self, text, **kw):
+        return self.call('run_command', {'CommandLine': text}, **kw)
+
+    def assertDeny(self, r, *texts):
+        out = self.out(r)
+        self.assertEqual(out['decision'], 'deny')
+        for t in texts:
+            self.assertIn(t, out['reason'])
+
+    def test_an_ask_rule_gives_force_ask_with_the_rule(self):
+        out = self.out(self.run_cmd('git push'))
+        self.assertEqual(out['decision'], 'force_ask')
+        self.assertIn('Bash(git push', out['reason'])
+        out = self.out(self.call(MCP_SLACK, {'text': 'x'}))
+        self.assertEqual(out['decision'], 'force_ask')
+        self.assertIn(MCP_SLACK, out['reason'])
+
+    def test_a_read_of_a_deny_path_is_denied(self):
+        for tool, args in (('read_file', {'Path': '.env'}), ('view_file', {'AbsolutePath': '~/.aws/credentials'}),
+                           ('grep_search', {'SearchPath': '~/.ssh', 'Query': 'x'}),
+                           ('find_by_name', {'SearchDirectory': '~/.ssh', 'Pattern': '*'}),
+                           ('run_command', {'CommandLine': 'cat .env'})):
+            with self.subTest(tool=tool):
+                self.assertDeny(self.call(tool, args), 'Read(')
+
+    def test_a_subagent_ask_is_a_deny_and_its_deny_rule_call_is_denied(self):
+        sub = dict(agent_id='a1', agent_type='my-agent-coder')
+        self.assertDeny(self.run_cmd('git commit -m x', **sub), SUBAGENT_TEXT)
+        self.assertDeny(self.call('read_file', {'Path': '.env'}, **sub), 'Read(')
+
+    def test_a_subagent_is_judged_as_antigravity_through_its_camel_case_keys(self):
+        r = self.run_cmd('git commit -m x', env={'MA_HOST': ''}, agent_id='a1', agent_type='my-agent-coder')
+        self.assertDeny(r, SUBAGENT_TEXT)
+
+    def test_no_task_and_another_session_allow(self):
+        self.assertEqual(self.out(self.run_cmd('git push', session='conv-other')), {'decision': 'allow'})
+        (self.T.parent / '.active').unlink()
+        self.assertEqual(self.out(self.run_cmd('git push')), {'decision': 'allow'})
+
+    def test_no_rule_matches(self):
+        self.assertEqual(self.out(self.run_cmd('ls')), {'decision': 'allow'})
+
+    def malformed(self):
+        """Inputs the adapter refuses: a read without its path, a toolCall whose args is not an object."""
+        bad_args = agy_payload('PreToolUse', 'read_file', {}, session=self.CONV)
+        bad_args['toolCall']['args'] = [1]
+        return {'read_file without Path': agy_payload('PreToolUse', 'read_file', {}, session=self.CONV),
+                'view_file without AbsolutePath': agy_payload('PreToolUse', 'view_file', {}, session=self.CONV),
+                'args not an object': bad_args}
+
+    def run_raw(self, payload):
+        return run_hook(SCRIPT, None, payload, self.L, env={**self.env, 'MA_HOST': 'antigravity'})
+
+    def test_an_input_the_adapter_refuses_passes_through_with_no_task(self):
+        (self.T.parent / '.active').unlink()
+        for name, payload in self.malformed().items():
+            with self.subTest(name=name):
+                self.assertEqual(self.out(self.run_raw(payload)), {'decision': 'allow'})
+
+    def test_an_input_the_adapter_refuses_passes_through_for_another_session(self):
+        for name, payload in self.malformed().items():
+            with self.subTest(name=name):
+                payload['conversationId'] = 'conv-other'
+                self.assertEqual(self.out(self.run_raw(payload)), {'decision': 'allow'})
+
+    def test_an_input_the_adapter_refuses_stays_blocked_with_an_owned_task(self):
+        for name, payload in self.malformed().items():
+            with self.subTest(name=name):
+                r = self.run_raw(payload)
+                self.assertEqual((r.returncode, r.stdout), (2, ''))
+                self.assertIn('permission-guard: ValueError', r.stderr)
+
+    def test_an_unknown_tool_is_allowed(self):
+        self.assertEqual(self.out(self.call('some_tool', {'x': 1})), {'decision': 'allow'})
+
+    def test_malformed_input_blocks(self):
+        for payload in ({'hookEventName': 'PreToolUse', 'conversationId': self.CONV},
+                        agy_payload('PreToolUse', 'run_command', {}, session=self.CONV)):
+            with self.subTest(payload=payload):
+                r = run_hook(SCRIPT, None, payload, self.L, env=dict(self.env, MA_HOST='antigravity'))
+                self.assertEqual(r.returncode, 2)
+                self.assertTrue(r.stderr.startswith('permission-guard: '), r.stderr)
+
+    def test_bypass_mode_turns_an_ask_into_a_deny(self):
+        r = self.run_cmd('git push', permission_mode='bypassPermissions')
+        self.assertDeny(r, 'bypassPermissions')
+
+    def test_the_g3_record_is_neither_read_nor_used(self):
+        rec = record(session=self.CONV)
+        path = self.T / ma_g3.RECORD
+        path.write_text(json.dumps(rec), encoding='utf-8')
+        out = self.out(self.run_cmd("git commit -m 'parser: accept empty lines' -m 'criteria: 1, 2'"))
+        self.assertEqual(out['decision'], 'force_ask')
+        self.assertEqual(json.loads(path.read_text(encoding='utf-8')), rec)
+        self.assertIsNone(ma_g3.read(self.T)['used'])
 
 
 class MatcherTest(unittest.TestCase):

@@ -32,12 +32,12 @@ class VersionSyncTest(unittest.TestCase):
         self.assertEqual(readme_version('my-agent-tray', 'README.md'), tray)
         self.assertEqual(readme_version('my-agent-tray', 'README-ko.md'), tray)
 
-    def test_every_version_place_shows_0_38_1(self):
+    def test_every_version_place_shows_0_38_3(self):
         for path in (REPO / '.claude-plugin' / 'plugin.json', REPO / '.codex-plugin' / 'plugin.json',
                      REPO / '.antigravity-plugin' / 'plugin.json'):
-            self.assertEqual(manifest_version(path), '0.38.2', path)
-        self.assertEqual(readme_version('my-agent', 'README.md'), '0.38.2')
-        self.assertEqual(readme_version('my-agent', 'README-ko.md'), '0.38.2')
+            self.assertEqual(manifest_version(path), '0.38.3', path)
+        self.assertEqual(readme_version('my-agent', 'README.md'), '0.38.3')
+        self.assertEqual(readme_version('my-agent', 'README-ko.md'), '0.38.3')
 
 
 if __name__ == '__main__':

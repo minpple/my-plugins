@@ -103,6 +103,16 @@ ANTIGRAVITY_HOOKS = {
                     }
                 ],
             },
+            {
+                'matcher': '*',
+                'hooks': [
+                    {
+                        'type': 'command',
+                        'command': 'python3 l4-tools-guards/hooks/permission-guard.py',
+                        'timeout': 30,
+                    }
+                ],
+            },
         ],
         'PostToolUse': [
             {

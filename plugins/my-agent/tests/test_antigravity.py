@@ -84,6 +84,14 @@ class AntigravityBuildTest(unittest.TestCase):
             script = h['command'].split()[1]
             self.assertTrue((REPO / script).is_file(), script)
 
+    def test_root_hooks_json_registers_the_permission_guard_for_every_tool(self):
+        spec = json.loads((REPO / 'hooks.json').read_text(encoding='utf-8'))['my-agent']
+        groups = [g for g in spec['PreToolUse']
+                  if any(h['command'] == 'python3 l4-tools-guards/hooks/permission-guard.py' for h in g['hooks'])]
+        self.assertEqual([g['matcher'] for g in groups], ['*'])
+        every = [h['command'] for event in ('PreToolUse', 'PostToolUse') for g in spec[event] for h in g['hooks']]
+        self.assertFalse([c for c in every if 'g3-answer.py' in c])
+
     def test_ten_unique_agents_no_root_agents_folder(self):
         self.assertFalse((REPO / 'agents').exists(), 'root agents/ would duplicate agents in Claude Code')
         files = sorted((REPO / 'antigravity' / 'agents').glob('*.md'))
@@ -389,8 +397,13 @@ class AntigravityModelsAndDocsTest(unittest.TestCase):
         """Q49, criterion 10: the commit exception is Claude Code only; the branch cleanup is the same."""
         text = HOSTS_AGY.read_text(encoding='utf-8')
         row = next(l for l in text.splitlines() if l.startswith('| Commit after the G3 answer'))
-        for word in ('force_ask', 'asked as before', 'only on Claude Code', '`task-branch.py cleanup` runs as on Claude Code'):
+        for word in ('force_ask', 'only on Claude Code', 'permission guard asks', 'every commit', 'denies the secret reads',
+                     '`read_file`, `view_file`, `grep_search`, `find_by_name`', 'only when Antigravity gives the listed name',
+                     '`task-branch.py cleanup` runs as on Claude Code'):
             self.assertIn(word, row, word)
+        self.assertNotIn('asked as before', row)
+        g2 = next(l for l in text.splitlines() if l.startswith('| G2 permission dialog'))
+        self.assertIn('`permission-guard.py`', g2)
         self.assertLess(len(text), 11500)
 
     def test_isolation_row_says_no_unit_copies(self):
