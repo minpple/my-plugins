@@ -108,6 +108,7 @@ class AntigravityBuildTest(unittest.TestCase):
             self.assertIn('\nsubagent: true', head, f.name)
             self.assertNotIn('/Users/', text, f.name)
             if f.name == 'my-agent-explorer.md':
+                self.assertIn('\n  - write_file', head, f.name)
                 self.assertIn('## Antigravity search scope', body, f.name)
                 self.assertIn('record exact file paths, line ranges, and key symbols in `explore.md`', body, f.name)
             elif f.name in with_bash_search:
@@ -306,6 +307,27 @@ class AntigravityHooksEndToEndTest(unittest.TestCase):
                 out = self.architect_call(tool, {path_key: str(other), old_key: 'x', new_key: 'y'})
                 self.assertEqual(out['decision'], 'deny')
                 self.assertIn('Outside the write scope', out['reason'])
+
+    def test_scope_guard_explorer_write_file(self):
+        def call(path):
+            p = agy_payload('PreToolUse', 'write_file', {'Path': str(path), 'Content': 'x'},
+                            cwd=self.proj, agent_type='my-agent-explorer', agent_id='sub-1')
+            r = run_hook('scope-guard.py', None, p, self.proj, env=self.env)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            return json.loads(r.stdout)
+        self.assertNotEqual(call(self.task / 'explore.md')['decision'], 'deny')
+        out = call(self.proj / 'src.py')
+        self.assertEqual(out['decision'], 'deny')
+        self.assertIn('Outside the write scope', out['reason'])
+
+    def test_scope_guard_explorer_run_command_write_denied(self):
+        for cmd in (f'echo x > {self.task}/explore.md', 'echo x > src.py'):
+            with self.subTest(cmd=cmd):
+                p = agy_payload('PreToolUse', 'run_command', {'CommandLine': cmd},
+                                cwd=self.proj, agent_type='my-agent-explorer', agent_id='sub-1')
+                r = run_hook('scope-guard.py', None, p, self.proj, env=self.env)
+                self.assertEqual(r.returncode, 0, r.stderr)
+                self.assertEqual(json.loads(r.stdout)['decision'], 'deny')
 
     def test_scope_guard_architect_multi_replace_denied(self):
         plan = self.task / 'plan.md'

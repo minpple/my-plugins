@@ -98,6 +98,24 @@ class ScopeGuardCodexTest(Base):
         r = self.scope(self.worker_file(patch('*** Add File: src/.env', '+x')))
         self.assertEqual(r.returncode, 2)
 
+    def test_explorer_patch_explore_md_only(self):
+        r = self.scope(self.worker_file(patch(f'*** Add File: {self.T}/explore.md', '+x'), agent='my-agent-explorer'))
+        self.assertEqual((r.returncode, r.stdout), (0, ''), r.stderr)
+        r = self.scope(self.worker_file(patch(f'*** Add File: {self.T}/explore.md', '+x', '*** Add File: src/x.txt', '+x'),
+                                        agent='my-agent-explorer'))
+        self.assertEqual(r.returncode, 2)
+
+    def test_explorer_patch_other_task_file_denied(self):
+        r = self.scope(self.worker_file(patch(f'*** Add File: {self.T}/scope.md', '+x'), agent='my-agent-explorer'))
+        self.assertEqual(r.returncode, 2)
+
+    def test_explorer_shell_write_denied(self):
+        for cmd in (f'echo x > {self.T}/explore.md', 'echo x > src/x.txt', f'echo x > {self.T}/scope.md'):
+            with self.subTest(cmd=cmd):
+                payload = fixture('hook-pre-tool-use-worker-bash.json', tool_input={'command': cmd})
+                payload['agent_type'] = 'my-agent-explorer'
+                self.assertEqual(decision(self.scope(payload)), (0, 'deny'))
+
     def test_role_with_hyphen_maps(self):
         r = self.scope(self.worker_file(patch(f'*** Add File: {self.T}/plan-review.md', '+x'), agent='my-agent-plan-reviewer'))
         self.assertEqual((r.returncode, r.stdout), (0, ''), r.stderr)

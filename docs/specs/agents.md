@@ -12,7 +12,7 @@ L2: 6, L3: 4, 10 in all. The definition files sit in `l2-design-judge/agents/` (
 | L2 | `my-agent:verifier` | opus | high | Read, Grep, Glob, Bash (reading and checking only), WebFetch, Write (its own verdict file only) | | Verdict against the criteria, quote checks |
 | L2 | `my-agent:reviewer` | sonnet | high | Read, Grep, Glob, Bash (reading and checking only), Write (its own verdict file only) | | Quality verdict |
 | L2 | `my-agent:gate-analyst` | sonnet | high | Read (`gate-tally.md` · `gate-report.md` only), Write (`gate-report.md` only) | no `maxTurns` (L2) | In the retrospective, interprets the gate decision tally and writes a tendency report |
-| L3 | `my-agent:explorer` | sonnet | low | Read, Grep, Glob, Bash (reading) | `maxTurns` set | Gathers locations and facts |
+| L3 | `my-agent:explorer` | sonnet | low | Read, Grep, Glob, Bash (reading), Write (`explore.md` only) | `maxTurns` set | Gathers locations and facts |
 | L3 | `my-agent:researcher` | sonnet | medium | Read (chiefly its own task folder), WebSearch, WebFetch, Write (`background/` before plan approval; `work/` and `background/` after it) | `maxTurns` set | One sub-question into one note with sources: a research unit in 3A (`work/`), or a confirmed `b<n>` question after G1-A (`background/`, 4.3) |
 | L3 | `my-agent:writer` | sonnet | medium | Read, Grep, Write, Edit | `maxTurns` set | Writes document drafts, the prototype page and the gate reports; updates the project blueprint after G3 (4.7.5) |
 | L3 | `my-agent:coder` | sonnet (opus on retry) | medium | Read, Edit, Write, Bash | `maxTurns` set; no worktree fixed in the definition | Implements one work unit |
@@ -20,36 +20,36 @@ L2: 6, L3: 4, 10 in all. The definition files sit in `l2-design-judge/agents/` (
 - **Frontmatter:** every definition has `name` (the role only, no `:`), `description`, `model`, `effort`, `level` (`L2` or `L3`, matching the folder and `ma_schema.AGENTS`) and `tools`. No agent has the `Agent` tool. No definition sets `hooks`, `permissionMode`, `mcpServers` or `isolation`.
 - **L2 layout:** an L2 definition states each common rule once, before its per-profile sections, which hold only what differs.
 - **Naming rules:** the call name `my-agent:<name>` satisfies the `my-` prefix rule (CLAUDE.md).
-- **Language:** working files and reports are English, with the headings and marker lines of the file formats kept. Text inside the deliverable follows the request's language unless the project's instructions fix one.
-- **effort:** fixed in the definition. L2 is high. The platform's order is `CLAUDE_CODE_EFFORT_LEVEL` > the call's `effort` argument > the definition > the session effort. L1 has no `effort:` and follows the session.
+- **Language:** working files and reports are English, keeping the headings and marker lines of the file formats. Deliverable text follows the request's language unless the project's instructions fix one.
+- **effort:** fixed in the definition. L2 is high. Platform order: `CLAUDE_CODE_EFFORT_LEVEL` > the call's `effort` > the definition > the session effort. L1 has no `effort:`; it follows the session.
 - **Presets:** a task may use a named preset from `agent-models.json` in the data folder.
-  - Format: `{"<profile>": {"<preset>": {"<agent>": {"model": "…", "effort": "…"}}}}`. Models are opus, sonnet, haiku, fable; efforts are low, medium, high, xhigh, max. A missing key keeps the definition value. A missing, empty or `{}` file means no preset. Any unknown name rejects the whole file.
-  - A call passes `model` and `effort` only for the fields where the preset differs from the definition (the `pass=` column of `agent-models.py show`), and none without a preset. The coder's retry on opus beats the preset's model.
-  - The top-level `codex` section has the same nesting with Codex models (`CODEX_MODELS`); `effort` is passed as `reasoning_effort`, and a role without a model inherits the main session's.
-  - After G1-B approval L1 reads the `## Models` rows of `plan.md`, not the file.
-  - L1 stays on opus and has no entry.
+  - Format: `{"<profile>": {"<preset>": {"<agent>": {"model": "…", "effort": "…"}}}}`. Models: opus, sonnet, haiku, fable; efforts: low, medium, high, xhigh, max. A missing key keeps the definition value. A missing, empty or `{}` file means no preset. An unknown name rejects the whole file.
+  - A call passes `model` and `effort` only where the preset differs from the definition (the `pass=` column of `agent-models.py show`), none without a preset. The coder's retry on opus beats the preset's model.
+  - The top-level `codex` section has the same nesting with Codex models (`CODEX_MODELS`); `effort` is passed as `reasoning_effort`; a role without a model inherits the session's.
+  - After G1-B approval L1 reads the `## Models` rows of `plan.md`, not the file. L1 stays on opus and has no entry.
 - **Inline roles:** a preset entry `{"model": "inline"}` marks a role the main session runs itself; it takes no `effort`.
-  - L1 does not start that agent: it follows the definition with the hand-off's inputs, writes the result file where the agent would, inside the role's write scope, and records an `inline:` line (4.7.2).
+  - L1 does not start that agent: it follows the definition with the hand-off's inputs, writes the result file where the agent would, within the role's write scope, and records an `inline:` line (4.7.2).
   - Accepted limit: an inline run has no context of its own, the definition's `tools`, `maxTurns`, `model` and `effort` do not apply, and the guards judge its calls as the main session's.
   - The shipped presets `standard`, `economy` and `max` run every role as an agent; `inline` runs the roles it names in L1.
 - **`maxTurns`:** set on every L3 worker. A worker that hits it counts as "worker stopped once" (4.8).
 - **Researcher notes:** an item is `- <claim> · <source URL> · "<quote>"` or `- Not found: …`; the Merge form check and the Verify quote check read these two forms.
-  - A quote is word for word from a page the researcher opened, from the primary source where one exists, and a claim says no more than its quote supports.
-  - Sources that disagree each get their own attributed item; the researcher picks none, and in research 3B Merge the writer keeps both as `To confirm`.
+  - A quote is verbatim from a page the researcher opened, from the primary source if any; a claim says no more than its quote supports.
+  - Sources that disagree each get an attributed item; the researcher picks none, and in research 3B Merge the writer keeps both as `To confirm`.
 - **Check commands and time limits:**
   - Each result line of the explorer's `## Check commands` ends with the measured time (`pass (123 s)`); L1 passes it to the coder, which sets the command's time limit to at least twice it.
   - A unit's check command is an explorer command, run from the same folder and narrowed only with its own options; plan-reviewer judges any other form as a SHOULD-FIX.
-  - Agents with Bash run commands in the foreground, with absolute paths and no reliance on an earlier `cd`.
+  - Agents with Bash run commands in the foreground, with absolute paths, relying on no earlier `cd`.
 - **Marks that several parts read:**
   - reviewer: each NITPICK line ends with `(new)` or `(carried)`. A finding whose fix needs a change to the plan's approach, work units or target files carries `[plan]` (4.8.1).
   - architect: each test to add carries `(criterion <n>)` or `(exception: <case>)`. A unit that adds or renames an agent, skill or hook carries `- Plugin reload: needed (<what>)`.
   - coder: the report has a `Test first` line and may end with `Notes for later units:` and at most 10 lines (4.7.6). After a write-guard deny it reports `PARTIAL` and never retries the write another way.
   - writer: a call with `Gate report: G1-B` or `Gate report: G3` and no `Work unit:` line writes `report/G1-B.md` or `report/G3.md` (4.4).
 - **Tests kept:** the coder fixes the implementation, never deletes, skips or loosens a test to make a check pass, and names each existing test it changes on a `Tests changed` line. For the reviewer, a test the diff deletes, skips or loosens is a BLOCKER unless the plan changes what it asserts or it contradicts a criterion.
-- **Criteria only L1 can meet after G3** (the final save path, the blueprint update) are not Verify criteria: scope-reviewer and plan-reviewer flag one as a SHOULD-FIX.
+- **Criteria only L1 can meet after G3** (the final save path, the blueprint update) are not Verify criteria; scope-reviewer and plan-reviewer flag one as a SHOULD-FIX.
 - **read and write path limits:** `tools` cannot limit paths, so the plugin hook `scope-guard.py` limits them per `agent_type` (F9). It applies only to `my-agent:` agents of an active task (F18) and has `onFailure: block`.
   - L2 default: reads the task location, writes only its own result file, Bash that only reads and checks, no web.
   - L3 default: reads the task location, writes nothing.
+  - explorer writes only `explore.md` in the task folder, and its Bash only reads.
   - Read scope of every agent except gate-analyst (4.12): also the data folder, the plugin folder, the session's scratchpad and the plan's reference files.
   - verifier and researcher may use the web.
   - researcher writes `background/` before plan approval, `work/` and `background/` after it.

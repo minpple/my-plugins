@@ -11,7 +11,8 @@ exits 0 before the JSON is even parsed; an input that holds only `my-agent-` is 
 my-agent agent. It applies only while a task is active: with no `.active` a my-agent agent's call gets no verdict (a
 broken `.active` is a deny). For a my-agent agent of an active task: secrets are denied for everyone, reads must stay in the agent's read
 roots, writes in its write roots. The rules start from the agent's level (ma_schema.AGENTS): an L2 agent writes only
-its own file and its Bash only reads; an L3 agent writes nothing. Roles then widen or narrow that: the verifier and
+its own file and its Bash only reads; an L3 agent writes nothing. Roles then widen or narrow that: the explorer
+writes `explore.md` in the task folder only (its Bash still only reads), the verifier and
 researcher may use the web, the researcher writes `background/` before plan approval and also `work/` after it, the
 writer writes `work/` (also `prototype/`, the task folder's `report/` and its file `report-ko.json`, and the project blueprint folder, 4.7.5), the coder writes the location or its worktree (also one inside a linked-worktree location)
 but not `<task_dir>/`, `.git/`, `.claude/` (hooks and settings run in L1's context) or the blueprint folder (only the
@@ -82,7 +83,7 @@ class Rules(NamedTuple):
     read: List[Path]
     write: List[Path]
     deny_write: List[Path]
-    bash_writes: bool      # False: Bash must not write anything (read-only judges, explorer)
+    bash_writes: bool      # False: Bash must not write anything (read-only judges; the explorer writes only `explore.md`, with its file-write tool)
     web: bool
     refuse: Optional[str] = None   # a coder whose work unit cannot be told: why every write is refused (`write` is [])
     read_git_only: bool = False    # an own-copy coder: only the read forms of git (`ma_bash.write_targets`)
@@ -263,6 +264,8 @@ def rules(role: str, active, cwd: Path, agent_id=None, session_id=None) -> Optio
         return r._replace(read=[T / 'gate-tally.md', T / 'gate-report.md'])
     if role == 'verifier':
         return r._replace(web=True)
+    if role == 'explorer':
+        return r._replace(write=[T / 'explore.md'])   # its one file; Bash stays read-only
     if role == 'researcher':
         roots = [T / 'background'] if not ma_plan.approved(T / 'plan.md') else [T / 'work', T / 'background']
         return r._replace(write=roots, web=True)

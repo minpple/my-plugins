@@ -57,7 +57,7 @@ ARTIFACTS = [
     ('intake.md', ['1'], 'L1 Router · L4 intake.py create', [(NEW_TASK, 'fence', 'Status: active')]),
     ('run-log.md', ['1', '2', '3', '4', '5', '6', '7', '8'], 'L1 Recorder · L4 hooks',
      [(RUN_LOG, 'b', 'line format'), (RUN_LOG, 'b', 'who records what')]),
-    ('explore.md', ['2'], 'my-agent:explorer (L1 saves the report)',
+    ('explore.md', ['2'], 'my-agent:explorer · L1 (Skipped line, inline run)',
      [('l3-workers/agents/explorer.md', 'h', 'Report format')]),
     ('scope.md', ['2'], 'L1', [('l1-orchestration/phases/define.md', 'item', ('1B Explore → Scope', '4.'))]),
     ('scope-review.md', ['2'], 'my-agent:scope-reviewer',

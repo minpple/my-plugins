@@ -21,7 +21,7 @@ Names are the names used to call them.
 
 | Agent | Steps | Result |
 |---|---|---|
-| `my-agent:explorer` | 1B (only when changing an existing note) | report → L1 saves it to `explore.md` |
+| `my-agent:explorer` | 1B (only when changing an existing note) | the explorer writes `explore.md` |
 | `my-agent:scope-reviewer` | 1B (before G1-A) | `scope-review.md` |
 | `my-agent:architect` | 2A, G1-B revisions | `plan.md` |
 | `my-agent:plan-reviewer` | 2B | `plan-review.md` |

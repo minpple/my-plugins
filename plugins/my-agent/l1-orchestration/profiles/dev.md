@@ -52,7 +52,7 @@ Every time 3B Merge runs, after the results are merged (copy groups in 3A, a lef
 
 | Agent | Steps | Result |
 |---|---|---|
-| `my-agent:explorer` | 1B | report → L1 saves it to `explore.md` |
+| `my-agent:explorer` | 1B | the explorer writes `explore.md` |
 | `my-agent:scope-reviewer` | 1B (before G1-A; not for a small task) | `scope-review.md` |
 | `my-agent:architect` | 2A, G1-B revisions | `plan.md` |
 | `my-agent:plan-reviewer` | 2B | `plan-review.md` |

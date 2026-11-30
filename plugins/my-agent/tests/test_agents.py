@@ -26,7 +26,7 @@ TABLE = {   # name: (model, effort, tools, maxTurns)
     'verifier': ('opus', 'high', 'Read, Grep, Glob, Bash, WebFetch, Write', None),
     'reviewer': ('sonnet', 'high', 'Read, Grep, Glob, Bash, Write', None),
     'gate-analyst': ('sonnet', 'high', 'Read, Write', None),
-    'explorer': ('sonnet', 'low', 'Read, Grep, Glob, Bash', '30'),
+    'explorer': ('sonnet', 'low', 'Read, Grep, Glob, Bash, Write', '30'),
     'researcher': ('sonnet', 'medium', 'Read, WebSearch, WebFetch, Write', '40'),
     'writer': ('sonnet', 'medium', 'Read, Grep, Write, Edit', '40'),
     'coder': ('sonnet', 'medium', 'Read, Edit, Write, Bash', '60'),
@@ -233,9 +233,10 @@ class AgentsTest(unittest.TestCase):
             for profile in ('general', 'research', 'dev'):
                 self.assertRegex(body, rf'(?m)^#+ .*\({profile}\)', (name, profile))
 
-    def test_explorer_report_saved_by_l1(self):
+    def test_explorer_writes_its_report_l1_checks_it(self):
         define = (REPO / 'l1-orchestration' / 'phases' / 'define.md').read_text(encoding='utf-8')
-        self.assertIn('L1 saves it as is to `explore.md`', define)
+        self.assertIn('the result path `<task_dir>/<task-id>/explore.md`', define)
+        self.assertNotIn('L1 saves it as is', define)
         plan = (REPO / 'l1-orchestration' / 'phases' / 'plan.md').read_text(encoding='utf-8')
         self.assertIn('## Reference files', plan)
 

@@ -41,7 +41,7 @@ cd plugins/my-agent-tray && python3 -m unittest discover -s tests            # m
 
 | Changed | Run |
 |---|---|
-| `docs/specs/*.md` | `python3 tools/build-docs.py`, then the plugin suite (`test_arch_doc` reads every design file, `test_agents` and `test_blueprint` some) and the root suite. A new, renamed or removed design file: also the table in `docs/specs/README.md`, `DESIGN_FILES` in `tools/build-docs.py` and `FILES` in `test_arch_doc.py` |
+| `docs/specs/*.md` | `python3 tools/build-docs.py`, then the plugin suite (`test_arch_doc` and `test_explorer_writes_report` read every design file, `test_agents` and `test_blueprint` some) and the root suite. A new, renamed or removed design file: also the table in `docs/specs/README.md`, `DESIGN_FILES` in `tools/build-docs.py` and `FILES` in `test_arch_doc.py` |
 | `docs/policy/*.md`, `docs/archive/` | nothing |
 | other files under `plugins/my-agent/docs/` (`reference.md`, `agent-models.example.json`) | the plugin suite (`test_arch_doc`, `test_agent_models`) |
 | `plugins/my-agent-tray/macos/menubar/README.md` | the tray suite (`test_menubar`) and the root suite |

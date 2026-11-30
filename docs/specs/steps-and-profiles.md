@@ -57,6 +57,11 @@ The 8 steps run in pairs as 4 phases. Each phase ends at a gate. The three profi
   - L1 asks one popup per failing or unrunnable command and writes the answer as an `- Environment:` line in `scope.md`. The verifier follows these lines.
   - architect names each host a coder unit fetches from (`- Needs host: <name>`), and L1 checks each before the G1-B popup.
 - **Project rules:** when explorer runs, it reads the task location's `CLAUDE.md` and `.claude/rules/`, and the rule files they tell a session to read before work the request involves. It copies the lines that apply to the request as written, each with `path:line`, under `## Project rules` of `explore.md`, and does not judge them. The architect keeps these lines, and Scope Review and Plan Review judge a criterion or work unit against one as a BLOCKER unless the scope says the line changes. Project rules alone do not make Explore run where a profile skips it.
+- **Explore result:** the explorer writes the whole file `explore.md` in the task folder, in the format of the explorer definition's `## Report format`, and never adds to an existing file. It returns only its first line, the path and a summary of at most 10 lines; L1 does not save the report.
+  - Before each explorer call L1 removes an `explore.md` left by an earlier run.
+  - After the call L1 checks that the file exists, that its first line is `DONE` or `PARTIAL <reason>`, and that it has `## Check commands`. Anything else counts as "worker stopped once" (4.8). The file's first line counts when the final message says otherwise.
+  - L1 reads the file for the small-task judgement, the Environment popups and the Scope interview.
+  - L1 writes `explore.md` itself in three cases only: the `Skipped: <reason>` line, an inline explorer, and a host whose guard cannot limit the explorer to that file.
 - **Scope width:** the Scope interview opens with one scope-width popup, `Only what was asked (Recommended)` / `Related things too` / `The richer result`. Every later scope or design popup offers the richer option second, or first as recommended after `The richer result`.
 - **Review findings:** Scope Review and Plan Review findings are handled the same way in every profile.
   - A `REVISE` (any BLOCKER) is fixed and judged again; the third `REVISE` goes to the gate popup for the person.

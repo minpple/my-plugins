@@ -22,7 +22,7 @@ Names are the names used to call them. The definition files are in the plugin's 
 
 | Agent | Steps | Result |
 |---|---|---|
-| `my-agent:explorer` | 1B | `explore.md` |
+| `my-agent:explorer` | 1B | the explorer writes `explore.md` |
 | `my-agent:scope-reviewer` | 1B (before G1-A) | `scope-review.md` |
 | `my-agent:architect` | 2A, G1-B revisions | `plan.md` |
 | `my-agent:plan-reviewer` | 2B | `plan-review.md` |

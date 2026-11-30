@@ -28,7 +28,7 @@ The guards act only while a task is active, on the session that owns it (4.4). A
 |---|---|---|
 | scope-reviewer, architect, plan-reviewer, verifier, reviewer | The task location, the data folder, the plugin folder, the session's scratchpad and command output files, and the files under `## Reference files` of the plan | Its own result file in the task folder; Bash only reads |
 | gate-analyst | Only `gate-tally.md` and `gate-report.md` in the task folder | `gate-report.md` |
-| explorer | As the first row | Nothing |
+| explorer | As the first row | `explore.md` in the task folder; Bash only reads |
 | researcher | As the first row, and the web | `background/` before plan approval; `work/` and `background/` after it |
 | writer | As the first row | `work/`, `prototype/`, `report/`, `report-ko.json` and the project blueprint folder |
 | coder | As the first row, and its own unit copy or worktree | The task location, or only its own unit copy or worktree; never `<task_dir>/`, `.git/`, `.claude/` or the blueprint folder |

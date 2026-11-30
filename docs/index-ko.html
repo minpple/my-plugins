@@ -845,7 +845,7 @@ claude plugin install my-agent@my-plugins</pre>
        '에이전트마다 하는 일 하나와 쓸 수 있는 도구가 고정됩니다.',
        ['L2 architect(opus)는 범위 문서와 탐색 결과로 <code>plan.md</code>를 쓰고 결과물은 만들지 않습니다. plan-reviewer(sonnet)는 <code>plan.md</code>가 범위를 충분히 덮고 실행 가능한지 판정해 <code>plan-review.md</code>를 씁니다.',
         'L2 verifier(opus)는 결과물이 완료 기준을 만족하는지 근거와 함께 판정해 <code>verify.md</code>를, reviewer(sonnet)는 결과물의 품질을 판정해 <code>review.md</code>를 씁니다. gate-analyst(sonnet)는 게이트 결정 집계를 읽고 <code>gate-report.md</code>를 씁니다.',
-        'L3 explorer(sonnet)는 관련 파일 위치와 현재 동작, 제약을 찾아 보고하며 읽기 전용입니다. researcher(sonnet)는 하위 질문 하나를 웹에서 조사해 출처가 달린 노트 하나를 씁니다.',
+        'L3 explorer(sonnet)는 관련 파일 위치와 현재 동작, 제약을 찾아 보고하며, 프로젝트는 바꾸지 않고 작업 폴더의 <code>explore.md</code> 하나만 씁니다. researcher(sonnet)는 하위 질문 하나를 웹에서 조사해 출처가 달린 노트 하나를 씁니다.',
         'L3 writer(sonnet)는 작업 단위 하나의 문서(초안, 조사 노트 종합, 프로토타입 페이지)를 씁니다. coder(sonnet)는 작업 단위 하나를 테스트를 먼저 쓰고 구현하며 커밋하지 않습니다.'],
        'plugins/my-agent/l2-design-judge/agents/scope-reviewer.md, plugins/my-agent/l2-design-judge/agents/architect.md, plugins/my-agent/l2-design-judge/agents/plan-reviewer.md, plugins/my-agent/l2-design-judge/agents/verifier.md, plugins/my-agent/l2-design-judge/agents/reviewer.md, plugins/my-agent/l2-design-judge/agents/gate-analyst.md, plugins/my-agent/l3-workers/agents/explorer.md, plugins/my-agent/l3-workers/agents/researcher.md, plugins/my-agent/l3-workers/agents/writer.md, plugins/my-agent/l3-workers/agents/coder.md'],
       ['L2·L3는 더 아래로 위임하지 못합니다.',

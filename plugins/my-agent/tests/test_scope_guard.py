@@ -178,7 +178,15 @@ class ScopeGuardTest(unittest.TestCase):
         self.assertFalse(self.denied('my-agent:scope-reviewer', 'Write', {'file_path': str(self.T / 'scope-review.md')}))
         self.assertTrue(self.denied('my-agent:scope-reviewer', 'Write', {'file_path': str(self.T / 'scope.md')}))
         self.assertTrue(self.denied('my-agent:scope-reviewer', 'Edit', {'file_path': str(self.T / 'plan.md')}))
-        self.assertTrue(self.denied('my-agent:explorer', 'Write', {'file_path': str(self.T / 'explore.md')}))
+        self.assertFalse(self.denied('my-agent:explorer', 'Write', {'file_path': str(self.T / 'explore.md')}))
+
+    def test_explorer_writes_only_explore_md(self):
+        ex = 'my-agent:explorer'
+        self.assertFalse(self.denied(ex, 'Write', {'file_path': str(self.T / 'explore.md')}))
+        sibling = self.T.parent / 'other-task' / 'explore.md'
+        for path in (self.T / 'scope.md', self.T / 'work' / 'x.md', self.T / 'explore.md.tmp', self.L / 'src/a.py', sibling):
+            self.assertTrue(self.denied(ex, 'Write', {'file_path': str(path)}), path)
+        self.assertTrue(self.denied(ex, 'Bash', {'command': f'echo x > {self.T / "explore.md"}'}))
 
     def test_gate_analyst_scope(self):
         a = 'my-agent:gate-analyst'
