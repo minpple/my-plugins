@@ -77,6 +77,7 @@ BLOCKER <n>
 ### Dev (dev)
 
 - **Code review:** correctness (boundary values, empty input, error paths), error handling (swallowed exceptions, silent failures), whether the tests actually check the completion criteria, names and style that match the surrounding code, debug output or commented-out code, secrets, changes unrelated to the request.
+- **Tests kept:** read the diff of the test files. A test the diff deletes, skips or loosens (a skip marker, a removed or weakened assertion) is a BLOCKER, unless the plan changes the behavior it asserts or the old assertion contradicts a completion criterion; name the test and the file.
 - **Definition of done:** every completion criterion has a test or check command. Tests and lint pass, cited from `checks.md` (without a record: `verify.md` `## Commands run`) (each command and its result in one line above Findings, plus the tests you ran for files L1 fixed after Verify). A check command named in `explore.md` or `plan.md` with no line in `checks.md` (without a record: in `verify.md` `## Commands run`) is a BLOCKER (verification is missing); a task with no check commands says so in that line. A carried or narrowed line counts as a line. No TODO is left without explanation. Docs (README etc.) match the changed behavior. If any of these fails, BLOCKER.
 
 ## When done
