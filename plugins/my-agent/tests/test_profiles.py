@@ -704,7 +704,7 @@ class UnitCopiesProfilesTest(unittest.TestCase):
 
 
 class AcceptLightPathTest(unittest.TestCase):
-    """Criterion 5: a G3 Rework with only NITPICK small fixes re-runs Review only."""
+    """A G3 Rework with only NITPICK lines takes the NITPICK-only path (no judge); a documents-only SHOULD-FIX fix keeps the light path."""
 
     def item7(self):
         accept = (REPO / 'l1-orchestration' / 'phases' / 'accept.md').read_text(encoding='utf-8')
@@ -712,25 +712,25 @@ class AcceptLightPathTest(unittest.TestCase):
 
     def test_light_path_text(self):
         item = self.item7()
-        for word in ('light path', 'NITPICK', 'small fix', '`fix` line', 'archive.py', 'only Review',
-                     'the list of files L1 fixed', '## Applied after review', 'counts as one G3 Rework round'):
+        # design changed (NITPICK-only path): the NITPICK round no longer reruns Review or archives
+        for word in ('NITPICK-only path', 'light path', 'NITPICK', '`fix` line', '## Applied after review',
+                     'counts as one G3 Rework round', 'the check script'):
             self.assertIn(word, item, word)
-        self.assertIn('Back to Execute and Verify are skipped', item)
+        self.assertIn('No archive, no Verify, no Review, no Back to Execute', item)
+        self.assertNotIn('archive.py', item)
 
     def test_documents_only_case_and_other_cases(self):
         item = self.item7()   # exception: a picked SHOULD-FIX that touches another file, or a larger fix
-        self.assertIn('Take the light path in two cases', item)
-        self.assertIn('every picked item (SHOULD-FIX or NITPICK) is fixed by a documents-only small fix', item)
-        self.assertIn('A picked SHOULD-FIX whose fix touches any other file, or a larger fix, takes "Back to Execute"', item)
+        self.assertNotIn('Take the light path in two cases', item)
+        self.assertIn("A picked SHOULD-FIX (alone or mixed with NITPICKs) takes item 3's documents-only route (light path) when every picked item is fixed by a documents-only small fix, else \"Back to Execute\"", item)
         self.assertNotIn('An open SHOULD-FIX or a larger fix', item)
-        # the two cases overlap on a documents-only NITPICK fix: the documents-only route wins
-        self.assertIn('it wins whenever every changed file is a document', item)
-        self.assertIn('a small fix that touches code', item)
-        self.assertLess(item.index('documents-only small fix'), item.index('touches code'))
+        # the NITPICK-only path wins also on a documents-only NITPICK fix
+        self.assertIn('wins also when every changed file is a document', item)
+        self.assertLess(item.index('NITPICK-only path'), item.index('documents-only route'))
 
     def test_new_blocker_in_the_rerun_takes_blocker_handling(self):
         item = self.item7()   # exception: a new BLOCKER in the Review rerun
-        self.assertIn('a new BLOCKER in the Review rerun', item)
+        self.assertIn('a new BLOCKER in the Review rerun', item)   # kept by the NITPICK-only design
         self.assertIn('item 3', item)
 
 

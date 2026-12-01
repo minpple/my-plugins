@@ -135,6 +135,94 @@ class VerdictFreshCheckTest(unittest.TestCase):
         self.file(self.T / 'review.md', 'BLOCKER 0\n\n## Applied after review\n\n- rename a (src/a.py)\n', 30)
         self.assertPassed(self.bash('git commit -m x'))
 
+    def reviewer_start(self, at):
+        stamp = time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(self.t0 + at))
+        self.file(self.T / 'run-log.md', f'{stamp} start: agent=my-agent:reviewer id=r1\n', 0)
+
+    def applied_round(self, findings, applied, change_at=20):
+        """A change at `change_at` after Verify (10); review.md (30) carries `findings` and one Applied line."""
+        self.file(self.L / 'src/a.py', 'fixed', change_at)
+        self.verdicts(verify_at=10, review_at=30,
+                      review=f'BLOCKER 0\n\n## Findings\n{findings}\n\n## Applied after review\n\n- {applied}\n')
+
+    def test_nitpick_only_applied_section_lets_commit_through(self):
+        """Case (a): NITPICK fixed after the verdicts, no reviewer call after the change."""
+        self.applied_round('- NITPICK src/a.py:3 small', 'shortened it (src/a.py:3)')
+        self.assertPassed(self.bash('git commit -m x'))
+
+    def test_applied_line_on_should_fix_without_rerun_asks(self):
+        """Case (b)."""
+        self.applied_round('- SHOULD-FIX src/a.py:3 cap', 'fixed the cap (src/a.py:3)')
+        reason = self.assertAsked(self.bash('git commit -m x'))
+        self.assertIn('"- fixed the cap (src/a.py:3)"', reason)
+        self.assertIn('SHOULD-FIX src/a.py:3', reason)
+
+    def test_applied_line_on_should_fix_without_rerun_denies_deliver(self):
+        self.file(self.T / 'work' / 'note.md', 'n', 20)
+        self.verdicts(verify_at=10, review_at=30,
+                      review='BLOCKER 0\n\n## Findings\n- SHOULD-FIX work/note.md:3 cap\n\n'
+                             '## Applied after review\n\n- fixed the cap (work/note.md:3)\n')
+        r = self.bash(f'cp -p {rel()}/{TASK}/work/note.md ~/notes/')
+        self.assertDenied(r)
+        reason = json.loads(r.stdout)['hookSpecificOutput']['permissionDecisionReason']
+        self.assertIn('fixed the cap (work/note.md:3)', reason)
+        self.assertIn('SHOULD-FIX work/note.md:3', reason)
+
+    def test_review_only_rerun_with_applied_section_passes(self):
+        """Case (c): a reviewer call after the change, the new review.md lists the fix."""
+        self.reviewer_start(25)
+        self.applied_round('- SHOULD-FIX src/a.py:3 cap', 'fixed the cap (src/a.py:3)')
+        self.assertPassed(self.bash('git commit -m x'))
+
+    def reviewer_line(self, at, line):
+        stamp = time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(self.t0 + at))
+        self.file(self.T / 'run-log.md', f'{stamp} {line}\n', 0)
+
+    def test_inline_reviewer_line_after_change_passes(self):
+        self.reviewer_line(25, 'inline: agent=my-agent:reviewer')
+        self.applied_round('- SHOULD-FIX src/a.py:3 cap', 'fixed the cap (src/a.py:3)')
+        self.assertPassed(self.bash('git commit -m x'))
+
+    def test_host_named_reviewer_call_after_change_passes(self):
+        self.reviewer_line(25, 'call: agent=my-agent-reviewer')
+        self.applied_round('- SHOULD-FIX src/a.py:3 cap', 'fixed the cap (src/a.py:3)')
+        self.assertPassed(self.bash('git commit -m x'))
+
+    def test_other_agent_line_after_change_does_not_skip(self):
+        self.reviewer_line(25, 'call: agent=my-agent:verifier')
+        self.applied_round('- SHOULD-FIX src/a.py:3 cap', 'fixed the cap (src/a.py:3)')
+        self.assertAsked(self.bash('git commit -m x'))
+
+    def test_ask_and_deny_quote_the_applied_line_alike(self):
+        """One fixture, run as a commit (ask) and as a deliver (deny): both quote the same Applied line and finding."""
+        self.file(self.T / 'work' / 'note.md', 'n', 20)
+        self.applied_round('- SHOULD-FIX src/a.py:3 cap', 'fixed the cap (src/a.py:3)')
+        asked = self.assertAsked(self.bash('git commit -m x'))
+        r = self.bash(f'cp -p {rel()}/{TASK}/work/note.md ~/notes/')
+        self.assertDenied(r)
+        denied = json.loads(r.stdout)['hookSpecificOutput']['permissionDecisionReason']
+        for reason in (asked, denied):
+            self.assertIn('"- fixed the cap (src/a.py:3)"', reason)
+            self.assertIn('SHOULD-FIX src/a.py:3', reason)
+
+    def test_file_only_applied_line_with_unpicked_should_fix_asks(self):
+        """Case (d): a file-only line matches every finding of that file."""
+        self.applied_round('- SHOULD-FIX src/a.py:40 other\n- NITPICK src/a.py:3 small', 'tidied wording (src/a.py)')
+        self.assertIn('SHOULD-FIX src/a.py:40', self.assertAsked(self.bash('git commit -m x')))
+
+    def test_old_applied_line_on_should_fix_then_nitpick_round_asks(self):
+        """Case (e): a reviewer call from before the change does not skip the check."""
+        self.reviewer_start(5)
+        self.file(self.L / 'src/a.py', 'fixed', 20)
+        self.verdicts(verify_at=10, review_at=30,
+                      review='BLOCKER 0\n\n## Findings\n- SHOULD-FIX src/a.py:40 cap (carried)\n- NITPICK src/a.py:3 small\n\n'
+                             '## Applied after review\n\n- capped the loop (src/a.py:40)\n- shortened it (src/a.py:3)\n')
+        self.assertIn('"- capped the loop (src/a.py:40)"', self.assertAsked(self.bash('git commit -m x')))
+
+    def test_path_line_applied_on_nitpick_ignores_should_fix_on_other_line(self):
+        self.applied_round('- SHOULD-FIX src/a.py:40 other\n- NITPICK src/a.py:12 small', 'shortened it (src/a.py:12)')
+        self.assertPassed(self.bash('git commit -m x'))
+
     def test_deliver_copy_checked(self):
         self.file(self.T / 'work' / 'note.md', 'n', 0)
         self.assertDenied(self.bash(f'cp -p {rel()}/{TASK}/work/note.md ~/notes/'))

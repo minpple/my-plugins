@@ -37,8 +37,17 @@ Applies while a task is active, to a `git commit` and to the G3 deliver: any wri
 `work/` (and `deliverable/` when the deliver leaves the task folder; a copy into `deliverable/` does not count the
 copies made just before it). The project blueprint folder (`docs/blueprint/`, docs/specs/my-agent/blueprint-and-coder-notes.md, "Project blueprint") does not count: the writer updates
 it after G3 from the judged files. A `verify.md` older than a change is accepted when `review.md` is newer than every change
-and has `## Applied after review`. No `.active`, or another command → exit 0 at once (a `.active` without `task:`
-prints a warning, C9). Any error → exit 2 (blocked).
+and has `## Applied after review`, unless that exception is voided (next paragraph). No `.active`, or another command →
+exit 0 at once (a `.active` without `task:` prints a warning, C9). Any error → exit 2 (blocked).
+
+Applied-line check (docs/specs/my-agent/gates-g3.md, "Verdict freshness"): when the `verify.md` exception applies and no
+`call:`, `start:` or `inline:` line of `my-agent:reviewer` (or `my-agent-reviewer`) in the task's `run-log.md` is newer than the newest changed file (no Review ran
+after the change), each `## Applied after review` line is tested against each BLOCKER and SHOULD-FIX finding of the
+same `review.md` by the `findings.py` location rules (`ma_schema.finding_applied`: a file-only line matches every finding
+of that file, a `<path>:<line>` line does not match another line). The first match voids the exception: a commit gets
+`ask`, a deliver is denied, naming the line and the finding. A reviewer call newer than the change skips the check (a
+Review-only rerun). Limit: a fix that no Applied line names, or one listed under another finding's location, cannot be
+caught mechanically.
 """
 import os
 import re
@@ -57,10 +66,13 @@ import ma_logline  # noqa: E402
 import ma_schema  # noqa: E402
 from ma_path import under  # noqa: E402
 
+REVIEWER_NAMES = ('my-agent:reviewer', 'my-agent-reviewer')   # Claude Code and host (Codex, Antigravity) names
 REASON = 'Task {task}: {why} Before G3, get Verify ALL PASS and Review BLOCKER 0 again as the latest results.'
 ASK_OLDER = 'my-agent verdict gate: {name} is older than {file}; allow the commit only if it is your own change, not the task\'s'
 ASK_NOT_PASS = ('my-agent verdict gate: {name} does not start with {line}; '
                 'allow the commit only if it is your own change, not the task\'s')
+ASK_APPLIED = ('my-agent verdict gate: the `## Applied after review` line "- {line}" matches {finding} of review.md, '
+               'and no Review ran after the change; allow the commit only if it is your own change, not the task\'s')
 ASK_UNPARSED = 'my-agent verdict gate: cannot parse the command; allow it only if it is your own commit, not the task\'s'
 
 
@@ -101,8 +113,25 @@ def changed_files(active, with_deliverable: bool = True) -> list:
     return out
 
 
+def reviewer_after(task_dir: Path, newest: float) -> bool:
+    """A `call:`, `start:` or `inline:` line of the reviewer (`my-agent:reviewer` or `my-agent-reviewer`) in the run-log
+    is newer than `newest` (epoch seconds)."""
+    return any(at > newest for _stamp, at in ma_schema.agent_stamps(task_dir / 'run-log.md', REVIEWER_NAMES))
+
+
+def applied_match(review_text: str):
+    """(Applied line, 'SEVERITY where') of the first Applied line that names a BLOCKER or SHOULD-FIX finding, else None."""
+    findings = [f for f in ma_schema.review_findings(review_text) if f[0] != 'NITPICK']
+    for line in ma_schema.review_applied(review_text):
+        for sev, where, _text, _mark in findings:
+            if ma_schema.finding_applied(where, [line]):
+                return line, f'{sev} {where}'
+    return None
+
+
 def stale_result(active, changed: list):
-    """None when fresh; else ('not-pass', 'verify.md'|'review.md', pass line) or ('older', 'verify.md'|'review.md', newest file)."""
+    """None when fresh; else ('not-pass', 'verify.md'|'review.md', pass line), ('older', 'verify.md'|'review.md', newest file)
+    or ('applied', 'review.md', (Applied line, finding))."""
     verify, review = active.task_dir / 'verify.md', active.task_dir / 'review.md'
     if first_line(verify) != ma_schema.VERIFY_PASS:
         return 'not-pass', 'verify.md', ma_schema.VERIFY_PASS
@@ -114,11 +143,16 @@ def stale_result(active, changed: list):
         return 'older', 'review.md', newest_file
     if verify.stat().st_mtime < newest:
         try:
-            applied = ma_schema.has_section(review.read_text(encoding='utf-8'), ma_schema.APPLIED_AFTER_REVIEW)
+            review_text = review.read_text(encoding='utf-8')
+            applied = ma_schema.has_section(review_text, ma_schema.APPLIED_AFTER_REVIEW)
         except (OSError, UnicodeDecodeError):
-            applied = False
+            review_text, applied = '', False
         if not applied:
             return 'older', 'verify.md', newest_file
+        if not reviewer_after(active.task_dir, newest):
+            hit = applied_match(review_text)
+            if hit:
+                return 'applied', 'review.md', hit
     return None
 
 
@@ -126,6 +160,8 @@ def deliver_why(stale) -> str:
     kind, name, extra = stale
     if kind == 'not-pass':
         return f'The first line of {name} is not `{extra}`.'
+    if kind == 'applied':
+        return f'The Applied after review line "- {extra[0]}" matches {extra[1]} of {name}, and no Review ran after the change.'
     return f'A file changed after {name}.'
 
 
@@ -135,6 +171,8 @@ def ask_reason(active, stale, unparsed: bool) -> str:
         return ASK_UNPARSED
     if kind == 'not-pass':
         return ASK_NOT_PASS.format(name=name, line=extra)
+    if kind == 'applied':
+        return ASK_APPLIED.format(line=extra[0], finding=extra[1])
     p = Path(extra)
     try:
         rel = os.path.relpath(p, active.location) if under(p, active.location) else p

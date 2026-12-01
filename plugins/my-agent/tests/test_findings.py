@@ -60,7 +60,31 @@ class FindingsTest(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(r.stdout, 'findings: review.md (1 round)\n' + table([(0, 0, 0), (2, 1, 1), (3, 1, 2)]) +
                          counts(0, 1, 2) +
-                         '- SHOULD-FIX b.py:2 second → fix it\n- NITPICK d.py:4 fourth\n- NITPICK e.py:5 fifth\n')
+                         '- SHOULD-FIX b.py:2 second → fix it\n- NITPICK d.py:4 fourth\n- NITPICK e.py:5 fifth\n'
+                         'Applied after review:\n- a.py:1 done\n- c.py:3 done\n')   # the design changed: Applied lines are printed
+
+    def test_review_applied_lines_printed(self):
+        self.put('review.md', 'BLOCKER 0\n\n## Findings\n- NITPICK a.py:1 one\n- NITPICK b.py:2 two\n\n'
+                              '## Applied after review\n- shortened it (a.py:1)\n- named it (b.py:2)\n')
+        r = self.run_f()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stdout, 'findings: review.md (1 round)\n' + table([(0, 0, 0), (0, 0, 0), (2, 2, 0)]) +
+                         counts(0, 0, 0) + '- none\nApplied after review:\n- shortened it (a.py:1)\n- named it (b.py:2)\n')
+
+    def test_review_applied_lines_of_two_rounds_in_one_section(self):
+        self.put('review.md', 'BLOCKER 0\n\n## Findings\n- NITPICK a.py:1 one\n- NITPICK b.py:2 two\n\n'
+                              '## Applied after review\n- first round (a.py:1)\n- second round (b.py:2)\n')
+        r = self.run_f()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn('| NITPICK | 2 | 2 | 0 |\n', r.stdout)
+        self.assertEqual(r.stdout.count('Applied after review:\n'), 1)
+        self.assertTrue(r.stdout.endswith('Applied after review:\n- first round (a.py:1)\n- second round (b.py:2)\n'))
+
+    def test_review_no_applied_section_prints_no_block(self):
+        self.put('review.md', 'BLOCKER 0\n\n## Findings\n- NITPICK a.py:1 one\n')
+        self.assertNotIn('Applied after review', self.run_f().stdout)
+        self.put('review.md', 'BLOCKER 0\n\n## Findings\n- NITPICK a.py:1 one\n\n## Applied after review\n')
+        self.assertNotIn('Applied after review', self.run_f().stdout)
 
     def test_review_criterion_tag_shows_as_marker(self):
         self.put('review.md', 'BLOCKER 0\n\n## Findings\n- SHOULD-FIX a.py:3 text → fix [criterion 2, 5]\n'
@@ -100,7 +124,8 @@ class FindingsTest(unittest.TestCase):
         r = self.run_f()
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(r.stdout, 'findings: review.md (1 round)\n' + table([(0, 0, 0), (1, 1, 0), (2, 1, 1)]) +
-                         counts(0, 0, 1) + '- NITPICK general remark\n')
+                         counts(0, 0, 1) + '- NITPICK general remark\n'
+                         'Applied after review:\n- fixed (work/final.md:29)\n- fixed (tests/fixtures/x/a.json)\n')   # the design changed
 
     def test_review_two_rounds_and_fix_line(self):
         self.put('archive/261120-101500-run1/review.md',

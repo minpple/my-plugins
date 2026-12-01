@@ -1414,14 +1414,16 @@ class SkillMdTest(unittest.TestCase):
     def test_light_path_sentences_and_delegated_cap(self):
         """Criterion 5: both Rework lines keep the re-judge scope and add the light path; the delegated cap counts a light-path round."""
         sec = self.section('## Gate reports', '## E escalation', self.gates)
-        example = next(l for l in sec.splitlines() if l.startswith('  - Rework: fix all open items fixes them'))
+        # design changed (NITPICK-only path): the all-NITPICK line says no judge runs again; the rule line keeps the re-judge scope and the documents-only route
+        example = next(l for l in sec.splitlines() if l.startswith('  - Rework: fix all open items:'))
         rule = next(l for l in sec.splitlines() if l.startswith('  - With open items the question has one plain line'))
         for line in (example, rule):
-            self.assertIn('only the criteria', line)
             self.assertIn('every open item is a NITPICK', line)
-            self.assertIn('only Review runs again', line)
+            self.assertIn('returns to G3 without Verify or Review', line)
+        self.assertIn('only the criteria', rule)
+        self.assertIn('only Review runs again', rule)
         delegated = self.delegated()
-        self.assertIn('each light-path round (accept.md) counts as one G3 Rework round', delegated)
+        self.assertIn('each NITPICK-only round (accept.md item 7) counts as one G3 Rework round', delegated)
         self.assertIn('own cap of 3', delegated)
         self.assertIn('Open items after 3 G3 fix rounds: go to E', delegated)
 
@@ -1516,9 +1518,9 @@ class SkillMdTest(unittest.TestCase):
         self.assertFalse(block[0].startswith('- '))
         self.assertTrue(all(l.startswith('- ') for l in block[1:]), block)
         self.assertTrue(block[-1].startswith('- Next:'), block[-1])
-        self.assertTrue(any('problem worth fixing' in l for l in block), block)
+        # design changed (NITPICK-only path): the example holds only NITPICKs, so it has no SHOULD-FIX explanation line
         self.assertTrue(any('Rework: fix all open items' in l for l in block), block)
-        self.assertTrue(any('Rework: fix all open items' in l and 'judged again' in l for l in block), block)
+        self.assertTrue(any('Rework: fix all open items' in l and 'without Verify or Review' in l for l in block), block)
         self.assertIn('`Rework: fix all open items (Recommended)` / `<Take>` / `Rework` / `Abort`', self.g3_open_items())
         self.assertIn('`Apply all (Recommended)` / `Approve without applying` / `Pick myself`',
                       self.plan_step4_should_fix())
@@ -1726,7 +1728,7 @@ class PlanFindingRouteTest(unittest.TestCase):
         line = next(l for l in review.splitlines() if '[plan]' in l)
         self.has(line, 'sends back a `[plan]` finding', 'changes.md', '"Plan findings (Review)"',
                  'no fix starts before its answer')
-        self.has(self.item('When'), 'before any fix', '`accept.md` step 4B item 3', 'item 7', 'light path',
+        self.has(self.item('When'), 'before any fix', '`accept.md` step 4B item 3', 'item 7', 'NITPICK-only path', 'light path',
                  '"Back to Execute"', 'also when the marked fix is small')
         item7 = self.accept[self.accept.index('7. **Rework:**'):self.accept.index('8. **Abort:**')]
         self.assertNotIn('[plan]', item7)
@@ -1774,7 +1776,7 @@ class PlanFindingRouteTest(unittest.TestCase):
         """Criterion 5."""
         self.has(self.item('`Adjust within approved scope`'), '"Adjust within approved scope" above',
                  '`Scope change:` line', 'fix what="Scope change: …" files=plan.md', 'The approval is kept',
-                 'item 3: small fix or "Back to Execute"', 'item 7: light path or "Back to Execute"',
+                 'item 3: small fix or "Back to Execute"', 'item 7: NITPICK-only path, light path or "Back to Execute"',
                  'to every worker of the round', 'names the unit and each added file',
                  'to the files to change in each later rerun call of that unit', 'as their source')
         # the coder's file list is built in build.md, which every later rerun reads (changes.md may no longer be in context)
@@ -1806,7 +1808,7 @@ class PlanFindingRouteTest(unittest.TestCase):
     def test_plan_findings_fix_within_plan(self):
         """Criterion 7."""
         self.has(self.item('`Fix within current plan`'), 'as a round without a `[plan]` finding',
-                 'small fix (item 3)', 'light path (item 7)', '"Back to Execute"')
+                 'small fix (item 3)', 'NITPICK-only path (item 7)', 'light path (item 7)', '"Back to Execute"')
 
     def test_gates_plan_item_line_and_rework_line(self):
         """Criterion 8."""
@@ -2240,7 +2242,7 @@ class CheckScriptAndTogetherRulesTest(unittest.TestCase):
         item7 = self.v4b[self.v4b.index('7. **Rework:**'):self.v4b.index('8. **Abort:**')]
         self.has(item3, 'a new judgment with both judges starts at 4A item 1', 'the check script runs again first',
                  'the check script does not run again', 'cites `checks.md` for the rest')
-        self.has(item7, 'the check script does not run again')
+        self.has(item7, 'runs the check script')   # design changed: the NITPICK-only path runs the check script itself
 
     def test_4a_docs_only_status_rerun_and_no_rerun(self):
         """Q48 criterion 4: `docs-only (run due` is rerun like `stale`; `docs-only (checked` and `current` are not."""
@@ -2272,14 +2274,14 @@ class CheckScriptAndTogetherRulesTest(unittest.TestCase):
     def test_item_7_widened_light_path(self):
         """Q48 criterion 6: SHOULD-FIX in the documents-only case, the NITPICK case keeps its words, other files go to Back to Execute."""
         item7 = self.v4b[self.v4b.index('7. **Rework:**'):self.v4b.index('8. **Abort:**')]
-        self.has(item7, 'Take the light path in two cases', 'every picked item is a NITPICK and the fix is a small fix',
-                 'Back to Execute and Verify are skipped', 'the check script does not run again',
-                 'every picked item (SHOULD-FIX or NITPICK) is fixed by a documents-only small fix: item 3\'s route',
-                 'it wins whenever every changed file is a document',
-                 'a small fix that touches code: L1 fixes them',
+        # design changed (NITPICK-only path): a NITPICK-only round runs the check script and no judge; the light path stays for a picked SHOULD-FIX
+        self.has(item7, '**NITPICK-only path** when every item sent back is a NITPICK line',
+                 'No archive, no Verify, no Review, no Back to Execute', 'runs the check script',
+                 'item 3\'s documents-only route (light path) when every picked item is fixed by a documents-only small fix',
+                 'wins also when every changed file is a document',
                  'counts as one G3 Rework round',
-                 'A picked SHOULD-FIX whose fix touches any other file, or a larger fix, takes "Back to Execute"',
-                 'a new BLOCKER in the Review rerun takes item 3')
+                 'else "Back to Execute"',
+                 'a new BLOCKER in the Review rerun: item 3')
         self.assertNotIn('An open SHOULD-FIX or a larger fix', item7)
 
     def test_nothing_is_fixed_before_the_person_picks_it(self):
@@ -2294,12 +2296,12 @@ class CheckScriptAndTogetherRulesTest(unittest.TestCase):
 
     def test_gates_light_path_sentence_is_the_contract_text(self):
         """Q48 criterion 6: the literal sentence (the test does not read the design files)."""
-        sentence = ('If every open item is a NITPICK small fix, or every fix is a documents-only small fix, L1 fixes them; '
-                    'only Review runs again, or the light verifier judgment too when a fixed document maps to a criterion.')
-        self.has(self.gates, sentence)
-        # the two cases overlap on a documents-only NITPICK fix: the example block and the G3 question rule say which wins
-        self.has(self.gates, 'maps to a criterion. Documents only: that route.',
-                 'documents-only wins when every changed file is a document')
+        # design changed (NITPICK-only path): the all-NITPICK set is its own path; the documents-only route is for a set with a SHOULD-FIX
+        sentence = ('When every fix is a documents-only small fix, the line adds that L1 fixes them and only Review runs again '
+                    '(the light verifier judgment too when a fixed document maps to a criterion).')
+        self.has(self.gates, sentence,
+                 'when every open item is a NITPICK, L1 fixes them, runs the checks and returns to G3 without Verify or Review (accept.md item 7)')
+        self.assertNotIn('documents-only wins when every changed file is a document', self.gates)
 
     def test_moves_by_purpose_keep_their_rules(self):
         """Q48 criterion 9: the counting sentences are in gates.md, the scope-adjustment sentence in changes.md, item 4 lost only what gates.md holds."""
@@ -2319,9 +2321,9 @@ class CheckScriptAndTogetherRulesTest(unittest.TestCase):
         self.assertNotIn('failures and unhandled items go in the risks row', item4)
 
     def test_recorder_cost_line_light_path_wording(self):
-        """Q48: a light path without Verify writes no 4A step line."""
+        """Q48: a round without Verify writes no 4A step line (design changed: the NITPICK-only path writes neither 4A nor 4B)."""
         recorder = (L1 / 'recorder.md').read_text(encoding='utf-8')
-        self.has(recorder, '(a light path without Verify writes none)')
+        self.has(recorder, '(the NITPICK-only path writes neither 4A nor 4B; a Review-only rerun writes no 4A)')
         self.assertNotIn('the G3 light path writes none', recorder)
 
     def test_accept_stays_at_14950_and_limited_files_under_15000(self):

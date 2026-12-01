@@ -52,7 +52,7 @@ Codex: before the first question or command, read `l1-orchestration/hosts.md` in
 
 | Level | Who | Does | Does not |
 |---|---|---|---|
-| L1 | main session (this skill) | runs phases, delegates, merges, asks all questions, records | make deliverables (code, notes, drafts, plans) itself. Exception: small fixes a judgment pointed out (2 files or fewer, about 10 lines), and small `plan.md` edits before G1-B (Plan Review findings, G1-B `Request changes`), and an inline role's work (below). A small fix that changes a decision the person made is asked in a popup first; after an L1 HTML edit, run a syntax check. |
+| L1 | main session (this skill) | runs phases, delegates, merges, asks all questions, records | make deliverables (code, notes, drafts, plans) itself. Exception: small fixes a judgment pointed out (2 files or fewer, about 10 lines; the NITPICK-only path after G3 `Rework`: each fix about 10 lines, any number of files), and small `plan.md` edits before G1-B (Plan Review findings, G1-B `Request changes`), and an inline role's work (below). A small fix that changes a decision the person made is asked in a popup first; after an L1 HTML edit, run a syntax check. |
 | L2 | scope-reviewer · architect · plan-reviewer · verifier · reviewer · gate-analyst | plans, judges, interprets decisions | change deliverables, delegate further |
 | L3 | explorer · researcher · writer · coder | the one work unit assigned | touch files outside the scope, delegate further |
 | L4 | tools·MCP · hooks · permission rules · scripts | run, record, block | judge |

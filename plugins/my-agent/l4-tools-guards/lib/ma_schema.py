@@ -8,6 +8,7 @@ import hashlib
 import json
 import re
 import shlex
+import time
 from pathlib import Path
 
 from ma_path import under
@@ -146,6 +147,23 @@ def split_line(text: str):
         if sep:
             fields[key] = value
     return m.group(1), m.group(2), fields
+
+
+def agent_stamps(log, agents, kinds=('call', 'start', 'inline')):
+    """[(stamp text, epoch seconds)] of the lines of `kinds` in the run-log file `log` whose `agent=` is one of
+    `agents`, in file order; a missing log or a stamp that is no date is left out."""
+    try:
+        text = Path(log).read_text(encoding='utf-8', errors='replace')
+    except OSError:
+        return []
+    out = []
+    for parts in map(split_line, text.splitlines()):
+        if parts and parts[1] in kinds and parts[2].get('agent') in agents:
+            try:
+                out.append((parts[0], time.mktime(time.strptime(parts[0], '%Y-%m-%d %H:%M:%S'))))
+            except (ValueError, OverflowError):
+                continue
+    return out
 
 
 def unreadable_lines(text: str) -> list:

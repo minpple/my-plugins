@@ -713,7 +713,7 @@ claude plugin install my-agent@my-plugins</pre>
     ['Four levels and the role of the main session',
      `<p>The work is split into four levels.</p>` +
      `<div class="mini-box"><table class="mini"><thead><tr><th>Level</th><th>Who</th><th>What it does</th><th>What it does not do</th></tr></thead><tbody>` +
-     `<tr><td><span class="chip lv1">L1</span></td><td>Main session (the my-agent skill itself)</td><td>Runs the phases, delegates, merges results, asks the person, and records</td><td>Does not produce deliverables (code, notes, drafts, plans) itself. The only exceptions are a small fix that a verdict points to (2 files or fewer, about 10 lines) and a small <code>plan.md</code> edit before G1-B</td></tr>` +
+     `<tr><td><span class="chip lv1">L1</span></td><td>Main session (the my-agent skill itself)</td><td>Runs the phases, delegates, merges results, asks the person, and records</td><td>Does not produce deliverables (code, notes, drafts, plans) itself. The only exceptions are a small fix that a verdict points to (2 files or fewer, about 10 lines; on the NITPICK-only path each fix is about 10 lines in any number of files) and a small <code>plan.md</code> edit before G1-B</td></tr>` +
      `<tr><td><span class="chip lv2">L2</span></td><td>scope-reviewer · architect · plan-reviewer · verifier · reviewer · gate-analyst</td><td>Plan, judge, and interpret decisions</td><td>Do not change deliverables or delegate further down</td></tr>` +
      `<tr><td><span class="chip lv3">L3</span></td><td>explorer · researcher · writer · coder</td><td>Do one assigned work unit</td><td>Do not touch files out of scope or delegate further down</td></tr>` +
      `<tr><td><span class="chip lv4">L4</span></td><td>Tools and MCP · hooks · permission rules · scripts</td><td>Run, record, and block</td><td>Do not judge</td></tr>` +
@@ -832,7 +832,7 @@ claude plugin install my-agent@my-plugins</pre>
        'plugins/my-agent/skills/my-agent/SKILL.md, docs/specs/my-agent/'],
       ['L1 does not produce deliverables itself.',
        'The main session only runs, delegates, and records; making things is left to subagents.',
-       ['The only exceptions are a small fix that a verdict points to (2 files or fewer, about 10 lines) and a small edit to <code>plan.md</code> before G1-B.',
+       ['The only exceptions are a small fix that a verdict points to (2 files or fewer, about 10 lines; on the NITPICK-only path each fix is about 10 lines in any number of files) and a small edit to <code>plan.md</code> before G1-B.',
         'Merging a document deliverable is also done by the last writer work unit, not by L1; L1 only checks.'],
        'plugins/my-agent/skills/my-agent/SKILL.md, plugins/my-agent/l1-orchestration/profiles/general.md'],
       ['The main session is the only channel for asking the person.',
@@ -921,7 +921,7 @@ claude plugin install my-agent@my-plugins</pre>
        'A commit or delivery passes only when <code>verify.md</code> is ALL PASS, <code>review.md</code> is BLOCKER 0, and both are fresh.',
        ['It applies to <code>git commit</code> (asked about when the results are stale) and to G3 delivery (writing to the task folder\'s <code>deliverable/</code>, and copying or moving out of the task folder (<code>.my-agent/</code> by default, setting <code>task_dir</code>); only sources under the task\'s <code>work/</code> or <code>deliverable/</code> count as a delivery).',
         'The first line of <code>verify.md</code> must be <code>Verdict: ALL PASS</code> and the first line of <code>review.md</code> must be <code>BLOCKER 0</code>, and both must be newer than the last changed file. Otherwise it is rejected and verification and review must be done again.',
-        'Even if a change came later than the verification, it passes if the review is newer and has an <code>## Applied after review</code> section. If an error occurs, the call is blocked.'],
+        'Even if a change came later than the verification, it passes if the review is newer and has an <code>## Applied after review</code> section, unless no Review ran after the change and an Applied line names a BLOCKER or SHOULD-FIX finding of the same review (then a commit is asked about and a delivery is denied). The NITPICK-only path, a G3 <code>Rework</code> whose every item is a NITPICK, runs no judge: L1 fixes, runs the checks and appends one Applied line per fix. If an error occurs, the call is blocked.'],
        'plugins/my-agent/l4-tools-guards/hooks/verdict-fresh-check.py · plugins/my-agent/l4-tools-guards/hooks/hooks.json · plugins/my-agent/l1-orchestration/phases/accept.md'],
       ['A hook limits the read and write scope of each agent (scope-guard).',
        'On every tool call, it checks the read and write paths of <code>my-agent:</code> agents by role, and rejects anything out of scope.',

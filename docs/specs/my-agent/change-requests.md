@@ -90,12 +90,15 @@ The return to ③ Build on Verify FAIL, on a Review BLOCKER that a small fix by 
 
 | Fix by L1 instead of Back to Execute | Condition | Judged again by |
 |---|---|---|
-| Small fix | 2 files or fewer, about 10 lines | Verify and Review, or Review only |
+| Small fix | 2 files or fewer, about 10 lines; the NITPICK-only path is the exception: each fix about 10 lines, any number of files | Verify and Review, or Review only |
 | Documents-only small fix | Every changed file is a document: a path with a `docs` segment and no `tests` segment | The narrowed checks; then the verifier (light judgment) and the reviewer when a fixed file maps to a criterion, else Review only |
-| Light path after G3 `Rework` | Every picked item is a NITPICK and the fix is a small fix | Review only |
+| NITPICK-only path after G3 `Rework` | Every item sent back is a NITPICK line of `review.md`: `Rework: fix all open items` with only NITPICKs open, or a typed `Rework` whose every item maps to exactly one NITPICK line by `<path>:<line>` or by quoting its text | None, the check script only |
 
 - Before a Review-only rerun the verdict files are archived as for Back to Execute. Afterwards L1 adds `## Applied after review` to the new `review.md`, one line per fix. The verdict freshness hook lets the G3 save or commit pass with a `verify.md` older than the change only when this section exists (gates-g3.md).
 - A failing check in a documents-only round, a picked SHOULD-FIX whose fix is not documents-only, and any larger fix take Back to Execute.
+- **NITPICK-only path steps:** L1 fixes, regenerates the generated outputs the fix made stale (they count toward neither the size nor the file count), runs the check script (it narrows itself as for any fix), records a `fix` line, and appends one line per fix, `- <what was fixed> (<path>:<line>)`, with the location as `review.md` writes it, to the same `## Applied after review` section at the end of the existing `review.md`; then back to G3. No Verify, no Review, no Back to Execute and no archive.
+- **Precedence:** the NITPICK-only path wins also when every fixed file is a document. A round with a picked SHOULD-FIX (alone or mixed with NITPICKs) takes the SHOULD-FIX route above. A BLOCKER, and a typed shortfall that maps to no NITPICK line or to more than one, take the existing routes.
+- **Too large or failing:** a fix found larger than about 10 lines while L1 makes it stops L1. A failing check command leaves L1's edits in the tree. Both take Back to Execute with both judges. Only the units tied to the fixed files go back, and `back=` names the picked NITPICK locations and the failing command.
 
 **Plan findings (Review)**
 
@@ -103,7 +106,7 @@ Back to Execute only reruns units the approved plan has. A finding whose fix nee
 
 - **The mark:** `[plan]` means the fix needs a change to the approach of `plan.md`, to its set of work units or to its target files (files a `Scope change:` line added count as target files). The reviewer sets it at any severity and in every profile (agents.md).
 - **Where it counts:** only as the exact lower-case token right before `[criterion …]` (BLOCKER, SHOULD-FIX) or right before `(new)`/`(carried)` (NITPICK) on the finding's `review.md` line. Anywhere else it reads as unmarked.
-- **When:** one popup per round that sends back a marked finding (the BLOCKERs after Review, or the items a G3 `Rework` sends back). It comes before the small fix, the light path and Back to Execute, also when the fix is small. A marked item that is not sent back gets no popup, and a shortfall the person names in their own words carries no mark.
+- **When:** one popup per round that sends back a marked finding (the BLOCKERs after Review, or the items a G3 `Rework` sends back). It comes before the small fix, the NITPICK-only path, the light path and Back to Execute, also when the fix is small. A marked item that is not sent back gets no popup, and a shortfall the person names in their own words carries no mark.
 - **The popup:** a popup of its own, recorded as `gate=Q`, with exactly three choices. Its answer covers the whole round, the unmarked findings included.
 
 | Choice | Recommended | Leads to |
@@ -120,7 +123,7 @@ Back to Execute only reruns units the approved plan has. A finding whose fix nee
 
 - Before the 4th revision of the same task, L1 asks: `Keep revising (Recommended)` / `Restart as a new task` / `Abort`. This also applies to a plan-finding `Revise this task`.
 - A plan-finding round counts as one round of the loop it came from (the Review BLOCKER loop or the G3 fix loop), whatever the answer. `Revise this task` restarts neither count, and there is no new cap.
-- A light-path round counts as one G3 `Rework` round (cap of 3 under delegated approval, failure-handling.md).
+- A NITPICK-only round counts as one G3 `Rework` round (cap of 3 under delegated approval, failure-handling.md).
 - The Verify consecutive FAIL count starts again after an in-flight revision (failure-handling.md).
 
 Detail (under `plugins/my-agent/`): `l1-orchestration/changes.md`, `l1-orchestration/recorder.md`, `l1-orchestration/resume.md`, `l1-orchestration/unit-copies.md`, `l1-orchestration/phases/plan.md`, `l1-orchestration/phases/accept.md`, `l2-design-judge/agents/architect.md`, `l2-design-judge/agents/reviewer.md`, `l2-design-judge/agents/verifier.md`, `l4-tools-guards/scripts/archive.py`, `l4-tools-guards/scripts/back-execute.py`, `l4-tools-guards/scripts/changed-files.py`, `monitor/monitor/taskview.py`
