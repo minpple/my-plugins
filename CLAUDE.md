@@ -6,10 +6,10 @@ Claude Code plugin marketplace: `my-agent`, `my-agent-tray` and `my-scaffold`.
 
 - `plugins/my-agent/`: `skills/` (`my-agent/SKILL.md` core rules, `monitor`, `mock-up`), `l1-orchestration/` (procedures, phases, profiles, host notes), `l2-design-judge/agents/` (planner and judges), `l3-workers/agents/` (explorer, researcher, writer, coder), `l4-tools-guards/` (hooks, scripts, shared `lib/`), `codex/` and `antigravity/` (generated host copies), `monitor/` (read-only web monitor), `tests/`, `docs/` (`agent-models.example.json`, `reference.md`).
 - `plugins/my-agent-tray/`: the menu bar app (macOS Swift, Windows).
-- `plugins/my-scaffold/`: one skill, `skills/my-scaffold/SKILL.md`, that sets up a project's Claude Code working structure; no code or tests.
-- `docs/`: GitHub Pages (`architecture.html` generated, `index.html` and `index-ko.html` by hand), `specs/` (the design files, one folder per plugin; `my-agent/` holds how my-agent is designed to work), `policy/` (principles for working here), `decisions/` (decision records), `backlog/` (open work, one file per item) and `archive/` (earlier documents, kept as they were).
+- `plugins/my-scaffold/`: one skill, `skills/my-scaffold/SKILL.md`, that sets up a project's Claude Code working structure; no code or tests. Its design files are in `docs/specs/my-scaffold/`.
+- `docs/`: GitHub Pages (`architecture.html` generated, `index.html` and `index-ko.html` by hand), `specs/` (the design files, one folder per plugin; `my-agent/` holds how my-agent is designed to work, `my-scaffold/` how my-scaffold is), `policy/` (principles for working here), `decisions/` (decision records), `backlog/` (open work, one file per item) and `archive/` (earlier documents, kept as they were).
 - `.claude/rules/`: rules Claude Code loads by path; `direct-change.md` is the order for changing my-agent in a normal session, without a my-agent task.
-- `tools/`: `build-docs.py` and `docs-template.html` (the architecture page), `codex-probe/`, `claude-skill-check.py` (which skills a fresh session registers), `claude_mcp_server.py`. `tests/`: tests for `tools/`, the pages and the READMEs.
+- `tools/`: `build-docs.py` and `docs-template.html` (the architecture page), `codex-probe/`, `claude-skill-check.py` (which skills a fresh session registers), `claude_mcp_server.py`. `tests/`: tests for `tools/`, the pages, the READMEs and the my-scaffold design files.
 
 ## Rules to read
 
@@ -18,6 +18,7 @@ Claude Code plugin marketplace: `my-agent`, `my-agent-tray` and `my-scaffold`.
 | Before | Read |
 |---|---|
 | Changing how my-agent behaves (a rule file, an agent definition, a hook, a script) | The design file for the topic; `docs/specs/my-agent/README.md` lists them |
+| Changing how my-scaffold behaves (its skill document or manifest) | The design file for the topic; `docs/specs/my-scaffold/README.md` lists them |
 | Saving a memory, a handoff note or a record | `docs/policy/memory-and-records.md` |
 
 ## Commands
@@ -25,7 +26,7 @@ Claude Code plugin marketplace: `my-agent`, `my-agent-tray` and `my-scaffold`.
 ```sh
 cd plugins/my-agent && python3 -m unittest discover -s tests                   # L1~L4 rules and hooks
 cd plugins/my-agent/monitor && python3 -m unittest discover tests            # monitor
-python3 -m unittest discover -s tests                                        # tools/ (architecture page, feature pages, READMEs)
+python3 -m unittest discover -s tests                                        # tools/ (architecture page, feature pages, READMEs), my-scaffold design files
 cd plugins/my-agent-tray && python3 -m unittest discover -s tests            # menu bar app (skips without swiftc)
 ```
 
@@ -43,6 +44,7 @@ cd plugins/my-agent-tray && python3 -m unittest discover -s tests            # m
 |---|---|
 | `docs/specs/README.md` (the index of the plugin folders) | the plugin suite (`test_design_citations` reads it) |
 | `docs/specs/my-agent/*.md` | `python3 tools/build-docs.py`, then the plugin suite (`test_arch_doc`, `test_design_citations` and `test_explorer_writes_report` read every design file, `test_agents` and `test_blueprint` some) and the root suite. A new, renamed or removed design file: also the table in `docs/specs/my-agent/README.md`, `DESIGN_FILES` in `tools/build-docs.py` and `FILES` in `test_arch_doc.py` |
+| `docs/specs/my-scaffold/*.md` | the root suite (`test_scaffold_design`) and the plugin suite (`test_design_citations` checks citations of these files made from other files, such as `CLAUDE.md`; the citations inside the folder are checked by `test_scaffold_design`). A new, renamed or removed file: also the table in `docs/specs/my-scaffold/README.md` |
 | `docs/policy/*.md`, `docs/archive/` | nothing |
 | other files under `plugins/my-agent/docs/` (`reference.md`, `agent-models.example.json`) | the plugin suite (`test_arch_doc`, `test_agent_models`) |
 | `plugins/my-agent-tray/macos/menubar/README.md` | the tray suite (`test_menubar`) and the root suite |
@@ -79,6 +81,7 @@ cd plugins/my-agent-tray && python3 -m unittest discover -s tests            # m
 - Write every run-log command in a rule file in full, `python3 "${CLAUDE_PLUGIN_ROOT}/l4-tools-guards/scripts/run-log.py" <kind> …`: `test_run_log_templates_run` runs only commands written that way.
 - Keep `plugins/my-agent/skills/my-agent/SKILL.md` under 15,000 characters: it holds the core rules and the arguments only, and the procedures are in `plugins/my-agent/l1-orchestration/` (`new-task.md`, `resume.md`, `recorder.md`, `gates.md`, `retro.md`, `changes.md`). So does every file L1 reads in one go (those procedure files, the phase and profile files, `hosts.md`, `unit-copies.md`; `test_skill_md` checks both); `hosts-antigravity.md` has 11,500 (`test_antigravity`). Every design file in `docs/specs/my-agent/` has 15,000 (`test_arch_doc`) and `architect.md` has 10,981 (`test_agents`). Measure a file that has a limit before and after you edit it. Place rules by purpose, not by the room left; the reason for the limit is the size-limit line in `docs/decisions/011-size-limits-and-rule-placement.md`. Measure a size with Python `len()` on the UTF-8-decoded text; `wc -m` in a C locale counts bytes and reads high.
 - my-agent must behave only as designed in `docs/specs/my-agent/`: a change to a standard (what is guaranteed, asked, denied or capped) changes the design file first, then the rules; execution detail lives in the rule files and code only. Do not put temporary exceptions or workaround wording into the runtime rules.
+- my-scaffold behaves only as designed in `docs/specs/my-scaffold/`: a change to a standard (what is guaranteed, asked, denied or capped) changes the design file first, then the skill document or the manifest.
 - `docs/specs/` and `docs/policy/` hold only what is a standard or a rule now, stated briefly and with every important rule kept. Nothing with the character of a record goes there: no dates, versions, change history, what a task or review found, alternatives not taken or long explanations of why. Those belong in git and `docs/decisions/`; delete them from a file there when you find them.
 - Write the test first and see it fail for the expected reason before the change. When a test fails, fix the implementation: never delete, skip or loosen a test to make a suite pass; change it only when the test is wrong or the design changed, and say which in the report.
 - A test checks behavior a person or a caller can observe (a hook's allow or deny, a script's output and exit code, the text of a rule file or a generated page), not how the code reaches it: no assertions on private helpers or call order. Each test stands alone: it builds its own temporary folders and leaves nothing behind for another test.
@@ -92,7 +95,7 @@ Each plugin has its own version. When you raise one, change all these places of 
 
 - my-agent: `"version"` in `plugins/my-agent/.claude-plugin/plugin.json`, in `plugins/my-agent/.codex-plugin/plugin.json` and in `plugins/my-agent/.antigravity-plugin/plugin.json` (`build-codex.py --write` and `build-antigravity.py --write` generate the Codex and Antigravity ones from the Claude one, so run both after raising the version, and after a merge that raised it), and the `my-agent` rows of the plugin tables in `README.md` and `README-ko.md`
 - my-agent-tray: `"version"` in `plugins/my-agent-tray/.claude-plugin/plugin.json`, and the `my-agent-tray` rows of the plugin tables in `README.md` and `README-ko.md`
-- my-scaffold: `"version"` in `plugins/my-scaffold/.claude-plugin/plugin.json`, and the `my-scaffold` rows of the plugin tables in `README.md` and `README-ko.md`; its `SKILL.md` carries no version
+- my-scaffold: `"version"` in `plugins/my-scaffold/.claude-plugin/plugin.json`, and the `my-scaffold` rows of the plugin tables in `README.md` and `README-ko.md`; its `SKILL.md` carries no version, only one changelog line per version, added in the commit that raises it
 - Not shown by the `grep` below, also in the same commit: the version literals in `plugins/my-agent/tests/test_version_sync.py` (`test_every_version_place_shows_…`); then `python3 tools/build-docs.py`.
 
 Check that the values show the same version for each plugin:
@@ -110,7 +113,7 @@ Tag that commit `<plugin>-v<version>` (for example `git tag my-agent-v0.5.1`) an
 - `docs/backlog/` holds the open work, one item per file, `NNN-slug.md` with `Kind:` (`next` or `review`) and `From:` (the task ID, or `direct-<yymmdd>-<slug>` for a change made in a normal session). Delete the file when the item is settled; the next item takes the number after the highest one ever used (`docs/backlog/README.md`).
 - What the plugins do now is in `docs/specs/` and the code; there is no feature list.
 - A my-agent task still writes `docs/blueprint/` after G3 (the plugin's blueprint feature): move what it wrote into a decision record or backlog items and delete the folder before the commit, until the plugin is changed (`docs/backlog/055-blueprint-feature-of-the-plugin.md`).
-- There is no separate change log and no design version: what changed and when is in git.
+- There is no separate change log and no design version: what changed and when is in git. The one exception is the changelog line per version in the my-scaffold skill document (`docs/specs/my-scaffold/overview.md, "Versioning"`).
 
 ## Don't
 
