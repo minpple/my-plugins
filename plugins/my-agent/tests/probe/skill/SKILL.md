@@ -1,6 +1,6 @@
 ---
 name: probe-skill
-description: Probe skill for the my-agent §6 step 0 probe. Run only when called as /my-agent:probe-skill.
+description: Probe skill for the my-agent step 0 probe. Run only when called as /my-agent:probe-skill.
 disable-model-invocation: true
 hooks:
   PreToolUse:

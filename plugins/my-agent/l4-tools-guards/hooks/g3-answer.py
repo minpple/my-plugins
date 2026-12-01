@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Plugin hook (hooks.json, PreToolUse and PostToolUse: AskUserQuestion): record the person's G3 popup answer in the
-task folder (architecture 4.4 "Permission guard", Q49).
+task folder (docs/specs/gates-guards.md, "Permission guard"; Q49).
 
 usage: g3-answer.py pre|post   (hook input JSON on stdin)
 

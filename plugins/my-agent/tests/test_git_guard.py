@@ -1,4 +1,4 @@
-"""git-guard.py (architecture 4.4 "Git guard") on the three hosts: Claude Code, Codex and Antigravity.
+"""git-guard.py (docs/specs/gates-guards.md, "Git guard") on the three hosts: Claude Code, Codex and Antigravity.
 
 The real hook script runs with a Claude-shaped, a Codex-shaped and an Antigravity-shaped input on a temp task. The
 denied literals are built here from pieces: the user settings of a developer machine may deny a Bash command line that

@@ -1,4 +1,4 @@
-"""hooks.json registers the hooks exactly as architecture 4.5.1 / 4.7.2 list them; the five blocking hooks (scope-guard, plan-approved-check, verdict-fresh-check, git-guard, permission-guard) carry onFailure block."""
+"""hooks.json registers the hooks exactly as docs/specs/agents.md, "Loading as a plugin" and docs/specs/run-log.md list them; the five blocking hooks (scope-guard, plan-approved-check, verdict-fresh-check, git-guard, permission-guard) carry onFailure block."""
 import json
 import re
 import unittest

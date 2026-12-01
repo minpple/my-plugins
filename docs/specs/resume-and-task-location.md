@@ -1,6 +1,6 @@
 # Resume, concurrent tasks, abort and task location
 
-### 4.8.2 Resume · concurrent tasks · abort · task location
+### Resume · concurrent tasks · abort · task location
 
 **Task status (`intake.md`)**
 
@@ -9,7 +9,7 @@
   | Value | Set | Meaning |
   |---|---|---|
   | `active` | by the Intake create call | The task is running. `.active` names it. |
-  | `done` | by L1 at G3 acceptance, before the retrospective (4.11) | Accepted. It is never continued; a later request is a new task. |
+  | `done` | by L1 at G3 acceptance, before the retrospective (maintenance.md) | Accepted. It is never continued; a later request is a new task. |
   | `aborted <YYYY-MM-DD HH:MM> <reason>` | by L1 on abort | Stopped. It is never continued; a redo is a new task with `Follows:`. |
 
 - The second line is `my-agent: <commit hash>`: the last commit of the plugin folder only (other plugins of the repository do not count), plus `-dirty` when that folder has uncommitted changes.
@@ -20,7 +20,7 @@
 **Work unit progress (`plan.md`)**
 
 - Work units are `### u<n> <name>` headings under `## Work units`. In a rewritten plan a kept or revised unit keeps its ID, a new unit gets the next unused number, and a discarded ID is never reused.
-- The first line of a delegation prompt is `Work unit: u<n> <name>` (for Background research, `Background question: b<n> <slug>`); the hooks take `unit=` from it (4.7.2).
+- The first line of a delegation prompt is `Work unit: u<n> <name>` (for Background research, `Background question: b<n> <slug>`); the hooks take `unit=` from it (run-log.md).
 - Each unit has a `- Status:` line. architect sets the first value; after that only L1 changes it, never a worker.
 
   | Value | When |
@@ -28,7 +28,7 @@
   | `pending` | The plan is written; or the unit is sent back (Verify FAIL, Review BLOCKER, G3 rework: the affected units only) |
   | `running` | Just before delegation |
   | `done` | writer, researcher: the result file is checked. coder: the final report starts with `DONE` and its `stop:` has `end=ok` |
-  | `stale` | An in-flight revision (4.8.1) made its result an old-version result |
+  | `stale` | An in-flight revision (change-requests.md) made its result an old-version result |
 
 - An accepted task has only `done` and `stale` units.
 
@@ -46,20 +46,20 @@
 | A unit is `running` | `done` when its `stop:` has `end=ok` (or it has an `inline:` line) and, for a writer or researcher, the result file exists; otherwise back to `pending`. Background workers stop when the session ends (F31). |
 | A leftover unit copy or harness `agent-<id>` worktree | A copy never merged gets `Merge` / `Redo` / `Discard`. A `(kept)` copy gets no popup and stays; L1 names it in one chat line and in the G3 "Open risks" row. |
 | Cut off during Background research | Runs only the questions that have no note. |
-| A `revision:` line with `state=pending` and no `state=done` | Finishes that revision first (4.8.1), without archiving again. |
+| A `revision:` line with `state=pending` and no `state=done` | Finishes that revision first (change-requests.md), without archiving again. |
 
 **new-session notice**
 
 - The gate hooks apply to the session named in `.active` `session:`. Another session of the same project is not gated until it takes the task over with `continue`.
-- The plugin's `SessionStart` hook (matcher `startup|resume|clear|compact|fork`, 4.5.1) narrows this gap. When it finds `.active` from the launch folder, it tells the owner session the task and phase, to run `/my-agent continue` first, and not to delegate or write while `plan.md` has no approval line.
+- The plugin's `SessionStart` hook (matcher `startup|resume|clear|compact|fork`, agents.md) narrows this gap. When it finds `.active` from the launch folder, it tells the owner session the task and phase, to run `/my-agent continue` first, and not to delegate or write while `plan.md` has no approval line.
 - A session whose ID differs from `session:` gets no text, whatever the start source. A side without an ID counts as the owner.
-- The hook does not read `Status:` and never stops a session from starting. Without `.active` it adds nothing on Claude Code; on Codex and Antigravity it always prints the folder line (4.14, 4.15).
+- The hook does not read `Status:` and never stops a session from starting. Without `.active` it adds nothing on Claude Code; on Codex and Antigravity it always prints the folder line (hosts.md).
 - **Remaining risk (accepted as an exception to principle 2):** the notice is an instruction, and nothing stops a session that does not follow it. It is the price of not blocking other sessions of the project while one waits for approval.
 
 **Concurrent tasks**
 
 - One task location has one running task, marked by `.active`. Different locations run at the same time.
-- A task has one owner session, the `session:` of `.active` (4.7.3). Another session becomes the owner only through the take-over popup.
+- A task has one owner session, the `session:` of `.active` (run-log.md). Another session becomes the owner only through the take-over popup.
 - When Intake finds `.active` in a location candidate, it asks: `Continue it (Recommended)` / `Abort that task and start new` / `Cancel`, and in a git repository also `New task in a worktree`.
   - `Continue it` continues only the task the popup showed. When `continue` finds none or another task, L1 continues nothing and tells the person to run `continue` from that task's folder.
   - `Abort that task and start new` finishes the abort below first.
@@ -71,7 +71,7 @@ Runs on `Abort` in a popup, or when Intake aborts the previous task.
 
 1. No new delegation starts; running background subagents finish and a workflow is stopped.
 2. Delegated approval is turned off, `intake.md` gets the `aborted` status line, the run-log an `abort` line, and the usage snapshot is saved ("Task records over time").
-3. The `Cd(...)` rule is removed (4.6), then `.active` and the task's index line are deleted.
+3. The `Cd(...)` rule is removed (delegation.md), then `.active` and the task's index line are deleted.
 4. The task folder stays. L1 reports the leftover copies and worktrees and the uncommitted changes the task left in the main tree.
 5. One popup: `Leave as is (Recommended)` / `Clean up worktrees`.
 
@@ -81,7 +81,7 @@ Runs on `Abort` in a popup, or when Intake aborts the previous task.
 **task location**
 
 - **Task records:** a task's records are in `<task location>/<task_dir>/<task-id>/`. `task_dir` is a setting (default `.my-agent`) that names the subfolder only.
-- **Data folder:** a setting (default `~/.my-agent-data`, 4.7). It holds `active-index.json`, `projects.txt` and `monitor-config.json`, and the plan approval hook allows writes to it (4.4).
+- **Data folder:** a setting (default `~/.my-agent-data`, file-layout.md). It holds `active-index.json`, `projects.txt` and `monitor-config.json`, and the plan approval hook allows writes to it (gates-guards.md).
 - **Task location without a popup:** Intake asks no popup for the location; the answer follows from the request or from the folder the session runs in. Priority:
   1. The existing folder, file or skill the request names as what the work is on; the first one when several are named. A path named only as a reference, a comparison or a cause is not counted, nor is a name not found as a folder, file or skill.
   2. A target in a git repository gives the repository root; in a linked worktree, that worktree's own top folder. Outside a repository a folder is used as it is, and a file or skill gives its folder.
@@ -96,18 +96,18 @@ Runs on `Abort` in a popup, or when Intake aborts the previous task.
   1. `<task_dir>/.active` at the root of the launch folder's git repository. When that root is a linked worktree without one: the checkout that contains it, then the main worktree (F19), then for a unit copy of a non-git location, that location. Outside a repository: the nearest `.active` among the launch folder and its parents.
   2. The location `active-index.json` gives for the launch folder. Inside a repository only the line for that repository's root counts, so a task started in `~/dev` does not reach the repositories below it.
   - Accepted gap: while the L1 session is in a git repository below the launch folder, the hooks find no task and G1-B does not apply.
-- **Intake behind-count:** Intake counts the commits the location lacks from the default branch of `origin`. A count above 0 is a problem of the Git check (4.7.1), also alone and also under `--auto`. Each network call has a 10-second limit and cannot prompt; a count that cannot be taken asks nothing and is named in the report.
+- **Intake behind-count:** Intake counts the commits the location lacks from the default branch of `origin`. A count above 0 is a problem of the Git check (skill-layout.md), also alone and also under `--auto`. Each network call has a 10-second limit and cannot prompt; a count that cannot be taken asks nothing and is named in the report.
 
 **Task worktree and branch**
 
 - **Work branch:** after `Fix it first` on `main`, `master` or a detached HEAD, `intake.py work-branch` creates and switches to `my-agent-task/<task-id>` and records the branch it came from in the git config.
-- **Task worktree:** `New task in a worktree` makes `<task location>/.claude/worktrees/task-<task-id>` on `my-agent-task/<task-id>` (`task-branch.py worktree`) and nothing else. The person opens a new session in that folder and sends the request again, so the two tasks have different task locations.
-- **Cleanup guarantee (dev, 4.4):** after the task commit, as the last step of the task and also on the `continue` path, `task-branch.py cleanup` brings the repository back to the branch the task started from and removes the branch, or the worktree and the branch.
+- **Task worktree:** `New task in a worktree` makes `<task location>/.claude/worktrees/task-<task-id>` on `my-agent-task/<task-id>` (`task-branch.py worktree`) and nothing else. The person opens a new session in that folder and sends the request again.
+- **Cleanup guarantee (dev, gates-g3.md):** after the task commit, as the last step of the task and also on the `continue` path, `task-branch.py cleanup` brings the repository back to the branch the task started from and removes the branch, or the worktree and the branch.
   - It touches only a branch or worktree with this task's record, and only after `Delivered: commit:<sha>` is in `intake.md`.
   - It never undoes the commit, never forces and makes no network call; the branch goes only when `git branch -d` allows.
   - When anything is unsure (the tip is not the task commit, other changes are present, the base cannot be moved forward) it keeps everything and prints the reason in one line. L1 then does nothing by hand.
   - A task worktree is removed only after the task folder is copied to the main checkout. Its git-ignored files go with it, and the person is told to close that session.
-- **Worktree removal after the compare (4.6):** a unit copy or harness worktree is removed only after its files compare equal to the merged ones. A difference or a refused removal keeps it, with one chat line and the G3 "Open risks" row, and no popup. L1 never unlocks a worktree or kills a process.
+- **Worktree removal after the compare (delegation.md):** a unit copy or harness worktree is removed only after its files compare equal to the merged ones. A difference or a refused removal keeps it, with one chat line and the G3 "Open risks" row, and no popup. L1 never unlocks a worktree or kills a process.
 
 **Whether to commit `<task_dir>/` to git**
 
@@ -125,14 +125,14 @@ Runs on `Abort` in a popup, or when Intake aborts the previous task.
 
 Detail (under plugins/my-agent/): l1-orchestration/resume.md, l1-orchestration/new-task.md, l1-orchestration/changes.md, l1-orchestration/retro.md, l1-orchestration/unit-copies.md, l1-orchestration/profiles/dev.md, l4-tools-guards/scripts/intake.py, l4-tools-guards/scripts/task-branch.py, l4-tools-guards/scripts/worktree.py, l4-tools-guards/scripts/usage-snapshot.py, l4-tools-guards/scripts/archive-tasks.py, l4-tools-guards/lib/ma_active.py, l4-tools-guards/lib/ma_data.py, l4-tools-guards/hooks/session-notice.py, monitor/README.md
 
-### 4.9 Asynchronous HITL
+### Asynchronous HITL
 
-- **Notifications:** my-agent makes none of its own and registers no `Notification` hook. The person's own notification hook sends them (F14); a second sender would show every notice twice.
+- **Notifications:** my-agent makes none of its own and registers no `Notification` hook. The person's own notification hook sends them (F14).
 - A G1-A, G1-B or G3 popup fires a `permission_prompt` notification at once (F34), so such a hook reaches the person when a gate waits.
 - **Answering from another device:** Remote Control.
 - **External events:** my-agent does not use channels (events such as CI results pushed into a session).
 
-### 4.10 Example run
+### Example run
 
 ```text
 > /my-agent --research "How to send approval notifications with Claude Code hooks, as a note"

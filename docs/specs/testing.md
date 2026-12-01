@@ -1,6 +1,6 @@
 # Testing
 
-### 4.13 Testing
+### Testing
 
 Each stage covers what the stage before it cannot. The commands, and which suite a change needs, are in the root `CLAUDE.md`; the principles for writing a test are under "Conventions" there.
 
@@ -9,7 +9,7 @@ Each stage covers what the stage before it cannot. The commands, and which suite
 | **Probes** | A platform behavior the design would rest on. A temporary hook or session records the real input; a confirmed result becomes a platform fact `F<n>`, and only then is the rule or hook built on it. | `plugins/my-agent/tests/probe/`, `tools/codex-probe/` | When a new rule would rest on a behavior no `F<n>` states |
 | **Unit tests** | Each hook's allow, ask and deny per input case; each script's output and exit code; the formats in `lib/`; the monitor's readers, endpoints and page. Inputs the probes collected serve as cases. | `plugins/my-agent/tests/`, `plugins/my-agent/monitor/tests/` | After every change to code, a hook or a script |
 | **Text tests** | That the rule files, the agent definitions, the manifests, the host copies, the generated page and the design files state the rules the code and each other depend on. | `plugins/my-agent/tests/`, `tests/` (root) | After every change to a rule file, a definition, a design file or a page |
-| **Load check** | That the manifest, the agent frontmatter and `hooks.json` load: `claude plugin validate --strict` (4.5.1). | The plugin folder and the repository root | After a change to any of the three |
+| **Load check** | That the manifest, the agent frontmatter and `hooks.json` load: `claude plugin validate --strict` (agents.md, "Loading as a plugin"). | The plugin folder and the repository root | After a change to any of the three |
 | **Skill listing checks** | That a fresh session registers the plugin's skills, each exactly once: `tools/claude-skill-check.py` for Claude Code, `tools/codex-probe/probe.py` for Codex. | `tools/` | After a change to a skill, a manifest or a host copy |
 | **Practice project** | A changed plugin in real sessions before it is installed: the plugin is loaded with `--plugin-dir`, so a bug in an `onFailure: block` hook cannot block other work. | `~/dev/labs/my-agent-sandbox/` | Before an install |
 | **Scenarios** | One small task per profile, three in all, run from start to end with the person in the practice project. `check-run.py` on the finished task folder is the pass condition. | `plugins/my-agent/tests/scenarios/` | Whenever an L1 or L2 file changes (SKILL.md, phase and profile files, agent definitions) |

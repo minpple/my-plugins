@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Probe hook (architecture §6 step 0): append the raw hook input to ~/dev/labs/my-agent-sandbox/.probe/<event>.jsonl.
+"""Probe hook (step 0 probe): append the raw hook input to ~/dev/labs/my-agent-sandbox/.probe/<event>.jsonl.
 
 usage: probe-log.py <event-label> [extra args are recorded as given]
 Only writes when the hook's cwd is inside ~/dev/labs/my-agent-sandbox (or always, into $PROBE_OUT_DIR when that is set). Always exits 0.

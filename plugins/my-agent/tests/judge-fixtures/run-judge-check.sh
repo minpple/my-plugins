@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Judge check (architecture 4.13 "judge checks"): run my-agent:verifier on each fixture and compare the verify.md it
+# Judge check (docs/specs/testing.md): run my-agent:verifier on each fixture and compare the verify.md it
 # writes with expected.json (notes) or expected-checks.json (folder fixtures). Each fixture run starts a session that
 # calls a real model (one verifier run per fixture, capped by --max-budget-usd);
 # run it by hand after changing verifier.md or reviewer.md. Each fixture gets its own

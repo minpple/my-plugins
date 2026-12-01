@@ -1,4 +1,4 @@
-"""The ten agent definitions (architecture 4.5 table, 4.5.1 manifest, 4.12 injection rule)."""
+"""The ten agent definitions (docs/specs/agents.md table and manifest, docs/specs/security.md injection rule)."""
 import json
 import re
 import unittest
@@ -58,7 +58,7 @@ def split(path):
         value = value.strip()
         if value[:1] in ('"', "'"):
             assert len(value) > 1 and value.endswith(value[0]), f'{path}: open quote: {line!r}'
-        else:   # a plain YAML scalar: no `: `, no ` #`, no indicator first (it would not parse, 4.5.1)
+        else:   # a plain YAML scalar: no `: `, no ` #`, no indicator first (it would not parse, docs/specs/agents.md)
             assert ': ' not in value and ' #' not in value and value[:1] not in set('[]{}*&!|>%@`,'), \
                 f'{path}: not valid YAML, quote the value: {line!r}'
         fm[key.strip()] = value
@@ -158,9 +158,9 @@ class AgentsTest(unittest.TestCase):
             self.assertTrue((REPO / rel).is_file(), rel)
 
     def test_architecture_counts_and_table_match_manifest(self):
-        """Design 4.5 ("L2: <a>, L3: <b>, <n> in all") and its table agree with the manifest."""
+        """docs/specs/agents.md ("L2: <a>, L3: <b>, <n> in all") and its table agree with the manifest."""
         arch = (REPO.parent.parent / 'docs' / 'specs' / 'agents.md').read_text(encoding='utf-8')
-        section = arch[arch.index('### 4.5 Agent definitions'):arch.index('### 4.5.1')]
+        section = arch[arch.index('### Agent definitions'):arch.index('### Loading as a plugin')]
         l2 = [r for r in MANIFEST if '/l2-design-judge/' in r]
         l3 = [r for r in MANIFEST if '/l3-workers/' in r]
         self.assertIn(f'L2: {len(l2)}, L3: {len(l3)}, {len(MANIFEST)} in all', section)
@@ -242,7 +242,7 @@ class AgentsTest(unittest.TestCase):
         self.assertIn('Judge misses', body)
 
     def test_gate_analyst_popup_action_rule(self):
-        """The popup-side action per clear tendency, in the agent and in design 4.11 (e)."""
+        """The popup-side action per clear tendency, in the agent and in docs/specs/maintenance.md (e)."""
         arch = (REPO.parent.parent / 'docs' / 'specs' / 'maintenance.md').read_text(encoding='utf-8')
         body = split(REPO / 'l2-design-judge' / 'agents' / 'gate-analyst.md')[1]
         for text in (body, arch):
@@ -335,7 +335,7 @@ class AgentsTest(unittest.TestCase):
         self.assertIn('unless the plan changes the behavior it asserts or the old assertion contradicts a completion criterion', line)
 
     def test_design_states_the_test_integrity_standard(self):
-        """4.5: the standard both definitions follow is in the design file."""
+        """docs/specs/agents.md: the standard both definitions follow is in the design file."""
         arch = (REPO.parent.parent / 'docs' / 'specs' / 'agents.md').read_text(encoding='utf-8')
         self.assertIn('`Tests changed` line', arch)
         self.assertIn('never deletes, skips or loosens a test to make a check pass', arch)
@@ -616,7 +616,7 @@ class AgentsTest(unittest.TestCase):
         self.assertIn('inside the task location', self._agent('architect'))
 
     def assertRuleLine(self, path, sentence):
-        """The rule sentence sits whole on one line of the file (one sentence or one list line per rule, 4.5)."""
+        """The rule sentence sits whole on one line of the file (one sentence or one list line per rule, docs/specs/agents.md)."""
         lines = path.read_text(encoding='utf-8').splitlines()
         self.assertTrue(any(sentence in line for line in lines), f'{path.name}: {sentence!r}')
 
@@ -713,7 +713,7 @@ class AgentsTest(unittest.TestCase):
             self.assertIn('adds nothing', dev)
 
     def test_architect_tools_match_docs(self):
-        """The architect's tools in design 4.5 follow TABLE (criterion 6)."""
+        """The architect's tools in docs/specs/agents.md follow TABLE (criterion 6)."""
         arch = (REPO.parent.parent / 'docs' / 'specs' / 'agents.md').read_text(encoding='utf-8')
         row = next(l for l in arch.splitlines() if l.startswith('| L2 | `my-agent:architect`'))
         self.assertIn(f"| {TABLE['architect'][2]} (its own plan file only) |", row)

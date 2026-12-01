@@ -50,8 +50,8 @@ class ArchDocTest(unittest.TestCase):
         return self.text[a:self.text.index(end, a)]
 
     def security(self):
-        """4.12 alone: testing (4.13) and the host layers (4.14, 4.15) follow it before chapter 5."""
-        return self.section('### 4.12 ', '### 4.13 ')
+        """docs/specs/security.md alone: testing and the host layers follow it before "Out of scope"."""
+        return self.section('\n### Security', '\n### Testing')
 
     def hard_gate(self):
         return self.section('**G1-B hard gate**', '**What G1-B shows')
@@ -91,8 +91,8 @@ class ArchDocTest(unittest.TestCase):
         self.assertEqual(unquote(hints[0]), unquote(skill))
 
     def test_arch_doc_names_every_flag(self):
-        start = self.text.index('### 4.7.1 ')
-        end = self.text.index('### 4.7.2 ')
+        start = self.text.index('\n### Skill layout')
+        end = self.text.index('\n### run-log records')
         section = self.text[start:end]
         for path in sorted(PROFILES.glob('*.md')):
             self.assertIn(f'--{path.stem}', section)
@@ -108,7 +108,7 @@ class ArchDocTest(unittest.TestCase):
 
     def test_plugin_hook_table_lists_the_gate_hooks_with_their_matchers(self):
         """Every matcher of hooks.json stands in the table row of its script."""
-        section = self.section('### 4.5.1 ', '### 4.6 ')
+        section = self.section('\n### Loading as a plugin', '\n### Choosing a delegation method')
         table = [l for l in section.splitlines() if l.startswith('|')]
         groups = hook_groups()
         for script, matcher in groups:
@@ -146,9 +146,9 @@ class ArchDocTest(unittest.TestCase):
             self.assertIn(f'`{name}`', secrets, rule)
 
     def test_host_sections_name_the_git_guard(self):
-        codex = self.section('### 4.14 ', '### 4.15 ')
+        codex = self.section('\n### Host layer (Codex)', '\n### Host layer (Antigravity)')
         self.assertIn('git-guard.py', codex)
-        agy = self.section('### 4.15 ', '## 5. ')
+        agy = self.section('\n### Host layer (Antigravity)', '\n## Out of scope')
         self.assertIn('git-guard.py', agy)
         self.assertIn('`conversationId`', agy[agy.index('**Not verified**'):])
 
@@ -162,17 +162,17 @@ class ArchDocTest(unittest.TestCase):
         self.assert_words(asked, ('`Edit`', '`Write`', '`NotebookEdit`', 'Bash', 'outside the active task folder'))
 
     def test_background_research_before_the_plan(self):
-        step = self.bullet('### 4.3 ', '### 4.4 ', '- **Background research:**')
+        step = self.bullet('\n### Common steps and profiles', '\n### HITL gates', '- **Background research:**')
         self.assert_words(step, ('`## Background research`', '`(background b<n>)`', 'reopens G1-A with `Revise`',
                                  'or on Codex'))
-        self.assertIn('step n=1B name=Background-research', self.section('### 4.3 ', '### 4.4 '))
-        self.assertIn('`Background question: b<n> <slug>`', self.section('### 4.8.2 ', '### 4.9 '))
+        self.assertIn('step n=1B name=Background-research', self.section('\n### Common steps and profiles', '\n### HITL gates'))
+        self.assertIn('`Background question: b<n> <slug>`', self.section('\n### Resume · concurrent tasks', '\n### Asynchronous HITL'))
         gate = self.hard_gate()
         self.assert_words(gate, ('profile is not research', 'scope is confirmed', '`## Background research`',
                                  '`Background question: b<n>`'))
-        self.assertIn('(background b<n>)', self.section('- **Plan gaps:**', '### 4.5 '))
-        self.assertIn('unit=b<n>', self.section('### 4.7.2 ', '### 4.7.3 '))
-        self.assertIn('background/', self.section('### 4.7 ', '### 4.7.1 '))
+        self.assertIn('(background b<n>)', self.section('- **Plan gaps:**', '\n### Agent definitions'))
+        self.assertIn('unit=b<n>', self.section('\n### run-log records', '\n### Task ID rules'))
+        self.assertIn('background/', self.section('\n### File layout', '\n### Skill layout'))
 
     def test_no_line_says_web_research_waits_for_approval_without_the_exception(self):
         after = re.compile(r'(web research|researcher)[^.\n]*only after (the )?(plan is approved|plan approval|G1-B)', re.I)
@@ -184,7 +184,7 @@ class ArchDocTest(unittest.TestCase):
         """A host without a permission dialog asks for the gate hooks, never for scope-guard, which only denies."""
         for script in ASKING_HOOKS:
             self.assertTrue((HOOKS / script).is_file(), script)
-        agy = self.row(self.section('### 4.15 ', '## 5. '), '| G2 |')
+        agy = self.row(self.section('\n### Host layer (Antigravity)', '\n## Out of scope'), '| G2 |')
         self.assert_words(agy, ASKING_HOOKS)
         self.assertNotIn('scope-guard', agy)
         bullet = next(l for l in self.text.splitlines() if l.startswith('- **On Codex:**'))
@@ -197,7 +197,7 @@ class ArchDocTest(unittest.TestCase):
         self.assertIn('first non-empty line', (L4 / 'scripts' / 'run-log.py').read_text(encoding='utf-8'))
 
     def test_host_layer_notes_grant_share_and_paths_only_key(self):
-        sec = self.section('### 4.14 Host layer', '### 4.15 ')
+        sec = self.section('\n### Host layer (Codex)', '\n### Host layer (Antigravity)')
         grants = sec[sec.index('**Codex G2 grants.**'):sec.index('**Hook trust.**')]
         self.assertIn('one share per asking hook', grants)
         self.assertIn('paths only', grants)
@@ -211,28 +211,28 @@ class ArchDocTest(unittest.TestCase):
         for folder in (REPO / 'skills').iterdir():   # the skills the scan finds are the ones the design names
             if (folder / 'SKILL.md').is_file():
                 self.assertIn(f'`{folder.name}`', manifest, folder.name)
-        self.assertIn('tools/claude-skill-check.py', self.section('### 4.13 ', '### 4.14 '))
-        sec = self.section('### 4.7.1 ', '### 4.7.2 ')
+        self.assertIn('tools/claude-skill-check.py', self.section('\n### Testing', '\n### Host layer (Codex)'))
+        sec = self.section('\n### Skill layout', '\n### run-log records')
         self.assertIn('skills/my-agent/SKILL.md', sec)
         self.assertIn('`skills/` folder scan', sec)
         self.assertNotIn('${CLAUDE_SKILL_DIR}', sec)
-        self.assertIn('two levels above', self.row(self.section('### 4.14 ', '### 4.15 '), '| Skill text variables |'))
+        self.assertIn('two levels above', self.row(self.section('\n### Host layer (Codex)', '\n### Host layer (Antigravity)'), '| Skill text variables |'))
 
     def test_run_log_section_names_inline_and_release_lines(self):
-        sec = self.section('### 4.7.2 ', '### 4.7.3 ')
+        sec = self.section('\n### run-log records', '\n### Task ID rules')
         self.assert_words(self.row(sec, '| `inline` |'), ('`agent`', '`file`', '`result`'))
         self.assert_words(self.row(sec, '| `release` (Codex G2) |'), ('`gate=G2`', '`hook`', '`key`'))
         self.assertIn('release: gate=G2', sec)
         self.assertIn('answer: gate=G2 tool=', sec)
 
     def test_agent_section_describes_inline_roles(self):
-        sec = self.section('### 4.5 ', '### 4.5.1 ')
+        sec = self.section('\n### Agent definitions', '\n### Loading as a plugin')
         self.assertIn('**Inline roles', sec)
         self.assertIn('"model": "inline"', sec)
         self.assertIn('scope-guard', sec[sec.index('**Inline roles'):])
 
     def test_host_section_has_g2_row_and_listed_main_skill(self):
-        sec = self.section('### 4.14 ', '### 4.15 ')
+        sec = self.section('\n### Host layer (Codex)', '\n### Host layer (Antigravity)')
         row = self.row(sec, '| G2 |')
         self.assert_words(row, ('stops the call', '`Allow once` / `Deny`', 'never answered by L1', 'passes once'))
         self.assertIn('exits 2', sec)
@@ -242,7 +242,7 @@ class ArchDocTest(unittest.TestCase):
         self.assertIn('my-agent on Codex: plugin folder', sec)
 
     def test_monitor_section_names_gate_view(self):
-        section = self.section('### 4.7.4 ', '### 4.8 ')
+        section = self.section('\n### Running the monitor', '\n### Failure handling')
         for word in ('gate', '/api/tasks/<key>/prototype', '--report'):
             self.assertIn(word, section, word)
 
@@ -253,7 +253,7 @@ class ArchDocTest(unittest.TestCase):
         self.assertTrue((REPO / 'skills' / 'mock-up' / 'SKILL.md').is_file())
 
     def test_preset_mechanism_is_described(self):
-        section = self.section('### 4.5 ', '### 4.5.1 ')
+        section = self.section('\n### Agent definitions', '\n### Loading as a plugin')
         for word in ('`agent-models.json`', 'agent-models.py', 'agent-models.example.json',
                      'pass=', 'CLAUDE_CODE_EFFORT_LEVEL', 'beats'):
             self.assertIn(word, section, word)
@@ -263,15 +263,15 @@ class ArchDocTest(unittest.TestCase):
         self.assertIn('retry', f13)
 
     def test_run_log_section_names_the_models_line(self):
-        row = self.row(self.section('### 4.7.2 ', '### 4.7.3 '), '| `models` |')
+        row = self.row(self.section('\n### run-log records', '\n### Task ID rules'), '| `models` |')
         self.assert_words(row, ('`preset`', '`source=file`'))
 
     def test_retry_beats_the_preset(self):
-        section = self.section('### 4.8 ', '### 4.8.1 ')
+        section = self.section('\n### Failure handling', '\n### Change requests during a task')
         self.assertIn('beats the preset', section)
 
     def test_monitor_section_names_report_tab_and_open_html(self):
-        section = self.section('### 4.7.4 ', '### 4.8 ')
+        section = self.section('\n### Running the monitor', '\n### Failure handling')
         for word in ('Report', '/api/tasks/<key>/report', 'open-html.py', 'monitor-up.py'):
             self.assertIn(word, section, word)
 
@@ -285,7 +285,7 @@ class ArchDocTest(unittest.TestCase):
         self.assertIn('open-html.py', section)
         for stale in ('claude.ai', 'private artifact', 'artifact link', 'publishes it'):
             self.assertNotIn(stale, section, stale)
-        self.assertNotIn('prototype link', self.section('### 4.4 ', '### 4.5 '))
+        self.assertNotIn('prototype link', self.section('\n### HITL gates', '\n### Agent definitions'))
 
     def test_check_before_anything_leaves_names_no_prototype(self):
         """The prototype is a local file, so nothing of it leaves and the check does not cover it."""
@@ -296,7 +296,7 @@ class ArchDocTest(unittest.TestCase):
         self.assertNotIn('artifact', section)
 
     def test_run_log_kinds_name_the_guard_line(self):
-        section = self.section('### 4.7.2 ', '### 4.7.3 ')
+        section = self.section('\n### run-log records', '\n### Task ID rules')
         self.assertIn('`guard:`', section)
         row = self.row(section, '| `guard` |')
         self.assertEqual(re.findall(r'`(\w+)`', row.split('|')[2]), list(ma_schema.GUARD_FIELDS))
@@ -307,18 +307,18 @@ class ArchDocTest(unittest.TestCase):
         self.assertRegex(sec, r'(?s)sibling task folder.{0,200}asked')
 
     def test_principles_name_the_assumption_principle_and_judge_misses(self):
-        section = self.section('### 4.1 Principles', '### 4.1.1 ')
+        section = self.section('\n### Principles', '\n### The four-unit principle')
         self.assertIn('assumption about what the model cannot do alone', section)
         self.assertIn('Judge misses', section)
         self.assertIn('removal candidate', section)
 
     def test_maintenance_section_names_removal_candidate_review(self):
-        section = self.section('### 4.11 ', '### 4.12 ')
+        section = self.section('\n### Maintenance interventions', '\n### Security')
         self.assertIn('caught nothing over several tasks is a candidate for removal', section)
         self.assertIn('Judge misses', section)
 
     def test_maintenance_section_states_the_feedback_recurrence_standard(self):
-        section = self.section('### 4.11 ', '### 4.12 ')
+        section = self.section('\n### Maintenance interventions', '\n### Security')
         self.assert_words(section, ['(again: <task-id>, <task-id>)', 'met in one task', 'a new item',
                                     'the task ID is recorded on that item', 'asks for no change is not filed', 'L1 judges',
                                     'files a new item when in doubt', 'never merges by likeness of text', 'filed once',
@@ -326,7 +326,7 @@ class ArchDocTest(unittest.TestCase):
         self.assertNotIn('4 or more open items', section)
 
     def test_maintenance_section_says_a_broken_permission_guard_blocks_every_tool_on_antigravity(self):
-        section = self.section('### 4.11 ', '### 4.12 ')
+        section = self.section('\n### Maintenance interventions', '\n### Security')
         self.assertIn('a broken permission-guard blocks Bash, Read, Grep, Glob and MCP tools on Claude Code and Codex, and every tool call on Antigravity', section)
 
     def test_hosts_says_antigravity_passes_unreadable_input_through_without_an_owned_task(self):
@@ -340,7 +340,7 @@ class ArchDocTest(unittest.TestCase):
         self.assertIn('without a dialog and without a G2 record', self.line_of('- **Hook ask in auto mode:**'))
 
     def test_resume_section_gives_a_non_owner_session_no_notice(self):
-        section = self.section('### 4.8.2 ', '### 4.9 ')
+        section = self.section('\n### Resume · concurrent tasks', '\n### Asynchronous HITL')
         self.assertNotIn('otherwise work as usual', section)
         self.assertIn('gets no text', section)
 
@@ -366,12 +366,12 @@ class ArchDocTest(unittest.TestCase):
         guard = self.section('**Permission guard**', '**Git guard**')
         self.assert_words(guard, ('permission-guard.py', '`bypassPermissions`', 'an ask becomes a deny'))
         matcher = dict(hook_groups())['permission-guard.py']
-        hooks_row = self.row(self.section('### 4.5.1 ', '### 4.6 '), '| `PreToolUse` | `' + matcher.replace('|', '\\|'))
+        hooks_row = self.row(self.section('\n### Loading as a plugin', '\n### Choosing a delegation method'), '| `PreToolUse` | `' + matcher.replace('|', '\\|'))
         self.assert_words(hooks_row, ('permission-guard.py', 'blocks'))
 
     def test_host_layer_section(self):
-        section = self.section('### 4.14 ', '### 4.15 ')
-        self.assertIn('Host layer', section.splitlines()[0])
+        section = self.section('\n### Host layer (Codex)', '\n### Host layer (Antigravity)')
+        self.assertIn('Host layer', section.strip().splitlines()[0])
         for text in ('l1-orchestration/hosts.md', 'ma_host.py'):
             self.assertIn(text, section)
         a = section.index('**Host differences**')
@@ -386,8 +386,8 @@ class ArchDocTest(unittest.TestCase):
         self.assertNotIn('not used: the main session', differences)
 
     def test_antigravity_host_layer_section(self):
-        section = self.section('### 4.15 ', '## 5. ')
-        self.assertIn('Host layer (Antigravity)', section.splitlines()[0])
+        section = self.section('\n### Host layer (Antigravity)', '\n## Out of scope')
+        self.assertIn('Host layer (Antigravity)', section.strip().splitlines()[0])
         for text in ('l1-orchestration/hosts-antigravity.md', '`rules/AGENTS.md`', 'ma_host.py', 'build-antigravity.py --write',
                      '`.antigravity-plugin/plugin.json`', '`hooks.json` at the plugin root', '--install-agents',
                      '`force_ask`', 'No task has run in Antigravity from Intake to G3', '`agy plugin validate --strict`'):
@@ -406,7 +406,7 @@ class ArchDocTest(unittest.TestCase):
             self.assertNotIn(word, section.lower())
 
     def test_host_differences_name_the_question_tool(self):
-        section = self.section('### 4.14 ', '### 4.15 ')
+        section = self.section('\n### Host layer (Codex)', '\n### Host layer (Antigravity)')
         differences = section[section.index('**Host differences**'):]
         row = self.row(differences, '| Question to the person |')
         self.assert_words(row, ('`request_user_input`', '`default_mode_request_user_input`'))
@@ -419,11 +419,11 @@ class ArchDocTest(unittest.TestCase):
         self.assertLess(skill.index('l1-orchestration/hosts.md'), skill.index('## Core rules'))
 
     def test_step_ids_in_design(self):
-        """The 4.3 table and the flow text use the step IDs; old numeric lines are still read."""
-        sec = self.section('### 4.3 ', '### 4.4 ')
+        """The table in docs/specs/steps-and-profiles.md and the flow text use the step IDs; old numeric lines are still read."""
+        sec = self.section('\n### Common steps and profiles', '\n### HITL gates')
         rows = [l.split('|')[2].strip() for l in sec.splitlines() if l.startswith('| **') or l.startswith('| |')]
         self.assertEqual([r.split(' ')[0] for r in rows], list(ma_schema.STEP_IDS))
-        ids = self.section('- **Step IDs:**', '### 4.4 ')
+        ids = self.section('- **Step IDs:**', '\n### HITL gates')
         self.assert_words(ids, ('`1A`', '`4B`', '`n=1`…`n=8`', 'still read', 'mixed'))
         for pat in (r'\b[1-8]\. (Intake|Explore|Plan|Execute|Merge|Verify|Review)', r'step:? n=[1-8]\b',
                     r'\b[1-8] (Intake|Explore|Execute|Merge|Plan Review|Review →)\b', r'\bstep [1-8] ·'):
@@ -432,11 +432,11 @@ class ArchDocTest(unittest.TestCase):
     def test_no_old_gate_names_in_design_docs(self):
         """G1-A and G1-B in the design files."""
         self.assertEqual(re.findall(r'G1[ab]\b', self.text), [])
-        self.assertIn('old lowercase gate names', self.section('- **Step IDs:**', '### 4.4 '))
+        self.assertIn('old lowercase gate names', self.section('- **Step IDs:**', '\n### HITL gates'))
 
     def test_task_location_without_popup_in_design(self):
         """The location order and its exceptions; no text names a location popup."""
-        bullet = self.bullet('### 4.8.2 ', '### 4.9 ', '- **Task location without a popup')
+        bullet = self.bullet('\n### Resume · concurrent tasks', '\n### Asynchronous HITL', '- **Task location without a popup')
         self.assert_words(bullet, (
             'Intake asks no popup', 'what the work is on', 'the first one when several are named',
             'only as a reference, a comparison or a cause', 'gives the repository root', 'linked worktree',
@@ -457,8 +457,8 @@ class ArchDocTest(unittest.TestCase):
         self.assertIn('Use it for `projects.txt`', skill)
 
     def test_unit_copies_in_4_6(self):
-        """4.6 names the tool, the store, the state file, the exit codes, the session guard rule and cleanup."""
-        s46 = self.section('### 4.6 ', '### 4.7 ')
+        """docs/specs/delegation.md names the tool, the store, the state file, the exit codes, the session guard rule and cleanup."""
+        s46 = self.section('\n### Choosing a delegation method', '\n### File layout')
         self.assert_words(s46, ('`worktree.py`', '`<task folder>/copy-store`', '`<task folder>/unit-copies.json`',
                                 '`sequential: <reason>`', '`Cd(/<resolved location>/.claude/worktrees/**)`',
                                 '`cleanup`', '`keep`', 'Session guard before the first copy', 'sweep'))
@@ -479,21 +479,21 @@ class ArchDocTest(unittest.TestCase):
             self.assertNotIn('first parallel group', line)
             self.assertNotIn('only for the first group', line)
         self.assertNotIn('Put `worktree.baseRef: "head"` in `~/.claude/settings.json` (approved at install)', self.text)
-        order = self.bullet('### 4.8.2 ', '### 4.9 ', '- **the order in which hooks find .active:**')
+        order = self.bullet('\n### Resume · concurrent tasks', '\n### Asynchronous HITL', '- **the order in which hooks find .active:**')
         self.assert_words(order, ('`ma_active.find_active`', 'linked worktree', 'main worktree',
                                   'unit copy of a non-git location'))
         self.assertIn('def find_active', (L4 / 'lib' / 'ma_active.py').read_text(encoding='utf-8'))
 
     def test_file_layout_names_unit_copies(self):
-        """4.7 "File layout" lists the rule file, the state file, the store and the patch."""
-        layout = self.section('### 4.7 ', '### 4.7.1 ')
+        """docs/specs/file-layout.md, "File layout" lists the rule file, the state file, the store and the patch."""
+        layout = self.section('\n### File layout', '\n### Skill layout')
         self.assert_words(layout, ('unit-copies.md', 'unit-copies.json', 'copy-store/', '<unit>.patch', 'worktree.py'))
         self.assertTrue((REPO / 'l1-orchestration' / 'unit-copies.md').is_file())
         self.assertTrue((L4 / 'scripts' / 'worktree.py').is_file())
 
     def test_file_layout_names_the_check_script_and_record(self):
-        """4.7 "File layout" lists the check record, its folder and the script that writes them."""
-        layout = self.section('### 4.7 ', '### 4.7.1 ')
+        """docs/specs/file-layout.md, "File layout" lists the check record, its folder and the script that writes them."""
+        layout = self.section('\n### File layout', '\n### Skill layout')
         self.assert_words(layout, ('checks.md', 'checks/', 'check-commands.py'))
         for path in ('scripts/check-commands.py', 'lib/ma_checks.py'):
             self.assertTrue((L4 / path).is_file(), path)
@@ -508,19 +508,19 @@ class ArchDocTest(unittest.TestCase):
         guard = self.section('**Record deny**', '**Permission modes**')
         self.assert_words(guard, ('Only `check-commands.py` writes', '`verdict-fresh-check.py`', '`scope-guard.py`',
                                   '`checks.md`', '`checks/`'))
-        tests = self.section('### 4.13 ', '### 4.14 ')
+        tests = self.section('\n### Testing', '\n### Host layer (Codex)')
         self.assertIn('five dev fixtures', self.row(tests, '| **Judge checks** |'))
         self.assert_words(tests, ('Tests do not pin the wording of record documents', '`docs/decisions/`', '`docs/backlog/`',
                                   '`docs/handoff/`', 'Tests may pin the specification'))
-        codex = self.row(self.section('### 4.14 ', '### 4.15 '), '| Unit copies and parallel work |')
-        agy = self.row(self.section('### 4.15 ', '## 5. '), '| Subagent start |')
+        codex = self.row(self.section('\n### Host layer (Codex)', '\n### Host layer (Antigravity)'), '| Unit copies and parallel work |')
+        agy = self.row(self.section('\n### Host layer (Antigravity)', '\n## Out of scope'), '| Subagent start |')
         for host_row in (codex, agy):
             self.assertIn('the verifier and the reviewer start in one turn', host_row.lower())
 
     def test_hook_allow_dependence_and_probe_in_design(self):
-        """F7 and the 4.12 remaining risk say what a hook allow rests on and what a late transcript does."""
+        """F7 and the remaining risk in docs/specs/security.md say what a hook allow rests on and what a late transcript does."""
         f7 = next(l for l in self.text.splitlines() if l.startswith('| F7 |'))
-        self.assert_words(f7, ('does not cover a hook `ask`', '`permission-guard.py`', '4.12 remaining risk'))
+        self.assert_words(f7, ('does not cover a hook `ask`', '`permission-guard.py`', 'security.md, "remaining risk"'))
         risk = self.security()
         risk = risk[risk.index('**remaining risk**'):]
         allow = next(l for l in risk.splitlines() if l.startswith('- **The G3 commit allow:**'))
@@ -530,8 +530,8 @@ class ArchDocTest(unittest.TestCase):
         self.assert_words(lag, ('not yet written', 'the commit is asked', 'subagent', 'the record alone'))
 
     def test_hosts_commit_exception_claude_code_only(self):
-        """4.14 and 4.15 say the commit exception is Claude Code only and the branch cleanup is the same."""
-        for start, end, words in (('### 4.14 ', '### 4.15 ', ('G2',)), ('### 4.15 ', '## 5. ', ('`force_ask`', '`*`'))):
+        """docs/specs/hosts.md says for both host layers the commit exception is Claude Code only and the branch cleanup is the same."""
+        for start, end, words in (('\n### Host layer (Codex)', '\n### Host layer (Antigravity)', ('G2',)), ('\n### Host layer (Antigravity)', '\n## Out of scope', ('`force_ask`', '`*`'))):
             row = self.row(self.section(start, end), '| Permission guard and the G3 commit |')
             self.assert_words(row, ('`permission-guard.py`', '`g3-answer.py`', 'no commit exception',
                                     '`task-branch.py` cleanup is the same') + words)
@@ -571,7 +571,7 @@ class ArchDocTest(unittest.TestCase):
         self.assert_words(row, ('L1 call counts', 'calls with a single tool use', 'tool uses per tool kind',
                                 'shell calls that run the run-log script'))
         self.assertIn('L1 call counts (`maintenance.md`)', self.line_of('**Usage snapshot:**'))
-        section = self.section('### 4.5.1 ', '### 4.6 ')
+        section = self.section('\n### Loading as a plugin', '\n### Choosing a delegation method')
         rows = [l for l in section.splitlines() if 'popup-log.py' in l]
         self.assertEqual(len(rows), 1)
         self.assert_words(rows[0], ('`PreToolUse`, `PostToolUse`', '`AskUserQuestion`', '`popup-log.py pre` / `post`'))
@@ -595,7 +595,7 @@ class ArchDocTest(unittest.TestCase):
         self.assertNotIn('neither is a run of the writer', bullet)
 
     def test_g3_files_in_the_file_layout(self):
-        layout = self.section('### 4.7 ', '### 4.7.1 ')
+        layout = self.section('\n### File layout', '\n### Skill layout')
         self.assertIn('g3-answer.json', layout)
         for path in ('hooks/g3-answer.py', 'lib/ma_g3.py', 'scripts/task-branch.py'):
             self.assertTrue((L4 / path).is_file(), path)

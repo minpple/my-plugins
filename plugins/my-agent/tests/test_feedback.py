@@ -1,4 +1,4 @@
-"""scripts/feedback.py: retro improvement points in the plugin's feedback.md (architecture 4.11)."""
+"""scripts/feedback.py: retro improvement points in the plugin's feedback.md (docs/specs/maintenance.md)."""
 import datetime
 import tempfile
 import unittest

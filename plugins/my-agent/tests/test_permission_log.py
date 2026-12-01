@@ -1,4 +1,4 @@
-"""permission-log.py ask/answer: G2 records (architecture 4.7.2 "G2 records")."""
+"""permission-log.py ask/answer: G2 records (docs/specs/run-log.md, "G2 records")."""
 import json
 import tempfile
 import unittest

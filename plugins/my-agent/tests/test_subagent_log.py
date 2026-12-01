@@ -1,4 +1,4 @@
-"""subagent-log.py call/start/stop (architecture 4.7.2 "hook design")."""
+"""subagent-log.py call/start/stop (docs/specs/run-log.md, "hook design")."""
 import json
 import tempfile
 from datetime import datetime, timedelta, timezone

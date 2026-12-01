@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Start the my-agent monitor once and print its URL (architecture 4.7.4, monitor spec 6.1).
+"""Start the my-agent monitor once and print its URL (docs/specs/monitor.md, monitor spec 6.1).
 
 usage: monitor-up.py [--open | --no-open] [--window | --tab] [--browser default|safari|chrome] [--task KEY] [--ports A-B] [--data-dir DIR] [--task-dir DIR]
        monitor-up.py set-browser default|safari|chrome [--data-dir DIR]

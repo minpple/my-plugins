@@ -47,7 +47,7 @@ NEW_TASK = 'l1-orchestration/new-task.md'   # Flags and Intake: the procedure fi
 PROFILES = ('general', 'research', 'dev')
 LOC, TASK = Path('/LOC'), Path('/LOC/.my-agent/TASK')   # stand-ins for scope-guard's rules()
 
-# Task-folder files (architecture 4.7 tree) → steps, who writes, where the format is written down.
+# Task-folder files (the tree in docs/specs/file-layout.md) → steps, who writes, where the format is written down.
 # A source is (file relative to the plugin, kind, key): kind 'h' = heading, 'b' = bold paragraph title,
 # 'fence' = the fenced block holding `key`, 'item' = numbered list item under heading key[0] starting with key[1],
 # 'doc' = a Python file's docstring.
@@ -73,7 +73,7 @@ ARTIFACTS = [
      [('l3-workers/agents/researcher.md', 'h', 'Note format'), ('l3-workers/agents/writer.md', 'h', 'Rules per job')]),
     ('unit-copies.json', ['5', '6'], 'L4 worktree.py', [('l4-tools-guards/scripts/worktree.py', 'doc', None)]),
     ('copy-store/', ['5', '6'], 'L4 worktree.py', [('l4-tools-guards/scripts/worktree.py', 'doc', None)]),
-    ('coder-notes.md', ['5', '6'], 'L1 (from coder final reports)', [(DESIGN / 'blueprint-and-coder-notes.md', 'h', '4.7.6 Coder notes')]),
+    ('coder-notes.md', ['5', '6'], 'L1 (from coder final reports)', [(DESIGN / 'blueprint-and-coder-notes.md', 'h', 'Coder notes')]),
     ('verify.md', ['7'], 'my-agent:verifier', [('l2-design-judge/agents/verifier.md', 'h', '`verify.md` format')]),
     ('review.md', ['8'], 'my-agent:reviewer', [('l2-design-judge/agents/reviewer.md', 'h', '`review.md` format')]),
     ('deliverable/', ['8'], 'L1', [(GATES, 'b', 'Storing the deliverable after G3')]),
@@ -83,7 +83,7 @@ ARTIFACTS = [
     ('gate-report.md', ['R'], 'my-agent:gate-analyst',
      [('l2-design-judge/agents/gate-analyst.md', 'h', '`gate-report.md` format')]),
     ('main-usage.json', ['R'], 'L4 usage-snapshot.py', [('l4-tools-guards/lib/ma_usage.py', 'doc', None)]),
-    ('archive/', ['G1-B', '5', 'R'], 'L1', [(DESIGN / 'change-requests.md', 'h', '4.8.1 Change requests during a task')]),
+    ('archive/', ['G1-B', '5', 'R'], 'L1', [(DESIGN / 'change-requests.md', 'h', 'Change requests during a task')]),
     ('.archived/<task-id>/', ['R'], 'the person (archive-tasks.py)',
      [('l4-tools-guards/scripts/archive-tasks.py', 'doc', None)]),
 ]
@@ -106,7 +106,7 @@ STEP_RULES = {
     'R': [('l1-orchestration/retro.md', 'Retrospective')],
 }
 
-# Where each L1 component's rules are written (besides the steps it leads in the 4.3 table).
+# Where each L1 component's rules are written (besides the steps it leads in the table of docs/specs/steps-and-profiles.md).
 L1_SOURCES = {
     'Router': [(SKILL, 'h', 'Arguments'), (NEW_TASK, 'h', 'Flags')],
     'Orchestrator': [(SKILL, 'h', 'Phase files'), (SKILL, 'h', 'Procedure files'), (SKILL, 'h', 'Change requests'),
@@ -153,12 +153,13 @@ def outline(lines):
             yield i, len(m.group(1)), m.group(2)
 
 
-def cut(text: str, title: str, where='') -> str:
-    """Body of the first heading whose title starts with `title`, up to the next heading at its depth or above."""
+def cut(text: str, title: str, where='', level=None) -> str:
+    """Body of the first heading whose title starts with `title` (and, with `level`, has that depth), up to the next
+    heading at its depth or above. A design file's `#` title can repeat its `###` section title: pass level=3."""
     lines = text.splitlines()
     heads = list(outline(lines))
     for k, (i, depth, t) in enumerate(heads):
-        if t.startswith(title):
+        if t.startswith(title) and level in (None, depth):
             end = next((j for j, d, _ in heads[k + 1:] if d <= depth), len(lines))
             return '\n'.join(lines[i + 1:end]).strip('\n')
     raise SourceError(f'{where}: heading {title!r} not found')
@@ -240,7 +241,8 @@ def source(spec) -> dict:
         return {'title': Path(path).name + ' (docstring)', 'from': where, 'html': md(body)}
     text = read(path)
     if kind == 'h':
-        return {'title': key, 'from': where, 'html': md(cut(text, key, where))}
+        level = 3 if Path(path).parent == DESIGN else None   # a design file's `#` title can repeat the section title
+        return {'title': key, 'from': where, 'html': md(cut(text, key, where, level))}
     if kind == 'b':
         return {'title': key, 'from': where, 'html': md(cut_bold(text, key, where))}
     if kind == 'fence':
@@ -441,7 +443,7 @@ def agents(sg) -> list:
 
 
 def mermaid_levels(arch_42: str) -> dict:
-    """{L1: {title, comps: [(name, sub)]}} from the 4.2 flowchart."""
+    """{L1: {title, comps: [(name, sub)]}} from the flowchart in docs/specs/overview.md."""
     block = re.search(r'```mermaid\n(.*?)```', arch_42, re.S).group(1)
     out, cur = {}, None
     for line in block.splitlines():
@@ -464,9 +466,9 @@ def mermaid_levels(arch_42: str) -> dict:
 
 
 def levels(arch: str, agent_list, steps) -> list:
-    sec = cut(arch, '4.2 Structure: four levels', 'arch')
+    sec = cut(arch, 'Structure: four levels', 'overview.md', 3)
     graph = mermaid_levels(sec)
-    rows = table(sec, 'arch 4.2')
+    rows = table(sec, 'overview.md')
     head = rows[0]
     out = []
     for row in rows[1:]:
@@ -526,9 +528,9 @@ def frontmatter_skill():
 
 
 def steps_and_gates(arch: str):
-    sec = cut(arch, '4.3 Common steps and profiles', 'arch')
+    sec = cut(arch, 'Common steps and profiles', 'steps-and-profiles.md', 3)
     flow = re.search(r'```text\n(.*?)```', sec, re.S).group(1).rstrip()
-    rows = table(sec, 'arch 4.3')
+    rows = table(sec, 'steps-and-profiles.md')
     head = rows[0]
     steps, phase = [], None
     for row in rows[1:]:
@@ -541,8 +543,8 @@ def steps_and_gates(arch: str):
                       'general': inline(c['General']), 'research': inline(c['Research · docs']), 'dev': inline(c['Dev']),
                       'rules': [{'title': h, 'from': rel(f), 'html': md(cut(read(f), h, rel(f)))} for f, h in STEP_RULES[n]]})
     skip = md(sec[sec.index('- **Rules for skipping'):sec.index('- **Small task:')])
-    gsec = cut(arch, '4.4 HITL gates', 'arch')
-    grows = table(gsec, 'arch 4.4')
+    gsec = cut(arch, 'HITL gates', 'gates.md', 3)
+    grows = table(gsec, 'gates.md')
     gates = [dict(zip(['gate', 'when', 'enforcement', 'sees', 'choices'], [inline(c) for c in r])) for r in grows[1:]]
     for g, r in zip(gates, grows[1:]):
         g['id'] = re.search(r'G1-A|G1-B|G2|G3|E', r[0]).group(0)
@@ -563,7 +565,7 @@ def profiles() -> dict:
         out[p] = {'title': title, 'intro': md(intro), 'file': rel(f),
                   'rules': [[inline(a), inline(b)] for a, b in rules[1:]],
                   'agents': [[inline(c) for c in r] for r in used[1:]],
-                  # the page finds an agent's steps by the 4.3 step number, so the step IDs (1A-4B) become 1-8 here
+                  # the page finds an agent's steps by the step number of docs/specs/steps-and-profiles.md, so the step IDs (1A-4B) become 1-8 here
                   'used': {re.search(r'my-agent:([\w-]+)', r[0]).group(1):
                            [inline(re.sub(r'\b[1-4][AB]\b', lambda m: str(ma_schema.step_index(m.group(0))), r[1])),
                             inline(r[2])]
@@ -572,8 +574,8 @@ def profiles() -> dict:
 
 
 def tree_files(arch: str) -> list:
-    """(name, comment) of the task-folder entries in the 4.7 file layout."""
-    block = re.search(r'```text\n(~/dev/my-plugins.*?)```', cut(arch, '4.7 File layout', 'arch'), re.S).group(1)
+    """(name, comment) of the task-folder entries in the file layout of docs/specs/file-layout.md."""
+    block = re.search(r'```text\n(~/dev/my-plugins.*?)```', cut(arch, 'File layout', 'file-layout.md', 3), re.S).group(1)
     lines = block.splitlines()
     start = next(i for i, l in enumerate(lines) if l.startswith('<task project>/<task_dir>/'))
     out = []
@@ -636,7 +638,7 @@ def vocab() -> list:
 
 
 def principles(arch: str) -> str:
-    return md(cut(arch, '4.1 Principles', 'arch'))
+    return md(cut(arch, 'Principles', 'overview.md', 3))
 
 
 def build() -> str:

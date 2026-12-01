@@ -1,5 +1,5 @@
 #!/bin/sh
-# §6 step 0 probe runs (plan Task 9). Run from anywhere; works in ~/dev/labs/my-agent-sandbox.
+# Step 0 probe runs (plan Task 9). Run from anywhere; works in ~/dev/labs/my-agent-sandbox.
 # usage: run-probes.sh [r1 r2 ...]   (default: all)
 set -u
 S="$HOME/dev/labs/my-agent-sandbox"

@@ -1,4 +1,4 @@
-"""The project blueprint (architecture 4.7.5): the committed record of a project's current state, kept across tasks.
+"""The project blueprint (docs/specs/blueprint-and-coder-notes.md, "Project blueprint"): the committed record of a project's current state, kept across tasks.
 
 Folder: `<task location>/docs/blueprint/` with three files, each the current state (a task rewrites the entries it
 changed; the history is in git):

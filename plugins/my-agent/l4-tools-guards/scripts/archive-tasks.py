@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Move finished task folders out of the monitor's list (architecture 4.8.2 "Task records over time").
+"""Move finished task folders out of the monitor's list (docs/specs/resume-and-task-location.md, "Task records over time").
 
 usage: archive-tasks.py [--days N] [--dry-run] [--projects FILE] [--data-dir DIR] [--task-dir DIR]
 For each project in the project list, a task folder `<project>/<task_dir>/<task-id>/` whose `intake.md` says

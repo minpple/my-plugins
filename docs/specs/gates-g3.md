@@ -1,12 +1,12 @@
 # G3 and delivery
 
-Part of 4.4 (HITL gates). At G3 the person takes the deliverable (Accept, in the dev profile Commit), sends it back (Rework) or aborts. Storing a deliverable that is not a commit is in `gates.md` "Storing the deliverable after G3".
+Part of gates.md. At G3 the person takes the deliverable (Accept, in the dev profile Commit), sends it back (Rework) or aborts. Storing a deliverable that is not a commit is in gates.md, "Storing the deliverable after G3".
 
 **G3 choices**
 
 - **Open items** are the SHOULD-FIX and NITPICK lines of `review.md` that `## Applied after review` does not list. They set the choices and the recommended one in every profile.
 - **G3 recommendation:** with no open item, `<Take> (Recommended)` / `Rework` / `Abort`. With open items, `Rework: fix all open items (Recommended)` / `<Take>` / `Rework` / `Abort`, at every G3 of the task. L1 gives the same answer under delegated approval, up to 3 rounds.
-- **Rework:** the task goes back to Execute when the criteria stay the same, takes the light path (L1 fixes, only Review runs again) when every picked item is a NITPICK with a small fix or is fixed by a documents-only small fix, and is an in-flight revision when the criteria change (4.8.1). An open `[plan]` finding gets the plan-finding popup of 4.8.1 before any fix.
+- **Rework:** the task goes back to Execute when the criteria stay the same, takes the light path (L1 fixes, only Review runs again) when every picked item is a NITPICK with a small fix or is fixed by a documents-only small fix, and is an in-flight revision when the criteria change (change-requests.md). An open `[plan]` finding gets the plan-finding popup of change-requests.md before any fix.
 - **Labels:** the take labels `Commit`, `Commit and push` and `Commit and merge into <branch>` stay in English in every request language, because the commit permission compares them exactly.
 - **Small adjustments after G3:** adjustments asked for after the G3 report are collected into one `Scope change:` round and judged once.
 - **Unexpected changes:** before the verifier call and at the dev G3 report, L1 compares the changed paths with the coder reports and its own `fix` lines and shows unexpected paths in the "Open risks" row. No extra popup.
@@ -39,7 +39,7 @@ Part of 4.4 (HITL gates). At G3 the person takes the deliverable (Accept, in the
 - **Still asked (on Claude Code):** every `git push`; a commit under delegated approval (no popup answer exists); a second commit; a commit after `Rework`, `Abort` or a typed answer that is no take label; a subagent's commit; any other commit form. Under `bypassPermissions` the commit is denied.
 - **Failure is an ask:** an unreadable record, a transcript that does not confirm or an error inside the check makes the commit ask; it never blocks and never allows. The git guard and the freshness check judge the allowed commit too.
 - **Record deny for the G3 answer:** only `g3-answer.py` and the guard's use-up step write `g3-answer.json`. `verdict-fresh-check.py` and `scope-guard.py` deny, for the main session and every subagent, a write of the file and a run of the hook by hand. While an answer is unused, a Bash command whose write targets cannot be told is denied as well (`git add` and the commit itself pass).
-- **Hosts:** Claude Code only. On Codex and Antigravity the permission guard asks about the first commit after the G3 answer like any other commit, and neither reads nor uses up the G3 record (4.14, 4.15). It depends on Claude Code letting a hook `allow` skip the dialog (4.12).
+- **Hosts:** Claude Code only. On Codex and Antigravity the permission guard asks about the first commit after the G3 answer like any other commit, and neither reads nor uses up the G3 record (hosts.md). It depends on Claude Code letting a hook `allow` skip the dialog (security.md).
 
 **Remote take at G3**
 
@@ -52,7 +52,7 @@ Part of 4.4 (HITL gates). At G3 the person takes the deliverable (Accept, in the
 
 **Task branch cleanup after the commit**
 
-- The work branch `my-agent-task/<task-id>` that Intake made (4.7.1) and the task worktree the person chose (4.6) are cleaned up once the task commit is on the branch they came from, so the repository is left where the task started.
+- The work branch `my-agent-task/<task-id>` that Intake made (skill-layout.md) and the task worktree the person chose (delegation.md) are cleaned up once the task commit is on the branch they came from, so the repository is left where the task started.
 - **Record:** the task ID, the base branch and the worktree path are kept in the repository's git config on the work branch itself, so the record goes with the branch.
 - **When:** `task-branch.py cleanup` runs last of all in a dev task, after the retrospective and the deletion of `.active`, also on a `continue` of a finished task. It acts on every host.
 - **Only its own branch:** it acts only when `intake.md` has `Delivered: commit:<sha>`, the branch checked out is the recorded one, and its tip is that commit. A branch the person made or switched to is not touched.

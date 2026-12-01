@@ -1,4 +1,4 @@
-"""The project blueprint (architecture 4.7.5): ma_blueprint and scripts/blueprint.py."""
+"""The project blueprint (docs/specs/blueprint-and-coder-notes.md): ma_blueprint and scripts/blueprint.py."""
 import os
 import re
 import tempfile
@@ -159,7 +159,7 @@ class BlueprintTest(unittest.TestCase):
 
 
 class BlueprintRulesTest(unittest.TestCase):
-    """The rule texts that read and update the blueprint (4.7.5) agree with the code."""
+    """The rule texts that read and update the blueprint (docs/specs/blueprint-and-coder-notes.md) agree with the code."""
 
     def text(self, *parts):
         return REPO.joinpath(*parts).read_text(encoding='utf-8')
@@ -271,12 +271,12 @@ class BlueprintRulesTest(unittest.TestCase):
 
 
 class CoderNotesDesignTest(unittest.TestCase):
-    """Architecture 4.7.6: the dropped-approach line in the coder notes."""
+    """docs/specs/blueprint-and-coder-notes.md, "Coder notes": the dropped-approach line in the coder notes."""
 
     def section(self):
         arch = (REPO.parent.parent / 'docs' / 'specs' / 'blueprint-and-coder-notes.md').read_text(encoding='utf-8')
-        self.assertIn('### 4.7.6 Coder notes', arch)
-        part = arch[arch.index('### 4.7.6 Coder notes'):]
+        self.assertIn('### Coder notes', arch)
+        part = arch[arch.index('### Coder notes'):]
         return part[:part.index('\nDetail (under')]
 
     def test_dropped_approach_line_form(self):

@@ -1,4 +1,4 @@
-"""Read a popup (an `AskUserQuestion` call) into the fields of its run-log lines (architecture 4.7.2 "Popup records").
+"""Read a popup (an `AskUserQuestion` call) into the fields of its run-log lines (docs/specs/run-log.md).
 Standard library only. Shared by `popup-log.py` and the check that feeds real popup entries through the hook.
 
 A question's first line is the label `[<step ID>] <step name> · <gate>` (gate `G1-A`, `G1-B`, `G3`, `E` or `Q`). `parse`

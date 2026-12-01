@@ -726,7 +726,7 @@ claude plugin install my-agent@my-plugins</pre>
      src('docs/specs/, plugins/my-agent/l1-orchestration/hosts.md, README-ko.md')],
     ['Antigravity 지원',
      `<p>my-agent는 Antigravity(<code>agy</code>)에도 설치됩니다. 방식은 Codex와 같습니다. 이름 대응표(<code>l1-orchestration/hosts-antigravity.md</code>), 같은 코드 어댑터(<code>l4-tools-guards/lib/ma_host.py</code>), 생성되는 파일(<code>build-antigravity.py</code>: Antigravity manifest, 플러그인 루트의 <code>hooks.json</code>, 에이전트 열 개)이 차이를 맡습니다. Antigravity만 읽는 규칙 파일(<code>rules/AGENTS.md</code>)이 세션을 이름 대응표로 보내므로 스킬 문서는 바뀌지 않습니다. Antigravity는 에이전트 정의를 <code>~/.gemini/config/agents/</code>에서 불러옵니다. Intake가 그곳의 my-agent 역할 열 개를 점검하고 설치하기 전에 물어봅니다(<code>build-antigravity.py --install-agents</code>). 게이트 hook의 ask는 Antigravity 자체의 일회성 확인(<code>force_ask</code>)이 됩니다. 모델 프리셋은 <code>agent-models.json</code>의 <code>antigravity</code> 섹션으로 적용됩니다. Antigravity에는 서브에이전트 시작·종료 이벤트와 권한 요청 이벤트가 없어서 그 run-log 줄은 기록되지 않고, 토큰과 비용도 읽지 않습니다. 0.23.0 기준으로 <code>agy plugin validate --strict</code>와 단위 테스트로만 확인했고, Antigravity에서 작업 하나를 끝까지 돌려 본 적은 아직 없습니다.</p>` +
-     src('docs/specs/ (4.15), plugins/my-agent/l1-orchestration/hosts-antigravity.md, README-ko.md')],
+     src('docs/specs/hosts.md, plugins/my-agent/l1-orchestration/hosts-antigravity.md, README-ko.md')],
     ['왜 4개씩 나눴나',
      `<p>설계 문서에 따르면, 사람이 이 시스템의 유지보수에 직접 참여하므로 한 번에 기억하는 단위가 4개 안팎이라는 Cowan의 이론을 구조 전체에 적용했습니다. 레벨 4개, 레벨별 구성 요소 4개, 진행 단계(phase) 4개, 게이트 4종(G1-A·G1-B를 G1 하나로 세어 G1·G2·G3·E; 3.2에서는 다섯 종류로 나눠 적음), 팝업 선택지 최대 4개입니다. 문서는 이 이론이 사람의 기억에 관한 것이지 에이전트 성능의 근거는 아니라고 밝혀 둡니다.</p>` +
      src('docs/specs/')]

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Archive a task folder: copy it into `archive/<time>-<name>/` and compare the copy (architecture 4.8.1).
+"""Archive a task folder: copy it into `archive/<time>-<name>/` and compare the copy (docs/specs/change-requests.md).
 
 usage: archive.py --task TASK_FOLDER --name NAME [--only FILE ...]
 

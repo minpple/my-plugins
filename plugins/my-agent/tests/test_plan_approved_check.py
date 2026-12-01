@@ -1,4 +1,4 @@
-"""plan-approved-check.py: the G1b hard gate (architecture 4.4 "G1b hard gate")."""
+"""plan-approved-check.py: the G1b hard gate (docs/specs/gates.md, "G1-B hard gate")."""
 import json
 import os
 import tempfile

@@ -1,5 +1,5 @@
-"""Read the markers L1 writes into plan.md (architecture 4.4 G1-B): the `Approved` line under `## Approval` and
-the `Prototype: requested` line under `## Prototype`; and the `### u<n>` work units (4.8.2). Shapes: ma_schema."""
+"""Read the markers L1 writes into plan.md (docs/specs/gates.md, G1-B): the `Approved` line under `## Approval` and
+the `Prototype: requested` line under `## Prototype`; and the `### u<n>` work units (docs/specs/resume-and-task-location.md). Shapes: ma_schema."""
 from pathlib import Path
 
 import ma_schema

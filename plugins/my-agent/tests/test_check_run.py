@@ -1,4 +1,4 @@
-"""scripts/check-run.py: the pass condition of a scenario run (architecture 4.13 scenarios)."""
+"""scripts/check-run.py: the pass condition of a scenario run (docs/specs/testing.md, "Scenarios")."""
 import tempfile
 import unittest
 from pathlib import Path

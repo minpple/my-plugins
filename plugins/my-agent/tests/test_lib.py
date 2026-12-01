@@ -1,4 +1,4 @@
-"""ma_active.find_active (architecture 4.8.2 lookup order) and ma_logline.format_line (4.7.2 line format)."""
+"""ma_active.find_active (docs/specs/resume-and-task-location.md, "the order in which hooks find .active") and ma_logline.format_line (docs/specs/run-log.md, "line format")."""
 import json
 import os
 import tempfile

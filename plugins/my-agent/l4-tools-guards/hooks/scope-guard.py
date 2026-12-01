@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Plugin hook (PreToolUse, every tool): read/write scope of my-agent:* agents
-(architecture 4.5 "read and write path limits", 4.12 "limiting read paths too").
+(docs/specs/agents.md, "read and write path limits"; docs/specs/security.md, "limiting read paths too").
 Every agent except the gate-analyst reads the task location, the data folder, the plugin folder, this session's
 scratchpad and command output files (`tasks/`, `tool-results/`), the files listed under `## Reference files` in plan.md and, for the coder, its worktree; the gate-analyst
 reads only gate-tally.md and gate-report.md. Secret files and environment reads are checked first, so no added root
@@ -14,7 +14,7 @@ roots, writes in its write roots. The rules start from the agent's level (ma_sch
 its own file and its Bash only reads; an L3 agent writes nothing. Roles then widen or narrow that: the explorer
 writes `explore.md` in the task folder only (its Bash still only reads), the verifier and
 researcher may use the web, the researcher writes `background/` before plan approval and also `work/` after it, the
-writer writes `work/` (also `prototype/`, the task folder's `report/` and its file `report-ko.json`, and the project blueprint folder, 4.7.5), the coder writes the location or its worktree (also one inside a linked-worktree location)
+writer writes `work/` (also `prototype/`, the task folder's `report/` and its file `report-ko.json`, and the project blueprint folder, docs/specs/blueprint-and-coder-notes.md, "Project blueprint"), the coder writes the location or its worktree (also one inside a linked-worktree location)
 but not `<task_dir>/`, `.git/`, `.claude/` (hooks and settings run in L1's context) or the blueprint folder (only the
 writer writes it), and the gate-analyst reads only gate-tally.md and gate-report.md. A worktree is the coder's own
 when its folder is `agent-<the input's agent_id>` (F19); with a `cwd` in any other worktree of the location (a
@@ -30,18 +30,18 @@ kept). A coder whose unit cannot be told (no readable prompt, no `Work unit:` fi
 copy line, another path, a copy that is missing, not linked or not running) writes nothing while any copy runs; reads
 stay allowed. The
 architect may not add the `Approved` or
-`Prototype: requested` line L1 writes into plan.md (4.4 G1-B) nor drop a `## Revisions` line (4.8.1).
+`Prototype: requested` line L1 writes into plan.md (docs/specs/gates.md, "G1-B hard gate") nor drop a `## Revisions` line (docs/specs/change-requests.md).
 On a deny with an active task it appends one `guard:` line to the task's run-log (fields ma_schema.GUARD_FIELDS, `why` is
 the reason as printed); a broken `.active` gives no line; a failed write never changes the decision.
 It judges inline interpreter code on the command line (`python3 -c`, `node -e`, `ruby -e`, `perl -e`, or a heredoc
 fed to one of them) like any other write: a visible write with a literal path by that path, one with a path that is
 not a literal as "cannot tell". The contents of a script file (`python3 tool.py`, `-m mod`) stay outside the
-check (the accepted risk of 4.4 "remaining risk").
+check (the accepted risk of docs/specs/gates.md, "remaining risk").
 Every role, the verifier and reviewer included, is denied a write to the check record `<task folder>/checks.md` or to
-`<task folder>/checks/` (architecture 4.4 "Record deny"): only `check-commands.py` writes them. This check follows the
+`<task folder>/checks/` (docs/specs/gates-guards.md, "Record deny"): only `check-commands.py` writes them. This check follows the
 secret-path check and comes before every role rule; a Bash command whose write targets cannot be told is left to the
 checks after it.
-The same holds for the G3 record `<task folder>/g3-answer.json` (4.4 "Record deny for the G3 answer", `ma_g3.deny_reason`):
+The same holds for the G3 record `<task folder>/g3-answer.json` (docs/specs/gates-g3.md, "Record deny for the G3 answer"; `ma_g3.deny_reason`):
 every role is denied a write of it and a run of the hook `g3-answer.py`, and a Bash command whose write targets cannot
 be told is denied while the person's G3 answer is unused. This check sits right after the check-record deny.
 Paths compare without case (ma_path). Any error → exit 2, so the call is blocked
@@ -363,10 +363,10 @@ def check(inp: dict, role: str, active) -> Optional[str]:
 
 def plan_write_problem(ti: dict, path: Path) -> Optional[str]:
     """Deny reason when the architect's write would add L1's `Approved` or `Prototype: requested` line, or drop or
-    change a `## Revisions` line (the rewrite must carry that section over as it is, 4.8.1). An Edit is judged on the
+    change a `## Revisions` line (the rewrite must carry that section over as it is, docs/specs/change-requests.md). An Edit is judged on the
     text after the change; it is refused when the guard cannot work that text out: no text to replace reaches it, the
     text is empty, is not in the file exactly as given (a missing file too), or is in it more than once without
-    `replace_all` (4.12 "The architect's plan edits")."""
+    `replace_all` (docs/specs/security.md, "The architect's plan edits")."""
     before = ma_plan.read(path)
     if 'content' in ti:
         after = ti['content']
@@ -391,7 +391,7 @@ def plan_write_problem(ti: dict, path: Path) -> Optional[str]:
             return f'Only L1 writes the {what} of plan.md (G1-B).'
     kept = {line.rstrip() for line in ma_schema.section_lines(after, 'Revisions') or []}
     if any(line.strip() and line.rstrip() not in kept for line in ma_schema.section_lines(before, 'Revisions') or []):
-        return 'Do not delete or change the `## Revisions` lines of plan.md. Copy that section as is when you rewrite (4.8.1).'
+        return 'Do not delete or change the `## Revisions` lines of plan.md. Copy that section as is when you rewrite (docs/specs/change-requests.md).'
     return None
 
 

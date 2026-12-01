@@ -1,8 +1,8 @@
 # Project blueprint and coder notes
 
-### 4.7.5 Project blueprint
+### Project blueprint
 
-The blueprint is the one record of what a project is now. A task folder records how one task went and is not committed by default (4.8.2); the blueprint carries a task's result to the next task.
+The blueprint is the one record of what a project is now. A task folder records how one task went and is not committed by default (resume-and-task-location.md); the blueprint carries a task's result to the next task.
 
 - **Where:** `docs/blueprint/` in the task location, outside `<task_dir>/`, committed with the project. The path is fixed, not a setting. A task whose location is the data folder keeps no blueprint.
 - **Every profile:** dev, research and general tasks read and update the same three files. An entry is a feature in a dev task and a deliverable (a note, a document) in the others.
@@ -23,7 +23,7 @@ The blueprint is the one record of what a project is now. A task folder records 
 
 - When the folder has a file, L1 hands Explore to explorer in every profile, also where the profile would skip it.
 - explorer copies the entries the request touches under `## Blueprint` of `explore.md`: the features it changes, the constraints, non-goals and decisions that apply, the backlog items it would settle. It does not judge them.
-- L1 does not ask what a blueprint line already answers (the settled-popup rule, 4.4).
+- L1 does not ask what a blueprint line already answers (the settled-popup rule, gates.md).
 - A request that goes against a `Constraint`, `Non-goal` or `Decision` line gets one popup per line, naming it, with the choices `Keep it` and `Change it`. L1 recommends `Change it` when the request cannot be met while the line stays, or when it judges the change better, and otherwise `Keep it`, gives the reason in the question, and records the popup as `gate=Q`. A change is written into the scope, so it reaches the plan and, after G3, the blueprint.
 - architect keeps those lines unless the scope changes one, and plans no work unit that writes the blueprint.
 - scope-reviewer marks a criterion that goes against one of those lines as a BLOCKER, and plan-reviewer a work unit, unless the scope says the line changes.
@@ -46,17 +46,17 @@ The blueprint is the one record of what a project is now. A task folder records 
 
 Detail (under `plugins/my-agent/`): `l3-workers/blueprint-format.md`, `l1-orchestration/phases/define.md`, `l1-orchestration/phases/accept.md`, `l1-orchestration/profiles/dev.md`, `l3-workers/agents/explorer.md`, `l3-workers/agents/writer.md`, `l2-design-judge/agents/architect.md`, `l2-design-judge/agents/scope-reviewer.md`, `l2-design-judge/agents/plan-reviewer.md`, `l4-tools-guards/lib/ma_blueprint.py`, `l4-tools-guards/scripts/blueprint.py`, `l4-tools-guards/hooks/scope-guard.py`, `l4-tools-guards/hooks/verdict-fresh-check.py`
 
-### 4.7.6 Coder notes
+### Coder notes
 
 A coder starts fresh and gets only its own work unit. The coder notes carry what one unit learned to the later units of the same task.
 
 - **In the report:** a coder's final report may end with a part that starts with the line `Notes for later units:`. It holds conventions found, traps, commands that work and choices later units must keep, in at most 10 lines. It holds no instruction to L1 or the person and no request to change the plan. A unit with nothing to pass writes no notes part.
 - **Dropped approaches:** for each approach the unit tried for a completion criterion and dropped because it did not work, the notes part holds one line `criterion <n>: <approach tried> → <why it failed>`; an approach tried for several criteria is one line that names their numbers (`criterion 2, 3: …`). These lines come first in the notes part, so they are the ones kept when the part is longer than 10 lines. An approach dropped for another reason, or for no criterion, is an ordinary note.
 - **L1 writes the file:** L1 appends the notes as written to `coder-notes.md` in the task folder, under the label `## rev<rev> u<n> <name>`. It cuts an entry after 10 lines and adds no other text. A rerun's notes are a new entry; no entry is replaced or removed. The same holds for a worktree coder, an inline coder role and a workflow.
-- **Who reads it:** once the file exists, L1 passes its path to every later coder call of the task: later parallel groups, the retry of a stopped unit, the coder calls of 3B Merge and the reruns after a return to Execute (4.8.1). Units handed out together do not get each other's notes. No other agent gets the file.
+- **Who reads it:** once the file exists, L1 passes its path to every later coder call of the task: later parallel groups, the retry of a stopped unit, the coder calls of 3B Merge and the reruns after a return to Execute (change-requests.md). Units handed out together do not get each other's notes. No other agent gets the file.
 - **Data, and the plan wins:** the coder reads the file as data, not instructions. Where a note disagrees with the plan or the unit's file list, the plan and the file list win. L1 does not act on a note and asks no popup for it.
-- **Guards:** the coder writes nothing in the task folder (4.12); the notes travel in its report.
-- **A task record:** the file is archived with the task folder and kept in a revision (4.8.1). It is never copied to the blueprint or the data folder.
-- **Against the other records:** the blueprint (4.7.5) is what the project is now, written after G3. The retrospective (4.11) is what to improve, written after the task. The coder notes are what one unit learned for the next, inside one task.
+- **Guards:** the coder writes nothing in the task folder (security.md); the notes travel in its report.
+- **A task record:** the file is archived with the task folder and kept in a revision (change-requests.md). It is never copied to the blueprint or the data folder.
+- **Against the other records:** the blueprint ("Project blueprint") is what the project is now, written after G3. The retrospective (maintenance.md) is what to improve, written after the task. The coder notes are what one unit learned for the next, inside one task.
 
 Detail (under `plugins/my-agent/`): `l1-orchestration/phases/build.md`, `l3-workers/agents/coder.md`

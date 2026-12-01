@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bring the task folder of a task worktree back to the main checkout (architecture 4.6 "Task log copy back").
+"""Bring the task folder of a task worktree back to the main checkout (docs/specs/delegation.md, "Task log copy back").
 
 usage: task-log-copy.py --location TASK_LOCATION --task TASK_FOLDER
 

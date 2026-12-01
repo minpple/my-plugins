@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Append one L1 Recorder line to the active task's run-log.md (architecture 4.7.2).
+"""Append one L1 Recorder line to the active task's run-log.md (docs/specs/run-log.md).
 
 usage: run-log.py <kind> [key=value ...] [--model MODEL_ID] [--cwd DIR] [--data-dir DIR] [--task-dir DIR]
 

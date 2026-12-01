@@ -1,4 +1,4 @@
-"""Find the active my-agent task for a folder (architecture 4.8.2 "the order in which hooks find .active").
+"""Find the active my-agent task for a folder (docs/specs/resume-and-task-location.md, "the order in which hooks find .active").
 
 1. the git root of `cwd` (nearest ancestor with a `.git` entry, file or folder) → `<root>/<task_dir>/.active` (`ma_data.task_dir()`, default `.my-agent`);
    when that root is a linked worktree (`.git` file, e.g. an isolation:worktree agent in
@@ -12,7 +12,7 @@
    its root (or containing / main checkout), so a run folder such as ~/dev never reaches the repos below it; outside git, the
    entry for `cwd` or its nearest ancestor.
 
-`.active` is four `key: value` lines: task, phase, session, started (4.7.3).
+`.active` is four `key: value` lines: task, phase, session, started (docs/specs/run-log.md, "Task ID rules").
 """
 import json
 from pathlib import Path

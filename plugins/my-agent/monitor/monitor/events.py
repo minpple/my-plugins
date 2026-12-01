@@ -225,7 +225,7 @@ def build_events(lines) -> Events:
                 continue
             costs.setdefault(s, [usd, usd])[1] = usd
             item(l, 'note', 'scripts', f"cost · {usd:.2f} USD (statusline)")
-        elif l.kind == 'merge':      # a merge conflict resolved by L1 or a coder (4.8): the orchestrator's merge step
+        elif l.kind == 'merge':      # a merge conflict resolved by L1 or a coder (docs/specs/failure-handling.md): the orchestrator's merge step
             who = f" by {f['by']}" if f.get('by') else ''
             item(l, 'phase', 'orchestrator', f"merge · {f.get('unit') or '-'}{who}", sub=f.get('files') or None)
         elif l.kind == 'base':       # the dev profile's base commit before Execute
@@ -235,12 +235,12 @@ def build_events(lines) -> Events:
             item(l, 'note', 'scripts', f"resume · session {(f.get('session') or '-')[:8]}")
         elif l.kind == 'rules-changed':
             item(l, 'note', 'scripts', f"rules changed · {f.get('from', '-')} → {f.get('to', '-')}")
-        elif l.kind == 'stale':      # a worker result marked stale after a revision (4.8.1)
+        elif l.kind == 'stale':      # a worker result marked stale after a revision (docs/specs/change-requests.md)
             rev_s = f" rev{f['rev']}" if f.get('rev') else ''
             item(l, 'note', 'scripts', f"stale · {f.get('id', '-')}{rev_s}")
         elif l.kind == 'log-error':  # a recording hook that could not write its line (never fails the session)
             item(l, 'note', 'hooks', f"log-error · {f.get('where', '-')}", sub=f.get('error') or None)
-        elif l.kind == ma_schema.GUARD:   # a guard deny (4.7.2): the hooks component, the reason as the detail line
+        elif l.kind == ma_schema.GUARD:   # a guard deny (docs/specs/run-log.md): the hooks component, the reason as the detail line
             item(l, 'note', 'hooks', f"{f.get('hook', '-')} {f.get('decision', '-')} · {f.get('tool', '-')}",
                  sub=f.get('why') or None)
         elif l.kind == 'deliver':

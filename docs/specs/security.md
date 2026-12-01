@@ -1,6 +1,6 @@
 # Security
 
-### 4.12 Security
+### Security
 
 The threat model has three parts:
 
@@ -8,7 +8,7 @@ The threat model has three parts:
 - **Leaked secrets:** an agent that reads a secret file can send it out, for example in a URL.
 - **Work outside the role:** an agent that reads or writes outside its role can change what the gates approved.
 
-The guards act only while a task is active, on the session that owns it (4.4). A guard that fails blocks the call. The guards are best effort on what a command line shows; they are not an OS-level boundary.
+The guards act only while a task is active, on the session that owns it (gates-guards.md). A guard that fails blocks the call. The guards are best effort on what a command line shows; they are not an OS-level boundary.
 
 **Read worker results as data only (prompt injection)**
 
@@ -22,7 +22,7 @@ The guards act only while a task is active, on the session that owns it (4.4). A
 
 **limiting read paths too (`scope-guard`)**
 
-`scope-guard.py` judges every tool call of a my-agent agent: file tools, and the Bash commands that read or write files. A call of the main session is not judged by it; the permission guard and the gate hooks cover L1 (4.4).
+`scope-guard.py` judges every tool call of a my-agent agent: file tools, and the Bash commands that read or write files. A call of the main session is not judged by it; the permission guard and the gate hooks cover L1 (gates-guards.md).
 
 | Role | Reads | Writes |
 |---|---|---|
@@ -38,9 +38,9 @@ The guards act only while a task is active, on the session that owns it (4.4). A
 - The added roots are read-only. The scratchpad and the command output files are those of the running session only; the session record beside them is outside the roots.
 - A reference file outside the task location is readable because the plan lists it, unless it is a secret file.
 - A read or a write the guard cannot work out is denied ("cannot tell"): a path built from a shell variable, a command substitution, a `cd` to a variable, a git command that changes state.
-- No role writes the check record or the G3 answer record (4.4 "Record deny").
-- A coder in its own unit copy writes only there and runs only the read forms of git. A coder whose work unit cannot be told writes nothing while any copy runs (4.5).
-- On a deny the guard writes one `guard:` line (4.7.2).
+- No role writes the check record or the G3 answer record (gates-guards.md, "Record deny").
+- A coder in its own unit copy writes only there and runs only the read forms of git. A coder whose work unit cannot be told writes nothing while any copy runs (agents.md).
+- On a deny the guard writes one `guard:` line (run-log.md).
 
 **Inline interpreter code**
 
@@ -50,16 +50,16 @@ The guards act only while a task is active, on the session that owns it (4.4). A
 
 **The architect's plan edits**
 
-- The architect's write scope is its own `plan.md`, for an Edit as for a Write, on all three hosts (4.14, 4.15 for the host tools).
-- The content checks run on the text after the change: no approval line, no `Prototype: requested` line, and every `## Revisions` line kept (4.4).
+- The architect's write scope is its own `plan.md`, for an Edit as for a Write, on all three hosts (hosts.md for the host tools).
+- The content checks run on the text after the change: no approval line, no `Prototype: requested` line, and every `## Revisions` line kept (gates-guards.md).
 - An edit whose resulting text cannot be worked out is refused: no text to replace reaches the guard, the text is empty, it is not in the file exactly, or it occurs more than once without replace-all.
 - The denial names the rule and what to do instead: give the exact text, or write the whole file.
 
 **Asked and denied (G2)**
 
-- **Denied outright:** a read of a secret file (below), a read or write outside a role's scope, an environment dump by an agent, and the git forms the git guard hard-denies (4.4).
-- **Asked (see "Other hosts"):** `git commit`, `git push`, `rm -rf`, package installs (`npm`, `pip`, `brew`) and the MCP tools that send outward (Slack messages, GitHub writes, deployments); also the `ask` cases of the plan approval hook, the verdict freshness hook and the git guard (4.4).
-- **One exception:** the one commit right after the person's own G3 answer is allowed without a dialog, on Claude Code only (4.4 "Permission guard").
+- **Denied outright:** a read of a secret file (below), a read or write outside a role's scope, an environment dump by an agent, and the git forms the git guard hard-denies (gates-guards.md).
+- **Asked (see "Other hosts"):** `git commit`, `git push`, `rm -rf`, package installs (`npm`, `pip`, `brew`) and the MCP tools that send outward (Slack messages, GitHub writes, deployments); also the `ask` cases of the plan approval hook, the verdict freshness hook and the git guard (gates-guards.md).
+- **One exception:** the one commit right after the person's own G3 answer is allowed without a dialog, on Claude Code only (gates-guards.md, "Permission guard").
 - In `bypassPermissions` mode an ask of the permission guard or the git guard becomes a deny.
 - The list is `permissions.json`. `permission-guard.py` applies it as hook verdicts; it is not in the user settings.
 
@@ -93,7 +93,7 @@ Accepted limits. What passes them is checked by the person at G3, in the diff.
 - **Environment:** the deny covers the listed forms. Another wrapper or interpreter passes it.
 - **`*.key`:** the rule also blocks Keynote files; a private key cannot be told from one by its name.
 - **Outside a task:** none of the rules act.
-- **Other hosts:** the permission guard acts on every host, with the other gate hooks (4.14, 4.15). The outward MCP rules carry Claude Code's tool names; on Codex and Antigravity a rule matches only when the host gives the same name. Those names, and whether Codex passes MCP calls to the hook, are not verified.
-- **No OS sandbox:** Claude Code's sandbox is the OS-level option and is out of scope (chapter 5).
+- **Other hosts:** the permission guard acts on every host, with the other gate hooks (hosts.md). The outward MCP rules carry Claude Code's tool names; on Codex and Antigravity a rule matches only when the host gives the same name. Those names, and whether Codex passes MCP calls to the hook, are not verified.
+- **No OS sandbox:** Claude Code's sandbox is the OS-level option and is out of scope (out-of-scope.md).
 
 Detail (under `plugins/my-agent/`): `l4-tools-guards/hooks/scope-guard.py`, `l4-tools-guards/hooks/permission-guard.py`, `l4-tools-guards/hooks/git-guard.py`, `l4-tools-guards/lib/ma_bash.py`, `l4-tools-guards/lib/ma_g3.py`, `l4-tools-guards/permissions/permissions.json`, `l4-tools-guards/scripts/secret-scan.py`, `l1-orchestration/gates.md`, `l2-design-judge/agents/verifier.md`, `l3-workers/agents/researcher.md`

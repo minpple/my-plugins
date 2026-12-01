@@ -1,6 +1,6 @@
 ---
 name: probe-worker
-description: Probe agent for the my-agent §6 step 0 probe. Runs the shell commands it is given and reports their output.
+description: Probe agent for the my-agent step 0 probe. Runs the shell commands it is given and reports their output.
 model: haiku
 effort: low
 tools: Bash, Read

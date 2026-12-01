@@ -1,4 +1,4 @@
-"""Model presets: `<data folder>/agent-models.json` over the agent definition values (architecture 4.5).
+"""Model presets: `<data folder>/agent-models.json` over the agent definition values (docs/specs/agents.md).
 
 File shape: {"<profile>": {"<preset>": {"<agent>": {"model": ..., "effort": ...}}}}. Both keys of an agent entry are
 optional; a missing key (or a missing agent) keeps the definition value. A missing, empty or `{}` file means "no file".

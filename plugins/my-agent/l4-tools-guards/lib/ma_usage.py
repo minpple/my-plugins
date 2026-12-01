@@ -4,7 +4,7 @@ The usage of each assistant response in `<projects>/*/<session>.jsonl` (counted 
 model inside each step window: from a `step:` line to the next `step:` line; the last window of a finished task ends
 1 second after the last run-log line (monitor design 5.3). Claude Code deletes transcripts after `cleanupPeriodDays`
 (default 30 days), so at the end of a task L1 runs `usage-snapshot.py`, which writes the same sums to
-`<task>/main-usage.json` (architecture 4.8.2 "Task records over time"). The monitor reads that file for a finished task.
+`<task>/main-usage.json` (docs/specs/resume-and-task-location.md, "Task records over time"). The monitor reads that file for a finished task.
 The monitor also uses `parse_entry` and `windows` here, so both count the same way.
 `write_snapshot` returns a message with the cost from `ma_prices` (the same table and override as the monitor); the
 scripts print it.

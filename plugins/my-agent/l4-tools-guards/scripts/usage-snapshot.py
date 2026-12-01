@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Save the main session's token usage per step to <task>/main-usage.json and print its cost at list prices
-(architecture 4.8.2 "Task records over time").
+(docs/specs/resume-and-task-location.md, "Task records over time").
 
 usage: usage-snapshot.py [--cwd DIR] [--data-dir DIR] [--task-dir DIR]
                                             the active task of DIR (L1, at the end of a task: retro.md

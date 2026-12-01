@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Print where a task location keeps its project blueprint and check the format of its files (architecture 4.7.5).
+"""Print where a task location keeps its project blueprint and check the format of its files (docs/specs/blueprint-and-coder-notes.md, "Project blueprint").
 
 usage: blueprint.py check --loc <task location> [--data-dir X]
 

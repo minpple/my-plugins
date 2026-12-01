@@ -1,6 +1,6 @@
 # Run log and task IDs
 
-### 4.7.2 run-log records: hooks record subagent calls automatically
+### run-log records: hooks record subagent calls automatically
 
 The run-log is `run-log.md` in the task folder: one append-only file per task, the single record of what ran, who answered and what it cost. L1 writes its lines only through `run-log.py` (or a script that calls it), never by a direct edit. The L4 hooks write the rest, so a subagent run is recorded even when L1 forgets.
 
@@ -53,10 +53,10 @@ The run-log is `run-log.md` in the task folder: one append-only file per task, t
 
 - Every popup the person sees (G1-A, G1-B, G3, E, Q) has one `ask:` and one `answer:` line. A popup with several questions has one pair per question, tied by `qn=1`, `qn=2`, ...
 - `rec=` on the `ask:` line is the recommended choice (`rec=-` for none).
-- The marks on the `answer:` line say how it came: `other=1` typed through Other, `prose=1` a prose reply while the popup was pending, `pre=1` given in advance, `by=L1` answered by the main session (delegated approval or a settled popup, 4.4). None goes on an `ask:` line.
+- The marks on the `answer:` line say how it came: `other=1` typed through Other, `prose=1` a prose reply while the popup was pending, `pre=1` given in advance, `by=L1` answered by the main session (delegated approval or a settled popup, gates.md). None goes on an `ask:` line.
 - An `answer:` without `by=` is the person's.
 - The tally pairs `ask:` and `answer:` on gate, session and `qn` and decides from `choice`, `rec` and the marks if the recommended option was picked. G2 lines are not popup decisions.
-- A run-log `answer gate=G3` line is a record only: the G3 commit permission never rests on it (4.4).
+- A run-log `answer gate=G3` line is a record only: the G3 commit permission never rests on it (gates-g3.md).
 - **Who writes (Claude Code):** while a task is active, `popup-log.py` records each popup the task's main session shows. `PreToolUse` writes one `ask` per question, `PostToolUse` one `answer` per answered question and returns the written lines to L1 as context. On Codex and Antigravity L1 writes every popup line.
 - **Values:** `gate` is the label; `q` the question without its label line, cut to 120 characters; `rec` the `(Recommended)` option without the suffix, else `-`; `qn` only for several questions; `choice` the answer without ` (Recommended)`; `other=1` when the answer is no option label (multi-select: any comma-separated part).
 - **No double lines:** the hook never writes the `ask` of G1-A, G1-B or G3 (`pre-gate.py` does), skips `[1A]` and writes no line for a popup call with prefilled answers (`tool_input.answers`, `pre=1`, L1 records it): `pre` notes the call's `tool_use_id` and `post` skips that id. A pending `ask` is reused, by the hook and by `run-log.py ask` for a G1-A, G1-B or G3 `ask`, only while it has no `answer` and only for the same question (same gate, session, `qn` and `q`); a different question writes a new `ask`. After a `prose=1` answer, the same popup asked again is a new decision.
@@ -82,7 +82,7 @@ The run-log is `run-log.md` in the task folder: one append-only file per task, t
 
 **Codex G2 lines**
 
-- Codex shows no permission dialog, so a gate hook's ask stops the call (4.14). The hook writes `ask: gate=G2 … key=<key> hook=<hook>`, L1 asks the person and writes `answer: gate=G2 tool= q= key= result=allowed|denied`, and the hook writes `release: gate=G2 hook= tool= key=` when it lets the answered call through.
+- Codex shows no permission dialog, so a gate hook's ask stops the call (hosts.md). The hook writes `ask: gate=G2 … key=<key> hook=<hook>`, L1 asks the person and writes `answer: gate=G2 tool= q= key= result=allowed|denied`, and the hook writes `release: gate=G2 hook= tool= key=` when it lets the answered call through.
 - `key=` is 16 hex digits over the tool and the target. An answer matches an ask on tool and key; `q=` is for people and is not compared.
 - One answer releases one call per asking hook. The same call again is a new ask. `denied` releases nothing.
 - An answer that cannot be matched is ignored and the call stays blocked.
@@ -90,36 +90,36 @@ The run-log is `run-log.md` in the task folder: one append-only file per task, t
 
 **Inline lines**
 
-- An `inline:` line records a role the main session ran itself (4.5 "Inline roles"). `result=` is the first non-empty line of the role's result file; only coder, which has no result file, gives it as an argument.
+- An `inline:` line records a role the main session ran itself (agents.md). `result=` is the first non-empty line of the role's result file; only coder, which has no result file, gives it as an argument.
 - No `inline:` line is written without the result file.
 - The tally and the monitor count an `inline:` line as one finished run.
 
 **hook design**
 
-- **Location:** the plugin hooks (`l4-tools-guards/hooks/hooks.json`, 4.5.1), which run in the main session and in subagents (F9); no skill-frontmatter hooks.
-- **Matcher:** `^my-agent:|^my-agent-` on `SubagentStart` and `SubagentStop`. It is never empty, because an empty matcher also fires for Claude Code's internal agents. Only my-agent agents are recorded.
-- **Which task:** the hook finds `.active` from the input `cwd` in the lookup order of 4.8.2, following a worktree agent's `cwd` to the main checkout (F19). Without `.active` it writes nothing.
+- **Location:** the plugin hooks (`l4-tools-guards/hooks/hooks.json`, agents.md), which run in the main session and in subagents (F9); no skill-frontmatter hooks.
+- **Matcher:** `^my-agent:|^my-agent-` on `SubagentStart` and `SubagentStop`. It is never empty, because an empty matcher also fires for Claude Code's internal agents.
+- **Which task:** the hook finds `.active` from the input `cwd` in the lookup order of resume-and-task-location.md, following a worktree agent's `cwd` to the main checkout (F19). Without `.active` it writes nothing.
 - **Never blocks:** a recording hook always exits 0 and has no `onFailure`; a failed record becomes a `log-error:` line.
-- **Unit:** `unit=u<n>` comes from the `Work unit: u<n>` line of the delegation prompt, `unit=b<n>` from `Background question: b<n>` (4.8.2); `call:` and `stop:` carry it.
+- **Unit:** `unit=u<n>` comes from the `Work unit: u<n>` line of the delegation prompt, `unit=b<n>` from `Background question: b<n>`; `call:` and `stop:` carry it.
 - **Expected and actual:** `start:` records the expected model and effort (the call argument, else the definition file); `stop:` records what the transcript shows, plus the permission mode, which only the stop input has (F23).
 - **MISMATCH:** when the expected and the actual model family differ, the `stop:` line gets `mismatch=1` and the next `run-log.py` call prints `MISMATCH`, which L1 passes to the person in one line. A main session that is not the configured model is reported the same way, once per task and model (F13). Effort gets no such check.
 - **Limit:** parallel `call:` lines cannot be matched to their starts, so L1 never calls one agent type on different models at once.
 - **Once per run:** each run gets one `stop:`; an agent called again with `SendMessage` starts a new run under the same id (F33).
 - **Sweep:** an agent ended by `maxTurns` gets no `SubagentStop` (F22). `run-log.py` and the start and stop hooks then write its `stop: … end=partial`, and `run-log.py` prints one `PARTIAL:` line for the person.
 - **Accepted gap:** a run called again that ends on `maxTurns` gets no `stop:`; the missing-call check shows it.
-- **Two meanings of `PARTIAL`:** a worker's first result line `PARTIAL <reason>` (in `result=`) and a run that ended without a final answer (`end=partial`). L1 treats both as a stopped worker (4.8).
+- **Two meanings of `PARTIAL`:** a worker's first result line `PARTIAL <reason>` (in `result=`) and a run that ended without a final answer (`end=partial`). L1 treats both as a stopped worker (failure-handling.md).
 - **E count:** "a work unit stopped twice" counts `end=partial` and `end=error` of workers (researcher, writer, coder) with the same rev and the same `unit=`, a `b<n>` included. A line without `unit=` is counted per agent id.
 - **Missing-call check:** in the retrospective, `gate-report.py check` lists each my-agent subagent transcript with no `start:` line; each is filed as an L4 improvement point.
 
 Detail: `plugins/my-agent/l1-orchestration/recorder.md`, `plugins/my-agent/l1-orchestration/retro.md`, `plugins/my-agent/l4-tools-guards/lib/ma_schema.py`, `plugins/my-agent/l4-tools-guards/lib/ma_logline.py`, `plugins/my-agent/l4-tools-guards/lib/ma_subagent.py`, `plugins/my-agent/l4-tools-guards/lib/ma_g2.py`, `plugins/my-agent/l4-tools-guards/lib/ma_gate_report.py`, `plugins/my-agent/l4-tools-guards/scripts/run-log.py`, `plugins/my-agent/l4-tools-guards/scripts/pre-gate.py`, `plugins/my-agent/l4-tools-guards/scripts/gate-report.py`, `plugins/my-agent/l4-tools-guards/hooks/subagent-log.py`, `plugins/my-agent/l4-tools-guards/hooks/permission-log.py`, `plugins/my-agent/l4-tools-guards/hooks/hooks.json`, `plugins/my-agent/monitor/monitor/runlog.py`, `plugins/my-agent/monitor/monitor/events.py`
 
-### 4.7.3 Task ID rules
+### Task ID rules
 
 - **Format:** `<YYMMDD>-<slug>`. `YYMMDD` is the Intake date in local time.
 - **Slug:** 2–4 English words for the request in kebab-case: lowercase letters, digits and hyphens only, at most 30 characters (CLAUDE.md naming rule). A request in another language is rendered in English by meaning.
 - **Who sets it:** the L1 Router chooses the slug at Intake and the create call adds the date. The person is not asked; the first gate popup shows the ID.
 - **Duplicates:** when a folder with that name exists, the create call adds `-b`, `-c`, ... An existing task folder is never written into.
-- **Never changes:** the ID stays until the task ends; an in-flight revision (4.8.1) keeps it and is told apart by `rev`.
+- **Never changes:** the ID stays until the task ends; an in-flight revision (change-requests.md) keeps it and is told apart by `rev`.
 - **Follow-up tasks:** a request after G3 acceptance, a redo of an aborted task and a profile change after G1-B approval are new tasks with a new ID, and `intake.md` gets `Follows: <previous task ID>`.
 - **Used in:** the task folder name, the `task:` line of `.active`, archive paths and paths passed to subagents.
 - **`.active` format:** four `key: value` lines, `task:`, `phase:` (1–4), `session:` and `started:` (`YYYY-MM-DD HH:MM`). The Intake create call writes it, L1 updates `phase:` on each phase change, and it is deleted when the task ends. The hooks, the `SessionStart` notice and `continue` read it.

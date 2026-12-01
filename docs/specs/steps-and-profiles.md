@@ -1,6 +1,6 @@
 # Steps and profiles
 
-### 4.3 Common steps and profiles
+### Common steps and profiles
 
 The 8 steps run in pairs as 4 phases. Each phase ends at a gate. The three profiles (general, research, dev) share the steps and differ only in the cells of the table.
 
@@ -13,14 +13,14 @@ The 8 steps run in pairs as 4 phases. Each phase ends at a gate. The three profi
 
 | phase | Step | Level in charge | What it does | General | Research · docs | Dev |
 |---|---|---|---|---|---|---|
-| **① Define** | 1A Intake | L1 Router | Classifies the request and sets the profile (the person's profile flag if given, otherwise the Router's recommendation, confirmed by the person in a popup) and task ID (4.7.3) | ← | ← | ← |
+| **① Define** | 1A Intake | L1 Router | Classifies the request and sets the profile (the person's profile flag if given, otherwise the Router's recommendation, confirmed by the person in a popup) and task ID (run-log.md, "Task ID rules") | ← | ← | ← |
 | | 1B Explore → Scope **(G1-A)** → Background research | L3 explorer → L1 → L2 scope-reviewer → L1 → (L3 researcher) | Gathers facts, then interviews for WHAT/WHY, Scope Review judges `scope.md` against the request (profiles with G1-A), and the person confirms; right after G1-A `Confirm`, one researcher per confirmed `b<n>` question writes a note to `background/` before ② Plan (skipped when the scope lists no question) | Purpose and users, completion criteria, non-goals, deliverable location; Background research questions | Questions, scope, source criteria, deliverable format; no Background research | Purpose and users, completion criteria, hard constraints, exception cases, data, non-goals, UX preferences; Background research questions |
 | **② Plan** | 2A Plan | L2 architect | HOW, work split, parallel or not, number of subagents, **mock-up (required)**, whether a prototype is needed | Work units by kind (writer, researcher, coder) + mock-up: a sample deliverable | Sub-questions → research units → synthesis structure + mock-up: note outline and 1 sample paragraph | Work units (`### u<n>`, one piece of code each, with files, tests and check commands) and parallel groups + mock-up: the behavior after the change (command output, response, screen) |
 | | 2B Plan Review → (prototype) **(G1-B)** | L2 plan-reviewer → (L3 writer) → L1 | Independent verdict → findings handled by L1 (small edit) or architect, the same in every profile → a prototype if needed → the person approves | Plan Review can be skipped | Scope gaps, source bias | Not skipped (except a small task); test coverage of the criteria and exception cases |
 | **③ Build** | 3A Execute | L3 workers | Runs the approved work units | subagents | **workflow** or parallel subagents | The coder units of every parallel group run in unit copies and are merged after the group, before the next group is handed out |
-| | 3B Merge · self-check | L1 Orchestrator | Combines results and runs basic checks (conflict handling in 4.8). For document deliverables, the last writer work unit L1 delegates in this step combines them, and L1 only checks | Check `work/final.md` combined by the last writer unit | Place notes in the synthesis structure | Merge unit copies (in 3A, after each group) → upstream check → tests · lint |
+| | 3B Merge · self-check | L1 Orchestrator | Combines results and runs basic checks (conflict handling in failure-handling.md). For document deliverables, the last writer work unit L1 delegates in this step combines them, and L1 only checks | Check `work/final.md` combined by the last writer unit | Place notes in the synthesis structure | Merge unit copies (in 3A, after each group) → upstream check → tests · lint |
 | **④ Accept** | 4A Verify (with 4B Review, started together) | L2 verifier | Verdict against the completion criteria; it reuses the check record `checks.md` of 3B while the tree is unchanged and runs the commands itself otherwise | PASS/FAIL per criterion | Cross-check claims and quotes | PASS/FAIL per criterion from the changed-file map, the diff and the check command results |
-| | 4B Review → Deliver **(G3)** | L2 reviewer → L1 | Quality verdict (started together with the verifier when a check record exists or the task has no check commands), then the person accepts | Result summary | Document quality → saved at the location set in the scope document (4.4 "Storing the deliverable after G3") | Code Review → Commit approval |
+| | 4B Review → Deliver **(G3)** | L2 reviewer → L1 | Quality verdict (started together with the verifier when a check record exists or the task has no check commands), then the person accepts | Result summary | Document quality → saved at the location set in the scope document (gates.md, "Storing the deliverable after G3") | Code Review → Commit approval |
 
 - **Step IDs:** the steps are `1A` Intake, `1B` Explore → Scope, `2A` Plan, `2B` Plan Review, `3A` Execute, `3B` Merge, `4A` Verify, `4B` Review → Deliver, in capitals.
   - The phases are ①–④ and the `.active` `phase:` digit is 1–4.
@@ -41,14 +41,14 @@ The 8 steps run in pairs as 4 phases. Each phase ends at a gate. The three profi
   - Cap: 4 questions, `b1`–`b4`, each ID used once, under `## Background research` in `scope.md`. Past 4, L1 keeps the 4 that change the plan most and passes the rest to architect as `To confirm` items. With no question there is no section.
   - The person confirms the questions with the scope at G1-A; they have no popup of their own.
   - Right after G1-A `Confirm`, before `.active` moves to phase 2, L1 calls one `my-agent:researcher` per question. Each writes one note `background/<slug>.md` in the claim · source URL · quote form, and L1 checks the form.
-  - A missing or malformed note and a `PARTIAL` count as a stopped worker (4.8); the same `b<n>` stopping twice goes to E.
+  - A missing or malformed note and a `PARTIAL` count as a stopped worker (failure-handling.md); the same `b<n>` stopping twice goes to E.
   - A note that contradicts the scope reopens G1-A with `Revise`; the plan does not start.
   - architect marks a choice that rests on a note with `(background b<n>)` and raises a `Not found` answer as a `To confirm` item. plan-reviewer checks the marks against the notes, and the verifier gives facts taken from the notes the research quote check.
   - The questions decide the plan, never the deliverable's content: that stays with researcher units after G1-B.
   - Not run in the research profile (its researcher units are the work itself), for a small task, or on Codex (no web tools; architect writes `To confirm`). On Antigravity `search_web` serves it.
-  - Before approval the G1-B hard gate lets `my-agent:researcher` through only for a `b<n>` listed in a confirmed `scope.md` (4.4), and scope-guard limits its writes to `background/` (4.5).
+  - Before approval the G1-B hard gate lets `my-agent:researcher` through only for a `b<n>` listed in a confirmed `scope.md` (gates.md), and scope-guard limits its writes to `background/` (agents.md).
 - **Check tags:** each completion criterion line ends with one check tag: `[check: command]`, `[check: file]`, `[check: URL]` or `[check: person]`.
-  - A missing or unknown tag is a plan gap (4.4): the plan lint and the G1-B approval hook require a tag on every criterion.
+  - A missing or unknown tag is a plan gap (gates.md, "Plan gaps"): the plan lint and the G1-B approval hook require a tag on every criterion.
   - Every `[check: command]` criterion names its command, in the criterion or in a unit that carries it.
   - For each `[check: person]` criterion L1 asks one popup in Define: `I check it before G3 and tell you (Recommended)` / `I check it after G3`. There is no "decide at G3" choice.
   - `I check it after G3` adds the line `Scope change: criterion <n> is checked by the user later` right after the G1-B approval. The verifier cites it as the evidence and the G3 report lists the criterion.
@@ -59,14 +59,14 @@ The 8 steps run in pairs as 4 phases. Each phase ends at a gate. The three profi
 - **Project rules:** when explorer runs, it reads the task location's `CLAUDE.md` and `.claude/rules/`, and the rule files they tell a session to read before work the request involves. It copies the lines that apply to the request as written, each with `path:line`, under `## Project rules` of `explore.md`, and does not judge them. The architect keeps these lines, and Scope Review and Plan Review judge a criterion or work unit against one as a BLOCKER unless the scope says the line changes. Project rules alone do not make Explore run where a profile skips it.
 - **Explore result:** the explorer writes the whole file `explore.md` in the task folder, in the format of the explorer definition's `## Report format`, and never adds to an existing file. It returns only its first line, the path and a summary of at most 10 lines; L1 does not save the report.
   - Before each explorer call L1 removes an `explore.md` left by an earlier run.
-  - After the call L1 checks that the file exists, that its first line is `DONE` or `PARTIAL <reason>`, and that it has `## Check commands`. Anything else counts as "worker stopped once" (4.8). The file's first line counts when the final message says otherwise.
+  - After the call L1 checks that the file exists, that its first line is `DONE` or `PARTIAL <reason>`, and that it has `## Check commands`. Anything else counts as "worker stopped once" (failure-handling.md). The file's first line counts when the final message says otherwise.
   - L1 reads the file for the small-task judgement, the Environment popups and the Scope interview.
   - L1 writes `explore.md` itself in three cases only: the `Skipped: <reason>` line, an inline explorer, and a host whose guard cannot limit the explorer to that file.
 - **Scope width:** the Scope interview opens with one scope-width popup, `Only what was asked (Recommended)` / `Related things too` / `The richer result`. Every later scope or design popup offers the richer option second, or first as recommended after `The richer result`.
 - **Review findings:** Scope Review and Plan Review findings are handled the same way in every profile.
   - A `REVISE` (any BLOCKER) is fixed and judged again; the third `REVISE` goes to the gate popup for the person.
-  - After `READY` there is no further review round: unmarked findings are applied without a popup, and one popup asks about the findings marked `[ask person]` (4.4).
+  - After `READY` there is no further review round: unmarked findings are applied without a popup, and one popup asks about the findings marked `[ask person]` (gates.md).
   - A small fix (2 task files or fewer, about 10 lines) is an edit by L1; a larger plan fix goes to architect. L1 makes every `scope.md` fix itself, as its author.
-  - A Review finding whose fix needs a change to the approved plan carries `[plan]`, and L1 asks before any fix (4.8.1).
+  - A Review finding whose fix needs a change to the approved plan carries `[plan]`, and L1 asks before any fix (change-requests.md).
 
 Detail (under plugins/my-agent/): l1-orchestration/new-task.md, l1-orchestration/phases/define.md, l1-orchestration/phases/plan.md, l1-orchestration/phases/build.md, l1-orchestration/phases/accept.md, l1-orchestration/profiles/general.md, l1-orchestration/profiles/research.md, l1-orchestration/profiles/dev.md, l1-orchestration/hosts.md, l1-orchestration/hosts-antigravity.md, l2-design-judge/agents/scope-reviewer.md, l2-design-judge/agents/plan-reviewer.md, l4-tools-guards/hooks/plan-approved-check.py, l4-tools-guards/hooks/scope-guard.py, l4-tools-guards/scripts/plan-lint.py, l4-tools-guards/lib/ma_schema.py

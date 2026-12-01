@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Keep the session out of the copies folder of a task location (architecture 4.6 "Session folder guard").
+"""Keep the session out of the copies folder of a task location (docs/specs/delegation.md, "Session folder guard").
 
 usage: cd-guard.py --location TASK_LOCATION --task TASK_FOLDER
        cd-guard.py --remove --location TASK_LOCATION --task TASK_FOLDER

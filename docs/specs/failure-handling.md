@@ -1,6 +1,6 @@
 # Failure handling
 
-### 4.8 Failure handling
+### Failure handling
 
 L1 owns failure handling. A failure is retried at most once or twice inside the task; past that, E hands the decision to the person.
 
@@ -9,13 +9,13 @@ L1 owns failure handling. A failure is retried at most once or twice inside the 
 | API error, rate limit | Retry once with the same model (no move up to opus). If it happens again, E |
 | A worker stopped once (its own `PARTIAL`, or a run that ended without a final answer) | Retry on opus as a new call, never a resume, with the same input and the stop report. `model: "opus"` beats the preset for that call |
 | The same work unit (`u<n>` or `b<n>`) stopped twice | L1 makes the fix itself when it is a small fix; otherwise E. Back to Plan when the plan was wrong |
-| Verify FAIL, 1st or 2nd | Archive the verdict, then Back to Execute with the failed criteria (4.8.1). After a criterion's second FAIL the new worker gives a structural argument before the fix, or L1 offers `Change scope` through E |
+| Verify FAIL, 1st or 2nd | Archive the verdict, then Back to Execute with the failed criteria (change-requests.md). After a criterion's second FAIL the new worker gives a structural argument before the fix, or L1 offers `Change scope` through E |
 | Verify FAIL 3 times in a row | E |
 | A workflow ends as completed | Not a success until its "could not handle" list is checked. A workflow error is E |
 | Merge conflict | "Handling merge conflicts" below |
 | Delegated approval: 5 rounds of the same loop | E before a 6th round |
 | Delegated approval: 3 G3 fix rounds with items still open | E |
-| Change request during a task | 4.8.1 |
+| Change request during a task | change-requests.md |
 
 - E always goes to the person, also while delegated approval is on. Its choices are `Give direction` / `Change scope` / `Abort`, the fitting one first with `(Recommended)`.
 - The Verify consecutive FAIL count is the number of `Verdict: FAIL` since the last `Verdict: ALL PASS` or the last in-flight revision. L1 and the monitor count it from `result=` on the verifier's `stop:` lines. `Run:` in `verify.md` also goes up after a PASS, so it is not this count.
@@ -39,11 +39,11 @@ L1 owns failure handling. A failure is retried at most once or twice inside the 
 
 - The amount is a reference figure and is used for no decision. It is a running total of the session: `/clear` resets it, other work in the same session is included, subagent cost is included (F32), and under a subscription it is not the bill.
 - **Source:** Claude Code computes the session amount from token counts and list prices and gives it only to the status line script. The script reads the `cost_usd` that the person's status line saves per session. Without that value (a cloud session has no status line) it uses tokens times list prices from the session's transcripts.
-- **Record:** `cost:` lines in the run-log (4.7.2), written only by a script; L1 never types a value. The `step` call that opens a phase writes one (the first is the baseline), and the G3 pre-gate call writes one before the G3 popup.
+- **Record:** `cost:` lines in the run-log (run-log.md), written only by a script; L1 never types a value. The `step` call that opens a phase writes one (the first is the baseline), and the G3 pre-gate call writes one before the G3 popup.
 - The task cost is the sum, over sessions, of the last value minus the value when the task started in that session. A value that fell gets `reset=1`.
 - **Use:** one line in the G3 report, "about $N (reference, estimate at list prices)".
 - With no value from either source, no `cost:` line is written, the amount line is left out and the task goes on.
-- `l4-tools-guards/lib/prices.json` (4.7.4) holds the list prices for the fallback above, the monitor's estimate and the usage snapshot.
+- `l4-tools-guards/lib/prices.json` (monitor.md) holds the list prices for the fallback above, the monitor's estimate and the usage snapshot.
 
 **Rollback base point (dev profile)**
 
@@ -57,7 +57,7 @@ L1 owns failure handling. A failure is retried at most once or twice inside the 
 
 - **Prevention (② Plan):** the architect lists the files to change for each work unit and splits units so that no file is shared within a parallel group. The plan-reviewer checks it; an overlap is a BLOCKER.
 - **Owner:** L1 merges in ③ Build, one unit at a time, in the plan's work unit order.
-- **What a conflict is:** a path of the unit's diff that changed in the main tree since the copy's snapshot, also when the changes are in different parts of the file, or a patch that does not apply. Nothing is applied, and the unit's copy is kept until the conflict is settled (4.6).
+- **What a conflict is:** a path of the unit's diff that changed in the main tree since the copy's snapshot, also when the changes are in different parts of the file, or a patch that does not apply. Nothing is applied, and the unit's copy is kept until the conflict is settled (delegation.md).
 
 | Conflict | Handling |
 |---|---|

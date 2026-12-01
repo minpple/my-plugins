@@ -1,4 +1,4 @@
-"""Gate decision tally and the report copy folder (architecture 4.11, "retrospective").
+"""Gate decision tally and the report copy folder (docs/specs/maintenance.md).
 
 `tally_text` only counts what the active task's run-log says: the ask/answer decision table, a few counters and
 the cost/tokens per stretch between `cost:` lines. It does not interpret anything (the gate-analyst does).

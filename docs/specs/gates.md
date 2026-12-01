@@ -1,14 +1,14 @@
 # HITL gates
 
-### 4.4 HITL gates
+### HITL gates
 
-The gates are the points where a task waits for the person. Two more files belong to 4.4: `gates-guards.md` (G2 and the guards) and `gates-g3.md` (G3 and delivery).
+The gates are the points where a task waits for the person. Two more files belong to gates.md: `gates-guards.md` (G2 and the guards) and `gates-g3.md` (G3 and delivery).
 
 | Gate | When | Enforcement | What the person sees | Choices |
 |---|---|---|---|---|
 | **G1-A Scope confirmation** | When Scope ends | Step condition: `## Confirmation` in `scope.md` | The gate report in chat, written by L1, and the Report tab: the scope summary, criteria count and non-goals. | Confirm / Revise / Abort |
 | **G1-B Plan approval** | When Plan Review ends (after the prototype, if one was made) | **Hard gate hook** (below) | The gate report in chat and the Report tab: the plan summary, work units, estimate, `Models` rows and a link to the prototype | Approve / Request changes / Abort |
-| **G2 Risky action** | Right before the tool is called | The `ask` and `deny` list, applied by `permission-guard.py`, and the other gate hooks, only while a task is active (F9, F18). On Codex a gate hook's ask stops the call and L1's own popup asks (4.14) | Tool, arguments, requesting agent | Allow once / Deny |
+| **G2 Risky action** | Right before the tool is called | The `ask` and `deny` list, applied by `permission-guard.py`, and the other gate hooks, only while a task is active (F9, F18). On Codex a gate hook's ask stops the call and L1's own popup asks (hosts.md) | Tool, arguments, requesting agent | Allow once / Deny |
 | **G3 Final acceptance** | Verify ALL PASS, Review BLOCKER 0 | Step condition + verdict freshness hook | The gate report in chat and the Report tab: the Verify and Review results, the found and fixed counts and each open SHOULD-FIX and NITPICK item. The dev profile adds the `Commit message` and `Diff` rows, the others the `Save path` row | Accept / Rework / Abort. The dev profile: Commit / Rework / Abort. With open review items a fourth choice, `Rework: fix all open items`. The dev profile may offer a remote take |
 | **E Escalation** | 3 FAILs in a row in Verify, the same work unit stopped twice (same `unit=`), a workflow ends in error, a merge conflict exposes a plan error | Step rules | The overview table (its "Approving" row says what is stuck), then `### Details`: where it is stuck and what was tried | Give direction / Change scope / Abort |
 
@@ -32,8 +32,8 @@ Detail (under `plugins/my-agent/`): `skills/my-agent/SKILL.md`, `l1-orchestratio
 - **Settled popup:** after Intake, a non-gate popup whose answer follows from the request, the files or an earlier answer of the person in this task is not asked: L1 answers it with the recommended choice (`answer … by=L1`) and shows the `(answered by L1)` line.
 - **Always asked:** G1-A, G1-B, G3, G2, E, every Intake popup, a popup without a recommended choice, and a popup the person earlier answered against the recommendation or with a question back.
 - **Stand-alone popup:** the person can answer every popup without the chat text: it names what it asks about by content and says what each option leads to.
-- **Label line:** every popup L1 asks starts with `[<step ID>] <step name> · <gate>`, the gate being `G1-A`, `G1-B`, `G3`, `E`, or `Q` for a non-gate popup, and the step name the English name of the 4.3 step table.
-- **Layout:** after the label comes the short question; every later part is one `- ` line of at most two sentences; the last is `- Next: …`. A popup has at most 4 choices (4.1.1).
+- **Label line:** every popup L1 asks starts with `[<step ID>] <step name> · <gate>`, the gate being `G1-A`, `G1-B`, `G3`, `E`, or `Q` for a non-gate popup, and the step name the English name of the step table in steps-and-profiles.md.
+- **Layout:** after the label comes the short question; every later part is one `- ` line of at most two sentences; the last is `- Next: …`. A popup has at most 4 choices (overview.md).
 - **Gate popup text (G1-A, G1-B, G3):** the short question, the counts line `BLOCKER · <n> / SHOULD-FIX · <n> / NITPICK · <n>` (open counts of the latest round; capitals in every language), one plain line for each term the person may not know, each open item on its own line (at most 10, then `… and <k> more`), then what happens next.
 - **Person's-choice mark:** a `scope.md` line settled by the person's own answer in the Scope interview ends with `(the person's choice)`; an answer L1 gave gets no mark. scope-reviewer does not report such a line as unsettled.
 - **Finding mark `[ask person]`:** scope-reviewer and plan-reviewer mark a finding that must go to the person: one that changes a criterion, non-goal, constraint or `(the person's choice)` line, or one that needs the person's answer. Any severity can carry it; the mark does not change how a finding is counted.
@@ -56,7 +56,7 @@ Detail (under `plugins/my-agent/`): `skills/my-agent/SKILL.md`, `l1-orchestratio
 **G1-B hard gate**
 
 - **Mechanism:** the plugin `PreToolUse` hook `plan-approved-check.py`. With `onFailure: block`, a hook that fails blocks the call.
-- **When the hook applies:** while a task is active (`<task_dir>/.active` is found, 4.8.2) and its `plan.md` has no `Approved` line under `## Approval`, whatever the phase. It judges only the main session that owns the task (`session:` in `.active`); scope-guard covers the subagents. Without `.active`, or in another session, the hook passes, so other work is not blocked.
+- **When the hook applies:** while a task is active (`<task_dir>/.active` is found, resume-and-task-location.md) and its `plan.md` has no `Approved` line under `## Approval`, whatever the phase. It judges only the main session that owns the task (`session:` in `.active`); scope-guard covers the subagents. Without `.active`, or in another session, the hook passes, so other work is not blocked.
 - **What is denied:** `Agent` and `Workflow` calls. No delegation goes down before approval, except to the allow list.
 - **What is asked:** an `Edit`, `Write`, `NotebookEdit` or Bash command that writes or changes git outside the active task folder, or whose write target cannot be told. The person allows it only for their own request.
 - **Allow list:** `my-agent:explorer`, `my-agent:scope-reviewer`, `my-agent:architect` and `my-agent:plan-reviewer`, by the `subagent_type` of the call.
@@ -86,8 +86,8 @@ Detail (under `plugins/my-agent/`): `skills/my-agent/SKILL.md`, `l1-orchestratio
 - **`deny` rules:** 21 `Read` rules for secret files: `.env` and its environment variants (not the template files), `*.pem`, `*.key`, `*.p12`, `~/.ssh`, `~/.aws`, `~/.gnupg`, `~/.kube`, `~/.config/gh`, `~/.config/gcloud`, `~/.docker/config.json`, `~/.netrc`, `~/.npmrc`, `~/.pypirc` and `~/.git-credentials`.
 - **Who answers:** the person, always; delegated approval never answers G2. A risky action is allowed once only, never for the session (F3).
 - **One exception:** in the dev profile the person's own G3 `Commit` answer approves the one task commit that follows it, on Claude Code only (`gates-g3.md`). Every push still asks.
-- **On Codex:** a gate hook's ask stops the call; L1 asks in a G2 popup (`Allow once` / `Deny`) that it never answers itself, and one answer releases one call (4.14).
-- **Install:** the list is `permissions/permissions.json`, read only by `permission-guard.py`; nothing is merged into the user settings. The git guard and the verdict freshness hook add their own asks and denies (`gates-guards.md`, `gates-g3.md`).
+- **On Codex:** a gate hook's ask stops the call; L1 asks in a G2 popup (`Allow once` / `Deny`) that it never answers itself, and one answer releases one call (hosts.md).
+- **Install:** the list is `permissions/permissions.json`, read only by `permission-guard.py`; nothing is merged into the user settings. The git guard and the verdict freshness hook add their own asks and denies.
 
 **Storing the deliverable after G3 (general, research · docs profiles)**
 

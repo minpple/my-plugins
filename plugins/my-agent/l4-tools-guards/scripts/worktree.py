@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Coder copies of a task (architecture 4.6 "Parallel coders in copies"): one copy of the task location per coder unit.
+"""Coder copies of a task (docs/specs/delegation.md): one copy of the task location per coder unit.
 
 usage: worktree.py create  --location LOC --task TASK_FOLDER --unit u<n> [--unit u<m> ...]
        worktree.py merge   --location LOC --task TASK_FOLDER --unit u<n>

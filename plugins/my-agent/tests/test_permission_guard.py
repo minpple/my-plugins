@@ -1,4 +1,4 @@
-"""permission-guard.py (architecture 4.4 "Permission guard"): the ask and deny rules of permissions.json act only
+"""permission-guard.py (docs/specs/gates-guards.md, "Permission guard"): the ask and deny rules of permissions.json act only
 while a task is active, for the session that owns it, on every host."""
 import importlib.util
 import json
@@ -217,7 +217,7 @@ ASKED = 'my-agent permission rules: `Bash(git commit:*)` asks before '
 
 
 class G3CommitTest(Base):
-    """The person's G3 answer approves one qualifying commit (architecture 4.4 "Permission guard", Q49): the record
+    """The person's G3 answer approves one qualifying commit (docs/specs/gates-guards.md, "Permission guard"; Q49): the record
     `g3-answer.json`, the session transcript at `transcript_path`, the use-up rule. Everything else still asks."""
     COMMIT = "git commit -m 'parser: accept empty lines' -m 'criteria: 1, 2'"
 
