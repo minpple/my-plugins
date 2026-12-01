@@ -634,20 +634,21 @@ class DocsRoundTest(DocsRoundBase):
                                           f'0 not run (Environment); record: {self.task}/checks.md')
         self.assertEqual([l['files'] for l in self.record()['lines']], [['test_guide.py'], ['test_guide.py']])
 
-    def test_deleted_document_finds_its_readers(self):
+    def test_deleted_document_runs_in_full(self):
         self.full_run()
         (self.root / 'docs' / 'guide.md').unlink()
-        res = self.run_cc()
-        self.assertEqual(res.returncode, 0, res.stdout)
-        self.assertEqual(res.stdout.splitlines()[1], 'docs-only: 1 paths (docs/guide.md); test files: test_guide.py')
+        plan = (self.task / 'plan.md').read_text(encoding='utf-8')
+        self.assertEqual(ma_checks.docs_round(self.task, self.root, 'dev', plan)['status'],
+                         'stale (1 paths differ: docs/guide.md)')
+        self.assert_full(self.run_cc())
 
-    def test_renamed_document_finds_its_readers(self):
+    def test_renamed_document_runs_in_full(self):
         self.full_run()
         git(self.root, 'mv', 'docs/guide.md', 'docs/guide-new.md')
-        res = self.run_cc()
-        self.assertEqual(res.returncode, 0, res.stdout)
-        self.assertEqual(res.stdout.splitlines()[1],
-                         'docs-only: 2 paths (docs/guide-new.md, docs/guide.md); test files: test_guide.py')
+        plan = (self.task / 'plan.md').read_text(encoding='utf-8')
+        self.assertEqual(ma_checks.docs_round(self.task, self.root, 'dev', plan)['status'],
+                         'stale (2 paths differ: docs/guide-new.md, docs/guide.md)')
+        self.assert_full(self.run_cc())
 
     def test_failing_narrowed_command_fails_the_record_and_the_next_run_is_full(self):
         self.full_run()
@@ -754,6 +755,330 @@ class DocsRoundTest(DocsRoundBase):
         self.assertEqual((item['kind'], item['ref'], item['log']), ('carried', '261127-140211/02',
                                                                     'checks/kept/261127-140211/02.log'))
         self.assertIsNone(ma_checks.parse_record(carried.replace('→ carried from', '→ carried frm')))
+
+
+# --- the wider document set: root files and the project's settings file ---
+
+SETTINGS = '.claude/my-agent/checks.json'
+TEST_NAMES = '''import unittest
+
+
+class Names(unittest.TestCase):
+    def test_names(self):
+        self.assertTrue('CLAUDE.md' and 'README-ko.md')
+'''
+
+
+class WiderDocumentSetTest(DocsRoundBase):
+    def setUp(self):
+        super().setUp()
+        self.put('CLAUDE.md', 'rules\n')
+        self.put('README-ko.md', 'ko\n')
+        self.put('README-zz.md', 'zz\n')
+        self.put('sub/CLAUDE.md', 'sub\n')
+        self.put('tests/test_names.py', TEST_NAMES)
+        git(self.root, 'add', '-A')
+        git(self.root, 'commit', '-q', '-m', 'root documents')
+        self.plan = (self.task / 'plan.md').read_text(encoding='utf-8')
+
+    def status(self):
+        return ma_checks.docs_round(self.task, self.root, 'dev', self.plan)['status']
+
+    def commit_settings(self, body):
+        self.put(SETTINGS, body)
+        git(self.root, 'add', '-A')
+        git(self.root, 'commit', '-q', '-m', 'settings')
+
+    def test_root_claude_md_narrows_the_unittest_command_only(self):
+        self.full_run()
+        self.put('CLAUDE.md', 'rules changed\n')
+        res = self.run_cc()
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        lines = res.stdout.splitlines()
+        self.assertEqual(lines[0], 'check-commands: docs-only round: 2 run (1 narrowed), 0 carried, 0 failed, '
+                                   f'0 not run (Environment); record: {self.task}/checks.md')
+        self.assertEqual(lines[1], 'docs-only: 1 paths (CLAUDE.md); test files: test_names.py')
+        first, second = self.record()['lines']
+        self.assertEqual((first['kind'], first['files'], second['kind']), ('narrowed', ['test_names.py'], 'exit'))
+
+    def test_root_readme_ko_narrows(self):
+        self.full_run()
+        self.put('README-ko.md', 'ko changed\n')
+        res = self.run_cc()
+        self.assertEqual(res.stdout.splitlines()[1], 'docs-only: 1 paths (README-ko.md); test files: test_names.py')
+
+    def test_a_root_document_no_test_reads_is_carried_and_the_other_command_runs(self):
+        self.full_run()
+        self.put('README-zz.md', 'zz changed\n')
+        res = self.run_cc()
+        self.assertEqual(res.stdout.splitlines()[0],
+                         'check-commands: docs-only round: 1 run (0 narrowed), 1 carried, 0 failed, '
+                         f'0 not run (Environment); record: {self.task}/checks.md')
+        self.assertEqual(res.stdout.splitlines()[1], 'docs-only: 1 paths (README-zz.md); test files: none')
+
+    def test_document_and_code_change_together_runs_in_full(self):
+        self.full_run()
+        self.put('CLAUDE.md', 'rules changed\n')
+        self.put('calc.py', 'def add(a, b):\n    return b + a\n')
+        self.assert_full(self.full_run())
+
+    def test_nested_claude_md_without_settings_runs_in_full(self):
+        self.full_run()
+        self.put('sub/CLAUDE.md', 'sub changed\n')
+        self.assert_full(self.full_run())
+
+    def test_settings_pattern_makes_a_path_a_document(self):
+        self.commit_settings('{"documents": ["sub/CLAUDE.md"]}\n')
+        self.full_run()
+        self.put('sub/CLAUDE.md', 'sub changed\n')
+        res = self.run_cc()
+        self.assertEqual(res.stdout.splitlines()[1], 'docs-only: 1 paths (sub/CLAUDE.md); test files: test_names.py')
+
+    def test_missing_settings_file_prints_no_extra_line(self):
+        res = self.full_run()
+        self.assertEqual(len(res.stdout.splitlines()), 1, res.stdout)
+
+    def test_invalid_settings_file_is_named_on_the_second_line_and_ignored(self):
+        self.put(SETTINGS, '{\n')
+        git(self.root, 'add', '-A')
+        git(self.root, 'commit', '-q', '-m', 'bad settings')
+        res = self.full_run()
+        lines = res.stdout.splitlines()
+        self.assertTrue(lines[1].startswith(f'check-commands: settings file {SETTINGS} ignored (invalid JSON: '), lines[1])
+        self.assertTrue(lines[1].endswith('); only the common document set counts'), lines[1])
+        self.put('CLAUDE.md', 'rules changed\n')
+        res = self.run_cc()
+        lines = res.stdout.splitlines()
+        self.assertTrue(lines[0].startswith('check-commands: docs-only round: 2 run (1 narrowed)'), lines[0])
+        self.assertIn('settings file', lines[1])
+        self.assertEqual(lines[2], 'docs-only: 1 paths (CLAUDE.md); test files: test_names.py')
+
+    def test_a_settings_change_is_a_differing_path_and_runs_in_full(self):
+        self.commit_settings('{"documents": ["notes/**"]}\n')
+        self.full_run()
+        self.put(SETTINGS, '{"documents": ["other/**"]}\n')
+        self.assertEqual(self.status(), f'stale (1 paths differ: {SETTINGS})')
+        self.assert_full(self.full_run())
+
+    def test_a_git_ignored_settings_file_is_still_in_the_fingerprint(self):
+        self.put('.gitignore', '__pycache__/\n.claude/\n')
+        git(self.root, 'add', '-A')
+        git(self.root, 'commit', '-q', '-m', 'ignore .claude')
+        self.put(SETTINGS, '{"documents": ["notes/**"]}\n')
+        self.full_run()
+        self.assertIn(SETTINGS, self.record()['paths'])
+        self.put(SETTINGS, '{"documents": ["other/**"]}\n')
+        self.assertEqual(self.status(), f'stale (1 paths differ: {SETTINGS})')
+        (self.root / SETTINGS).unlink()
+        self.assertEqual(self.status(), f'stale (1 paths differ: {SETTINGS})')
+
+    def test_the_task_folder_does_not_enter_the_decision(self):
+        (self.task / 'review.md').write_text('BLOCKER 0\n\n## Applied after review\n- x\n', encoding='utf-8')
+        (self.task / 'archive').mkdir()
+        (self.task / 'archive' / 'old.md').write_text('old\n', encoding='utf-8')
+        self.full_run()
+        self.put('CLAUDE.md', 'rules changed\n')
+        res = self.run_cc()
+        self.assertTrue(res.stdout.splitlines()[0].startswith('check-commands: docs-only round: 2 run (1 narrowed)'),
+                        res.stdout)
+
+
+# --- covered single-file commands (docs/specs/my-agent/gates-g3.md, "Check run") ---
+
+TEST_OK = 'import unittest\n\n\nclass T(unittest.TestCase):\n    def test_ok(self):\n        pass\n'
+TEST_FAIL = 'import unittest\n\n\nclass T(unittest.TestCase):\n    def test_fail(self):\n        self.fail("no")\n'
+TEST_SLOW = 'import time\nimport unittest\n\n\nclass T(unittest.TestCase):\n    def test_slow(self):\n        time.sleep(30)\n'
+HEAD = 'a' * 40
+
+
+def skip_record(first, cover_line, cover_code=0):
+    """A record text in the form of the checks-skipped fixture: line 01 skipped, line 02 the covering command."""
+    return '\n'.join([
+        '# Check record: probe', f'Fingerprint: head={HEAD} files=0123456789ab paths=0', 'Taken: 2026-12-02 10:00:00',
+        'Result: 1 run, 0 failed, 0 not run, 1 skipped', '', first,
+        cover_line.replace('exit 0', f'exit {cover_code}'), '', '## Fingerprint paths', ''])
+
+
+class CoveredSkipTest(Base):
+    def setUp(self):
+        super().setUp()
+        self.put('.gitignore', '__pycache__/\n')
+        self.put('tests/test_a.py', TEST_OK)
+        self.put('tests/test_b.py', TEST_OK)
+        git(self.root, 'add', '-A')
+        git(self.root, 'commit', '-q', '-m', 'tests')
+
+    def put(self, rel, body):
+        path = self.root / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(body, encoding='utf-8')
+
+    def ut(self, pattern=None, interp='python3', extra=''):
+        return f'{interp} -m unittest discover -s {self.root}/tests' + (f' -p {pattern}' if pattern else '') + extra
+
+    def first(self, res):
+        return res.stdout.splitlines()[0]
+
+    def test_single_file_command_before_a_wider_one_is_skipped_and_names_it(self):
+        single, wide = self.ut('test_a.py'), self.ut()
+        self.setup_task([('u1', [single, wide])])
+        res = self.run_cc()
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        self.assertEqual(self.first(res), 'check-commands: 1 run, 0 failed, 0 not run (Environment), 1 skipped (covered); '
+                                          f'record: {self.task}/checks.md')
+        self.assertIn(f'- 01 `{single}` (u1) → skipped: covered by 02 `{wide}`\n', self.record_text())
+        self.assertEqual(self.record()['result'], '1 run, 0 failed, 0 not run, 1 skipped')
+        self.assertFalse((self.task / 'checks' / '01.log').exists())
+        line = self.record()['lines'][0]
+        self.assertEqual((line['kind'], line['cover'], line['cover_command'], line['cover_state'], line['outcome']),
+                         ('skipped', '02', wide, 'passed', None))
+        self.assertTrue(ma_checks.passed(self.record()))
+
+    def test_equal_single_file_commands_run_the_first_and_skip_the_later(self):
+        first = f'cd {self.root} && python3 -m unittest discover -s tests -p test_a.py'
+        second = self.ut('test_a.py')
+        self.setup_task([('u1', [first, second])])
+        res = self.run_cc()
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        self.assertEqual(self.first(res), 'check-commands: 1 run, 0 failed, 0 not run (Environment), 1 skipped (covered); '
+                                          f'record: {self.task}/checks.md')
+        lines = self.record()['lines']
+        self.assertEqual((lines[0]['kind'], lines[1]['kind'], lines[1]['cover'], lines[1]['cover_command']),
+                         ('exit', 'skipped', '01', first))
+
+    def test_other_forms_are_neither_skipped_nor_covering(self):
+        single = self.ut('test_a.py')
+        for other in (self.ut(interp='python'), self.ut(extra=' -k test_ok'), self.ut(extra=' | cat'),
+                      self.ut(extra=' && echo done')):
+            with self.subTest(other=other):
+                self.setup_task([('u1', [single, other])])
+                self.run_cc()
+                kinds = [l['kind'] for l in self.record()['lines']]
+                self.assertEqual(kinds[0], 'exit', other)
+                self.assertNotIn('skipped', kinds)
+                self.assertNotIn('skipped', self.record()['result'])
+
+    def test_an_equal_single_file_command_of_another_interpreter_word_is_not_skipped(self):
+        self.setup_task([('u1', [self.ut('test_a.py'), self.ut('test_a.py', interp='python')])])
+        self.run_cc()
+        self.assertEqual([l['kind'] for l in self.record()['lines']], ['exit', 'exit'])
+
+    def test_a_chained_unittest_command_is_never_narrowed_in_a_docs_only_round(self):
+        self.put('docs/guide.md', 'g\n')
+        self.put('tests/test_guide.py', 'import unittest\nfrom pathlib import Path\n\n\nclass G(unittest.TestCase):\n'
+                 '    def test_g(self):\n        Path(__file__).resolve().parents[1].joinpath("docs", "guide.md").read_text()\n')
+        git(self.root, 'add', '-A')
+        git(self.root, 'commit', '-q', '-m', 'docs')
+        chain = f'{self.ut()} && {self.ut("test_guide.py")}'
+        self.setup_task([('u1', [chain])])
+        self.assertEqual(self.run_cc().returncode, 0)
+        self.put('docs/guide.md', 'g two\n')
+        res = self.run_cc()
+        self.assertEqual(res.returncode, 0, res.stdout)
+        self.assertTrue(self.first(res).startswith('check-commands: docs-only round: 1 run (0 narrowed), 0 carried'),
+                        res.stdout)
+        self.assertEqual([(l['kind'], l['command']) for l in self.record()['lines']], [('exit', chain)])
+
+    def test_a_failing_cover_gives_the_not_run_form_and_the_next_run_is_full(self):
+        self.put('tests/test_fail.py', TEST_FAIL)
+        single, wide = self.ut('test_a.py'), self.ut()
+        self.setup_task([('u1', [single, wide])])
+        res = self.run_cc()
+        self.assertEqual(res.returncode, 1, res.stdout)
+        self.assertEqual(self.first(res), 'check-commands: 1 run, 1 failed, 0 not run (Environment), 1 skipped (covered); '
+                                          f'record: {self.task}/checks.md')
+        self.assertEqual(sum(1 for l in res.stdout.splitlines() if l.startswith('failed: ')), 1, res.stdout)
+        self.assertIn(f'- 01 `{single}` (u1) → not run: covered by 02 `{wide}`, which failed\n', self.record_text())
+        self.assertEqual(self.record()['result'], '1 run, 1 failed, 0 not run, 1 skipped')
+        line = self.record()['lines'][0]
+        self.assertEqual((line['kind'], line['cover_state']), ('skipped', 'failed'))
+        self.assertFalse(ma_checks.passed(self.record()))
+        self.put('docs/new.md', 'n\n')
+        res = self.run_cc()
+        self.assertNotIn('docs-only', res.stdout)
+
+    def test_a_cover_that_times_out_gives_the_timed_out_form_and_the_next_run_is_full(self):
+        self.put('tests/test_slow.py', TEST_SLOW)
+        single, wide = self.ut('test_a.py'), self.ut()
+        self.setup_task([('u1', [single, wide])], explore=[f'- `{wide}`: pass (0.2 s)'])
+        mod = load_script()
+        old = ma_checks.MIN_LIMIT
+        ma_checks.MIN_LIMIT = 1
+        self.addCleanup(setattr, ma_checks, 'MIN_LIMIT', old)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = mod.main(['--task', str(self.task)])
+        self.assertEqual(code, 1, out.getvalue())
+        self.assertIn(f'- 01 `{single}` (u1) → not run: covered by 02 `{wide}`, which timed out\n', self.record_text())
+        self.assertEqual(self.record()['lines'][0]['cover_state'], 'timed out')
+        self.assertFalse(ma_checks.passed(self.record()))
+        self.put('docs/new.md', 'n\n')
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            mod.main(['--task', str(self.task)])
+        self.assertNotIn('docs-only', out.getvalue())
+
+    def test_a_cover_not_run_here_is_no_cover(self):
+        single, wide = self.ut('test_a.py'), self.ut()
+        self.setup_task([('u1', [single, wide])], scope=[f'- Environment: `{wide}` — not run here (too slow)'])
+        res = self.run_cc()
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        self.assertEqual(self.first(res), 'check-commands: 1 run, 0 failed, 1 not run (Environment); '
+                                          f'record: {self.task}/checks.md')
+        self.assertEqual([l['kind'] for l in self.record()['lines']], ['exit', 'not run'])
+        self.assertEqual(self.record()['result'], '1 run, 0 failed, 1 not run')
+
+    def test_a_record_without_skips_keeps_the_old_forms(self):
+        self.setup_task([('u1', [OK_A, self.ut('test_a.py')])])
+        res = self.run_cc()
+        self.assertEqual(self.first(res), f'check-commands: 2 run, 0 failed, 0 not run (Environment); record: {self.task}/checks.md')
+        self.assertEqual(self.record_text().splitlines()[3], 'Result: 2 run, 0 failed, 0 not run')
+
+    def test_parse_record_reads_both_skipped_forms(self):
+        cover = '- 02 `W` (u1) → exit 0 | Ran 2 tests in 0.0s, OK | 1 s | checks/02.log'
+        ok = ma_checks.parse_record(skip_record('- 01 `S` (u1) → skipped: covered by 02 `W`', cover))
+        line = ok['lines'][0]
+        self.assertEqual((line['kind'], line['n'], line['cover'], line['cover_command'], line['cover_state'], line['outcome']),
+                         ('skipped', '01', '02', 'W', 'passed', None))
+        self.assertTrue(ma_checks.passed(ok))
+        for state in ('failed', 'timed out'):
+            rec = ma_checks.parse_record(skip_record(f'- 01 `S` (u1) → not run: covered by 02 `W`, which {state}', cover))
+            self.assertEqual((rec['lines'][0]['kind'], rec['lines'][0]['cover_state']), ('skipped', state))
+            self.assertFalse(ma_checks.passed(rec), state)
+        self.assertIsNone(ma_checks.parse_record(
+            skip_record('- 01 `S` (u1) → not run: covered by 02 `W`, which did not run', cover)))
+        failing = ma_checks.parse_record(skip_record('- 01 `S` (u1) → skipped: covered by 02 `W`', cover, cover_code=1))
+        self.assertFalse(ma_checks.passed(failing))
+        missing = ma_checks.parse_record(skip_record('- 01 `S` (u1) → skipped: covered by 09 `W`', cover))
+        self.assertFalse(ma_checks.passed(missing))
+
+    def test_narrowed_run_on_a_base_with_skipped_lines_carries_or_narrows_from_the_cover(self):
+        self.put('.gitignore', '__pycache__/\n')
+        self.put('docs/guide.md', 'add\n')
+        self.put('docs/calc-notes.md', 'n\n')
+        self.put('tests/test_guide.py', TEST_GUIDE)
+        self.put('tests/test_calc.py', TEST_CALC)
+        self.put('calc.py', 'def add(a, b):\n    return a + b\n')
+        git(self.root, 'add', '-A')
+        git(self.root, 'commit', '-q', '-m', 'docs project')
+        guide, calc, wide = self.ut('test_guide.py'), self.ut('test_calc.py'), self.ut()
+        self.setup_task([('u1', [guide, calc, wide])])
+        res = self.run_cc()
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        base_id = ma_checks.record_id(self.record())
+        self.assertEqual([l['kind'] for l in self.record()['lines']], ['skipped', 'skipped', 'exit'])
+        self.put('docs/guide.md', 'add changed\n')
+        res = self.run_cc()
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        rec = self.record()
+        self.assertEqual(rec['result'], '2 run, 0 failed, 0 not run, 1 carried')
+        first, second, third = rec['lines']
+        self.assertEqual((first['kind'], first['files'], first['ref']), ('narrowed', ['test_guide.py'], f'{base_id}/03'))
+        self.assertEqual((second['kind'], second['ref'], second['log']),
+                         ('carried', f'{base_id}/03', f'checks/kept/{base_id}/03.log'))
+        self.assertEqual((third['kind'], third['files'], third['ref']), ('narrowed', ['test_guide.py'], f'{base_id}/03'))
+        self.assertNotIn('skipped', self.record_text().split('## Fingerprint paths')[0])
+        self.assertTrue((self.task / 'checks' / 'kept' / base_id / '03.log').is_file())
 
 
 if __name__ == '__main__':

@@ -3,6 +3,7 @@
 - Date: 2026-11-30
 - Status: accepted
 - Superseded in part by 023
+- Superseded in part by 025
 
 ## Context
 

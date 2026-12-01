@@ -19,16 +19,23 @@ says `Fingerprint: none (tree changed by the run: <n> paths)` and the script pri
 when the second one cannot be taken the record says `Fingerprint: none (git status failed after the run)`.
 Prints `check-commands: <n> run, <f> failed, <k> not run (Environment); record: <task folder>/checks.md`, then one
 `failed: <command> (<source>) <exit N | timeout after N s>: <summary>; log: <path>` line per failed command.
+Covered commands (a full run; docs/specs/my-agent/gates-g3.md, "Check run"): a single-file unittest discover command that a wider
+discover command of the same interpreter word loads (or an earlier equal single-file command) is not run; its line is
+`skipped: covered by <nn> `<command>`` when the cover passed, else `not run: covered by <nn> `<command>`, which failed | timed out`. The summary gets `, <s> skipped (covered)` after `(Environment)` and `Result:` gets `, <s> skipped`, only when s > 0.
 Docs-only round (architecture Q48; the script decides, it takes no argument): when `ma_checks.docs_round` says the current record
-passed and only documents differ from it, the run narrows. Each unittest discover command runs only the test files that read a
-changed document (`-p <file>`, one invocation per file, joined with ` && `), or is carried from the base when no test file reads
-one; every other command, and a command the base has no passing line for, runs in full. Run order: keep the base under
+passed and only documents differ from it (the common set and the paths of `.claude/my-agent/checks.json`; docs/specs/my-agent/
+gates-g3.md, "Check run"), and none is deleted, the run narrows. Each unittest discover command runs only the test files
+selected for the changed documents (`-p <file>`, one invocation per file, joined with ` && `), or is carried from the base when
+none is selected; every other command, and a command the base has no passing line for, runs in full. Run order: keep the base under
 `<task folder>/checks/kept/<id>/` (`checks.md` and its logs; `checks.md` is deleted first, so a killed run leaves no record), run
 the commands one at a time, write the record last, then delete the kept folders no reference reaches. A full run removes
 `checks.md` and all of `checks/`, `kept/` included. The record forms and the first-run, failed-base and HEAD-moved rules are in
 `ma_checks.py`. A narrowed run prints `check-commands: docs-only round: <n> run (<m> narrowed), <c> carried, <f> failed, <k> not
 run (Environment); record: <task folder>/checks.md`, then `docs-only: <d> paths (<up to 5 paths>); test files: <names | none>`,
-then the `failed:` lines (the narrowed command, its source) and the `tree changed by the run:` line. Exit codes are unchanged.
+then the `failed:` lines (the narrowed command, its source) and the `tree changed by the run:` line. While the settings file has
+a problem (empty, invalid, unreadable, a bad entry) every run prints `check-commands: settings file .claude/my-agent/checks.json
+ignored (<problem>); only the common document set counts` as the line after the summary (before `docs-only:`). Exit codes are
+unchanged.
 When nothing applies or the list is empty it prints `check-commands: no check commands; no record` and removes any old record.
 exit: 0 every command that ran passed (or nothing to run), 1 the record is written and a command failed or timed out,
 2 bad arguments, 3 the script could not do its job, also on an unexpected error (prints `check-commands: not run: <cause>; no
@@ -201,17 +208,24 @@ def check(task: Path) -> int:
         logs.mkdir(parents=True, exist_ok=narrowed)
     except OSError as exc:
         return fail(task, f'cannot write {logs}: {exc.strerror or exc}')
-    plan = decision['plan'] if narrowed else [
-        {'entry': e, 'action': 'not run' if e['not_run'] is not None else 'full', 'base': None, 'files': [], 'run': e['run']}
-        for e in entries]
+    if narrowed:
+        plan = decision['plan']
+    else:   # a full run skips the single-file commands a wider command covers (a narrowed run skips nothing)
+        covers = ma_checks.covered_plan(entries, location)
+        plan = [{'entry': e, 'action': 'not run' if e['not_run'] is not None else 'skipped' if k in covers else 'full',
+                 'base': None, 'files': [], 'run': e['run'], 'cover': covers.get(k)} for k, e in enumerate(entries)]
     before = ma_checks.fingerprint(location, task)
-    results, ran, failed, skipped, carried = [], 0, 0, 0, 0
+    results, ran, failed, skipped, carried, covered, ends = [], 0, 0, 0, 0, 0, {}
     try:
         for i, item in enumerate(plan, 1):
             entry, nn, action = item['entry'], f'{i:02d}', item['action']
             if action == 'not run':
                 skipped += 1
                 results.append(f'- {nn} `{entry["command"]}` ({entry["source"]}) → not run (scope: Environment: {entry["not_run"]})')
+                continue
+            if action == 'skipped':
+                covered += 1
+                results.append(None)   # the form depends on how the cover ends: written below
                 continue
             if action == 'carried':
                 carried += 1
@@ -225,12 +239,20 @@ def check(task: Path) -> int:
             result = f'timeout after {entry["limit"]} s' if timed_out else f'exit {code}'
             entry['result'], entry['summary'], entry['log'], entry['bad'] = result, summary, logs / f'{nn}.log', bad
             entry['shown'] = item['run']
+            ends[i - 1] = 'timed out' if timed_out else 'failed' if code != 0 else 'passed'
             prefix = f'narrowed to {", ".join(item["files"])}: ' if action == 'narrowed' else ''
             rest = f'; rest carried from {base_ref(item["base"], base_id)}' if action == 'narrowed' else ''
             results.append(f'- {nn} `{entry["run"]}` ({entry["source"]}) → {prefix}{result} | {summary} | {secs} s | '
                            f'{ma_schema.CHECKS_LOGS}/{nn}.log{rest}')
     except OSError as exc:
         return fail(task, f'cannot run or log a command: {exc.strerror or exc}')
+    for k, item in enumerate(plan):
+        if item['action'] == 'skipped':
+            cover, end = plan[item['cover']], ends[item['cover']]
+            how = 'skipped: covered by' if end == 'passed' else 'not run: covered by'
+            tail = '' if end == 'passed' else f', which {end}'
+            results[k] = (f'- {k + 1:02d} `{item["run"]}` ({item["entry"]["source"]}) → {how} {item["cover"] + 1:02d} '
+                          f'`{cover["run"]}`{tail}')
 
     after = ma_checks.fingerprint(location, task)
     changed = []
@@ -244,7 +266,8 @@ def check(task: Path) -> int:
     else:
         fp_line = f'Fingerprint: head={after["head"]} files={after["files"]} paths={len(after["paths"])}'
         paths = after['paths']
-    result_line = f'Result: {ran} run, {failed} failed, {skipped} not run' + (f', {carried} carried' if narrowed else '')
+    result_line = (f'Result: {ran} run, {failed} failed, {skipped} not run' + (f', {covered} skipped' if covered else '')
+                   + (f', {carried} carried' if narrowed else ''))
     lines = [f'# Check record: {task.name}', fp_line, f'Taken: {datetime.now():%Y-%m-%d %H:%M:%S}', result_line, ''] + results
     if paths is not None:
         lines += ['', '## Fingerprint paths'] + [f'- {p} {paths[p]}' for p in sorted(paths)]
@@ -257,14 +280,22 @@ def check(task: Path) -> int:
     except OSError as exc:
         return fail(task, f'cannot write {record}: {exc.strerror or exc}')
 
+    problem = decision.get('settings_problem')
     if narrowed:
         docs, files = decision['docs'], decision['files']
         count = sum(1 for item in plan if item['action'] == 'narrowed')
         print(f'check-commands: docs-only round: {ran} run ({count} narrowed), {carried} carried, {failed} failed, '
               f'{skipped} not run (Environment); record: {record}')
+        if problem:
+            print(f'check-commands: settings file {ma_schema.CHECKS_SETTINGS} ignored ({problem}); '
+                  'only the common document set counts')
         print(f'docs-only: {len(docs)} paths ({", ".join(docs[:5])}); test files: {", ".join(files) or "none"}')
     else:
-        print(f'check-commands: {ran} run, {failed} failed, {skipped} not run (Environment); record: {record}')
+        print(f'check-commands: {ran} run, {failed} failed, {skipped} not run (Environment)'
+              + (f', {covered} skipped (covered)' if covered else '') + f'; record: {record}')
+        if problem:
+            print(f'check-commands: settings file {ma_schema.CHECKS_SETTINGS} ignored ({problem}); '
+                  'only the common document set counts')
     for entry in entries:
         if entry.get('bad'):
             print(f'failed: {entry["shown"]} ({entry["source"]}) {entry["result"]}: {entry["summary"]}; log: {entry["log"]}')

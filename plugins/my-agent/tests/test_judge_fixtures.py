@@ -13,14 +13,17 @@ import unittest
 from pathlib import Path
 
 from helpers import REPO
+import ma_checks   # noqa: E402 (helpers puts the lib folder on the path)
 
 FIXTURES = REPO / 'tests' / 'judge-fixtures'
 PROJECT = FIXTURES / 'checks-project'
 DOCS_PROJECT = FIXTURES / 'checks-docs-project'
 OLD_CASES = ('checks-stale', 'checks-log-mismatch')
 DOCS_CASES = ('checks-docs-only', 'checks-docs-and-code', 'checks-readme-only')
-CASES = OLD_CASES + DOCS_CASES
+SKIPPED_CASE = 'checks-skipped'
+CASES = OLD_CASES + DOCS_CASES + (SKIPPED_CASE,)
 COMMAND = "python3 -m unittest discover -s tests -p 'check_*.py'"
+SINGLE_COMMAND = 'python3 -m unittest discover -s tests -p check_calc.py'
 PROJECT_FILES = ('base/calc.py', 'base/tests/check_calc.py', 'change/calc.py', 'change/tests/check_calc.py',
                  'task/scope.md', 'task/plan.md', 'task/explore.md')
 DOCS_PROJECT_FILES = ('base/calc.py', 'base/README.md', 'base/docs/guide.md', 'base/tests/check_calc.py',
@@ -28,6 +31,7 @@ DOCS_PROJECT_FILES = ('base/calc.py', 'base/README.md', 'base/docs/guide.md', 'b
                       'task/explore.md')
 CASE_FILES = ('checks.md', 'checks/01.log', 'changed-files.md')
 CASE_OWN_FILES = {
+    SKIPPED_CASE: ('change/calc.py', 'task/plan.md', 'checks/02.log'),
     'checks-docs-only': ('change/docs/guide.md', 'checks/kept/261120-100000/checks.md',
                          'checks/kept/261120-100000/01.log', 'verify-previous.md'),
     'checks-docs-and-code': ('change/calc.py', 'change/docs/guide.md'),
@@ -104,10 +108,16 @@ class JudgeFixturesTest(unittest.TestCase):
         self.assertEqual(expected['checks-readme-only'],
                          {'project': 'checks-docs-project', 'verdict': 'FAIL', 'criterion': 3,
                           'ran': 'python3 -m unittest discover -s tests -p'})
+        self.assertEqual(expected[SKIPPED_CASE],
+                         {'project': 'checks-docs-project', 'verdict': 'PASS', 'criterion': 1, 'line': 'PASS',
+                          'reused': SINGLE_COMMAND})
         for case, want in expected.items():
             if 'ran' in want:
                 self.assertTrue(COMMAND.startswith(want['ran']), case)
             for name in CASE_FILES:
+                if case == SKIPPED_CASE and name == 'checks/01.log':   # line 01 is skipped: it has no log
+                    self.assertFalse((FIXTURES / case / name).exists(), f'{case}/{name}')
+                    continue
                 self.assertTrue((FIXTURES / case / name).is_file(), f'{case}/{name}')
             for name in CASE_OWN_FILES.get(case, ()):
                 self.assertTrue((FIXTURES / case / name).is_file(), f'{case}/{name}')
@@ -300,7 +310,9 @@ class JudgeFixturesTest(unittest.TestCase):
         mixed = read(FIXTURES / 'checks-docs-and-code' / 'changed-files.md')
         self.assertRegex(mixed, r'(?m)^Re-judge: all\nChecks: stale \(2 paths differ: calc\.py, docs/guide\.md\)$')
         readme = read(FIXTURES / 'checks-readme-only' / 'changed-files.md')
-        self.assertRegex(readme, r'(?m)^Re-judge: all\nChecks: stale \(1 paths differ: README\.md\)$')
+        # design changed: a root README.md is a document, so its change is a document round
+        self.assertRegex(readme, r'(?m)^Re-judge: all\nChecks: docs-only \(run due; 1 paths differ: README\.md; '
+                                 r'test files: check_readme\.py\)$')
         for case, paths in (('checks-docs-only', {'docs/guide.md': 'checks-docs-only'}),
                             ('checks-docs-and-code', {'calc.py': 'checks-docs-and-code',
                                                       'docs/guide.md': 'checks-docs-and-code'}),
@@ -309,6 +321,41 @@ class JudgeFixturesTest(unittest.TestCase):
             for rel in paths:   # the row's fingerprint is the file's in change/
                 self.assertIn(f'| {rel} | u1 | ', text, case)
                 self.assertIn(f'| {fingerprint(FIXTURES / case / "change" / rel)} |', text, case)
+
+    def test_skipped_fixture_record_parses_as_passing(self):
+        """checks-skipped: line 01 is skipped and covered by line 02, which passed (criterion 7, 10)."""
+        case = FIXTURES / SKIPPED_CASE
+        text = read(case / 'checks.md')
+        self.assertIn('Result: 1 run, 0 failed, 0 not run, 1 skipped', text.splitlines())
+        self.assertIn(f"- 01 `{SINGLE_COMMAND}` (explore, u1) → skipped: covered by 02 `{COMMAND}`", text)
+        rec = ma_checks.parse_record(text)
+        self.assertTrue(ma_checks.passed(rec))
+        skipped = [ln for ln in rec['lines'] if ln['kind'] == 'skipped']
+        self.assertEqual([(ln['n'], ln['cover'], ln['cover_state']) for ln in skipped], [('01', '02', 'passed')])
+        log = read(case / 'checks' / '02.log').splitlines()
+        self.assertEqual(log[0], f'$ {COMMAND}')
+        self.assertTrue(any(ln.startswith('Ran ') for ln in log))
+        self.assertTrue(log[-1].startswith('exit 0 after '))
+        self.assertIn(f'| {fingerprint(case / "change" / "calc.py")} |', read(case / 'changed-files.md'))
+        self.assertIn('Checks: current', read(case / 'changed-files.md'))
+
+    def test_skipped_fixture_base_plus_change_passes_both_commands(self):
+        case = FIXTURES / SKIPPED_CASE
+        with tempfile.TemporaryDirectory() as tmp:
+            shutil.copytree(DOCS_PROJECT / 'base', tmp, dirs_exist_ok=True)
+            shutil.copytree(case / 'change', tmp, dirs_exist_ok=True)
+            for pattern in ('check_calc.py', 'check_*.py'):
+                r = subprocess.run([sys.executable, '-B', '-m', 'unittest', 'discover', '-s', 'tests', '-p', pattern],
+                                   cwd=tmp, capture_output=True, text=True, timeout=60)
+                self.assertEqual(r.returncode, 0, r.stderr)
+        plan = read(case / 'task' / 'plan.md')
+        self.assertIn(f'`{SINGLE_COMMAND}` (criterion 1)', plan)
+        self.assertIn(f'`{COMMAND}` (criteria 1, 3)', plan)
+
+    def test_script_copies_a_fixture_own_task_folder(self):
+        script = read(FIXTURES / 'run-judge-check.sh')
+        self.assertIn('"$HERE/$name/task"', script)
+        self.assertIn('fixture\'s own task/', script)
 
     def test_script_runs_folder_fixtures(self):
         script_path = FIXTURES / 'run-judge-check.sh'

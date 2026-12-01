@@ -779,11 +779,11 @@ class CheckScriptRowsTest(unittest.TestCase):
 
     def test_rows_name_the_docs_only_round_and_the_light_judgment(self):
         """Q48 criteria 4 and 6: 3B names the narrowing, 4A the light judgment, 4B the narrowed lines."""
-        self.assertIn('in a docs-only round only the unittest files that read the changed documents', self.row('dev', '3B Merge'))
+        self.assertIn('in a docs-only round only the unittest files selected for the changed documents', self.row('dev', '3B Merge'))
         for profile in ('dev', 'general'):
             a, b = self.row(profile, '4A Verify'), self.row(profile, '4B Review')
             self.assertIn('docs-only round', a, profile)
-            self.assertIn('the unittest files that read the changed documents', a, profile)
+            self.assertIn('the unittest files selected for the changed documents', a, profile)
             self.assertIn('Q48', a, profile)
             self.assertIn('narrowed', b, profile)
         self.assertIn('judges the touched and failed criteria without running anything for the carried ones', self.row('dev', '4A Verify'))

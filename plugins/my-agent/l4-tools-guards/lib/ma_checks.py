@@ -5,14 +5,23 @@ The check record `<task folder>/checks.md` is written only by `check-commands.py
     # Check record: <task-id>
     Fingerprint: head=<40 hex | none> files=<12 hex> paths=<n>
     Taken: <YYYY-MM-DD HH:MM:SS>
-    Result: <n> run, <f> failed, <k> not run
+    Result: <n> run, <f> failed, <k> not run[, <s> skipped]
 
     - 01 `<command>` (<source>) → exit <code> | <summary> | <secs> s | checks/01.log
     - 02 `<command>` (<source>) → timeout after <n> s | <summary> | <n> s | checks/02.log
     - 03 `<command>` (<source>) → not run (scope: Environment: <reason>)
+    - 04 `<command>` (<source>) → skipped: covered by 05 `<wider command>`
+    - 06 `<command>` (<source>) → not run: covered by 05 `<wider command>`, which failed | timed out
 
     ## Fingerprint paths
     - <path relative to the git root> <12 hex | deleted>
+
+Covered commands (a full run only; docs/specs/my-agent/gates-g3.md, "Check run"): `covered_plan` finds each single-file
+unittest discover command that a wider command of the same interpreter word already loads (or that an earlier equal one
+runs); the script does not run it and writes a skipped line, `skipped:` when the cover passed and `not run:` with the
+cover's end (`failed`, `timed out`) when it did not. `<s>` counts every skipped line, `<n>` only the commands that
+ran; the `, <s> skipped` part is there only when s > 0. A skipped line passes (`passed`) only when its cover passed, and in a
+narrowed run its base line is the cover's line (`_base_line`).
 
 The second line is `Fingerprint: none (not a git location)`, `Fingerprint: none (tree changed by the run: <n> paths)` or
 `Fingerprint: none (git status failed after the run)` when there is no fingerprint; then there is no `## Fingerprint paths`
@@ -20,7 +29,9 @@ section.
 
 The fingerprint is taken from `git status --porcelain=v1 -z -uall` (every changed, deleted or untracked file, both paths of a
 rename), without the task records folder; each path is hashed with `file_fp`; `files=` is the first 12 hex characters of sha1
-over the sorted lines `<path>\\t<fp>\\n`; `head=` is `git rev-parse HEAD` or `none`. Git-ignored files are not in it.
+over the sorted lines `<path>\\t<fp>\\n`; `head=` is `git rev-parse HEAD` or `none`. Git-ignored files are not in it, except
+the settings file `.claude/my-agent/checks.json`, which is always in it when it exists: a change to it is a differing path
+that is not a document, so the run is full.
 
 `status` compares the record with the current tree: `current`, `stale (HEAD moved)`, `stale (<n> paths differ: <paths>)`,
 `missing`, `no fingerprint`, or `not needed (no check commands)`; and, in a docs-only round (architecture Q48),
@@ -29,11 +40,15 @@ over the sorted lines `<path>\\t<fp>\\n`; `head=` is `git rev-parse HEAD` or `no
 
 Docs-only round. A round is docs-only when the current record is a base (it parses, has a fingerprint and passed: `0 failed`
 and no line with a nonzero exit or a timeout), its `head` is the current HEAD, at least one path differs between its
-`## Fingerprint paths` and the tree, every differing path is a document (`ma_readers.is_document`), and every kept record the
-base names (below) is readable, has the same head and differs from the tree only in documents. `docs_round` decides this for the
-script and the map. Then `check-commands.py` narrows each unittest discover command to the test files that read a changed
-document (`ma_readers`), carries a command no test file reads, and runs every other command in full. A first run, a failed or
-fingerprint-less base, a moved HEAD or any non-document path gives the full run.
+`## Fingerprint paths` and the tree, every differing path is a document of the current set (`ma_readers.is_document` with the
+patterns of the settings file, read once per decision; docs/specs/my-agent/gates-g3.md, "Check run") and none of them is
+deleted in the tree (a deleted or renamed document gives the full run), and every kept record the base names (below) is
+readable, has the same head and differs from the tree only in documents. `docs_round` decides this for the script and the map;
+only the changed paths decide, never the round kind or the task folder's other files. Then `check-commands.py` narrows each
+unittest discover command to the test files `ma_readers.rerun_files` selects for the changed documents, carries a command no
+test file is selected for, and runs every other command in full. A first run, a failed or fingerprint-less base, a moved HEAD
+or any non-document path gives the full run. The decision also holds `settings_problem` (None, or why the settings file is
+ignored), which the script prints.
 A narrowed or carried record adds these line forms; the backticked text is always the unnarrowed run text, and `Result:` gets a
 `, <c> carried` suffix:
 
@@ -75,7 +90,9 @@ RECORD_LINE = re.compile(
     r'(?:narrowed to (?P<files>.+?): |carried from (?P<cref>' + REF + r'): )?'
     r'(?:exit (?P<code>-?\d+)|timeout after (?P<limit>\d+) s) \| (?P<summary>.*) \| (?P<secs>\d+) s \| '
     r'(?P<log>' + LOG_PATH + r')(?:; rest carried from (?P<rest>' + REF + r'))?'
-    r'|not run \(scope: Environment: (?P<reason>.*)\))$')
+    r'|not run \(scope: Environment: (?P<reason>.*)\)'
+    r'|skipped: covered by (?P<scover>\d{2,}) `(?P<scommand>[^`]+)`'
+    r'|not run: covered by (?P<ncover>\d{2,}) `(?P<ncommand>[^`]+)`, which (?P<nstate>failed|timed out))$')
 TAKEN = re.compile(r'^\d\d(\d\d)-(\d\d)-(\d\d) (\d\d):(\d\d):(\d\d)$')
 PATH_LINE = re.compile(r'^- (.+) ([0-9a-f]{12}|deleted)$')
 
@@ -132,6 +149,12 @@ def fingerprint(location, records_folder):
                 paths.append(tokens[i])
             i += 1
     paths = {p: file_fp(root / p) for p in paths if not (skip and (p == skip or p.startswith(skip + '/')))}
+    try:
+        settings = (Path(location).resolve().relative_to(root.resolve()) / ma_schema.CHECKS_SETTINGS).as_posix()
+    except ValueError:
+        settings = ma_schema.CHECKS_SETTINGS
+    if (root / settings).exists():     # always listed, also when git ignores it: a change to it is a differing path
+        paths[settings] = file_fp(root / settings)
     head = _git(root, 'rev-parse', 'HEAD')
     head = head.decode().strip() if head and head.strip() else 'none'
     lines = ''.join(f'{p}\t{paths[p]}\n' for p in sorted(paths))
@@ -303,10 +326,11 @@ def summary_of(output: str) -> str:
 
 def parse_record(text):
     """{task, head, files, count, none_reason, taken, result, lines, paths} of a checks.md, or None when it does not
-    parse. `lines` holds {n, command, source, kind (`exit`, `timeout`, `not run`, `narrowed`, `carried`), outcome (`exit` or
-    `timeout`; None for a not-run line), code (exit lines), limit (timeout lines), summary, secs, log, reason (not-run lines),
-    files (narrowed lines: the test file names), ref (`<id>/<nn>`: a carried line's source, a narrowed line's `rest carried
-    from`, else None)}."""
+    parse. `lines` holds {n, command, source, kind (`exit`, `timeout`, `not run`, `narrowed`, `carried`, `skipped`), outcome
+    (`exit` or `timeout`; None for a not-run or skipped line), code (exit lines), limit (timeout lines), summary, secs, log,
+    reason (not-run lines), files (narrowed lines: the test file names), ref (`<id>/<nn>`: a carried line's source, a narrowed
+    line's `rest carried from`, else None), cover (skipped lines: the covering line number), cover_command, cover_state
+    (`passed`, `failed` or `timed out`)}."""
     rows = (text or '').splitlines()
     if len(rows) < 4 or not rows[0].startswith('# Check record: '):
         return None
@@ -341,8 +365,13 @@ def parse_record(text):
             return None
         g = m.groupdict()
         item = {'n': g['n'], 'command': g['command'], 'source': g['source'], 'code': None, 'limit': None,
-                'summary': None, 'secs': None, 'log': None, 'reason': None, 'outcome': None, 'files': None, 'ref': None}
-        if g['code'] is None and g['limit'] is None:
+                'summary': None, 'secs': None, 'log': None, 'reason': None, 'outcome': None, 'files': None, 'ref': None,
+                'cover': None, 'cover_command': None, 'cover_state': None}
+        if g['scover'] is not None:
+            item.update(kind='skipped', cover=g['scover'], cover_command=g['scommand'], cover_state='passed')
+        elif g['ncover'] is not None:
+            item.update(kind='skipped', cover=g['ncover'], cover_command=g['ncommand'], cover_state=g['nstate'])
+        elif g['code'] is None and g['limit'] is None:
             item.update(kind='not run', reason=g['reason'])
         else:
             if g['code'] is not None:
@@ -359,13 +388,27 @@ def parse_record(text):
 
 
 def passed(rec) -> bool:
-    """A record counts as a base only when it has a fingerprint, says `0 failed` and no line failed (a nonzero exit or a timeout)."""
+    """A record counts as a base only when it has a fingerprint, says `0 failed` and no line failed (a nonzero exit or a
+    timeout). A skipped line counts only when its cover passed (`skipped: covered by`, and the covering line of the record
+    passed); any `not run: covered by` line makes the record no base."""
     if not rec or rec.get('head') is None:
         return False
     m = re.search(r'(\d+) failed', rec['result'])
     if not m or int(m.group(1)):
         return False
-    return all(l['kind'] == 'not run' or (l['outcome'] == 'exit' and l['code'] == 0) for l in rec['lines'])
+    return all(_line_passed(l, rec) for l in rec['lines'])
+
+
+def _ran_ok(line) -> bool:
+    return line['kind'] != 'not run' and line['outcome'] == 'exit' and line['code'] == 0
+
+
+def _line_passed(line, rec) -> bool:
+    if line['kind'] == 'not run':
+        return True
+    if line['kind'] == 'skipped':
+        return line['cover_state'] == 'passed' and any(c['n'] == line['cover'] and _ran_ok(c) for c in rec['lines'])
+    return _ran_ok(line)
 
 
 def record_id(rec):
@@ -401,26 +444,59 @@ def kept_closure(task: Path, rec) -> dict:
     return out
 
 
-def _only_documents(kept, now):
+def _only_documents(kept, now, patterns=()):
     """The non-document paths in which a kept record differs from the tree, plus `HEAD` when its head differs; [] when the
     kept record is a usable base (a fingerprint, the same head, only documents differ)."""
     if kept is None or kept['head'] is None:
         return ['no fingerprint']
     bad = ['HEAD'] if kept['head'] != now['head'] else []
-    return bad + [p for p in differing_paths(kept['paths'], now['paths']) if not ma_readers.is_document(p)]
+    return bad + [p for p in differing_paths(kept['paths'], now['paths']) if not ma_readers.is_document(p, patterns)]
 
 
 def _base_line(base, run):
-    """The passing full or narrowed or carried line of `base` for the command text `run`, or None."""
+    """The passing full or narrowed or carried line of `base` for the command text `run`, or None. A line `skipped: covered
+    by <nn>` whose cover passed gives the covering line (docs/specs/my-agent/gates-g3.md, "Check run")."""
     for l in base['lines']:
-        if l['command'] == run and l['kind'] != 'not run' and l['outcome'] == 'exit' and l['code'] == 0:
+        if l['command'] != run:
+            continue
+        if l['kind'] == 'skipped':
+            cover = next((c for c in base['lines'] if c['n'] == l['cover']), None)
+            if l['cover_state'] == 'passed' and cover is not None and cover['kind'] != 'skipped' and _ran_ok(cover):
+                return cover
+        elif _ran_ok(l):
             return l
     return None
 
 
-def _narrowing_plan(entries, base, docs, location):
+def covered_plan(entries, location) -> dict:
+    """{index in `entries`: index of the cover} for the single-file unittest discover commands a full run skips.
+    A command is a candidate when it is not `not run here`, `ma_readers.parse_discover` reads it (no shell operator), it has
+    no `-k` and `covered_files` gives files. S (one file) is skipped and names the first wider command of the same
+    interpreter word that loads all of S's files and at least one more; else it names the first earlier single-file
+    command of the same interpreter word that loads the same file and has no wider cover itself. See docs/specs/my-agent/gates-g3.md, "Check run"."""
+    info = []
+    for entry in entries:
+        parsed = None if entry['not_run'] is not None else ma_readers.parse_discover(entry['run'])
+        files = ma_readers.covered_files(entry['run'], location) if parsed is not None and '-k' not in parsed['tokens'] else None
+        word = re.search(r'\b(python3?) -m unittest discover\b', entry['run'])
+        info.append((word.group(1), frozenset(Path(f).resolve() for f in files)) if files and word else None)
+    wider, plan = {}, {}
+    for i, mine in enumerate(info):
+        if mine is None or len(mine[1]) != 1:
+            continue
+        wider[i] = next((j for j, other in enumerate(info) if other and other[0] == mine[0] and other[1] > mine[1]), None)
+    for i, cover in wider.items():
+        if cover is None:
+            cover = next((j for j in wider if j < i and wider[j] is None and info[j][0] == info[i][0] and info[j][1] == info[i][1]), None)
+        if cover is not None:
+            plan[i] = cover
+    return plan
+
+
+def _narrowing_plan(entries, base, docs, location, patterns=()):
     """[{entry, action (`not run`, `full`, `carried`, `narrowed`), base (the base line, or None), files (narrowed: test file
-    names sorted), run (narrowed: the command text of the && chain)}] in the order of `entries`."""
+    names sorted), run (narrowed: the command text of the && chain)}] in the order of `entries`. The test files come from
+    `ma_readers.rerun_files` (the reader analysis, plus the name and listing rules for `named` documents)."""
     plan = []
     for entry in entries:
         item = {'entry': entry, 'action': 'full', 'base': None, 'files': [], 'run': entry['run']}
@@ -433,7 +509,7 @@ def _narrowing_plan(entries, base, docs, location):
         if line is None or covered is None:
             continue
         item['base'] = line
-        readers = ma_readers.reading_tests(covered, docs, location)
+        readers = ma_readers.rerun_files(covered, docs, location, patterns)
         if not readers:
             item['action'] = 'carried'
             continue
@@ -457,6 +533,14 @@ def docs_round(task: Path, location, profile, plan_text, entries=None) -> dict:
 
 
 def _decide(task, location, profile, plan_text, entries):
+    """`_decide_with` on the settings file read once (the current file); the result also holds `settings_problem`."""
+    patterns, problem = ma_readers.load_settings(location)
+    out = _decide_with(task, location, profile, plan_text, entries, patterns)
+    out['settings_problem'] = problem
+    return out
+
+
+def _decide_with(task, location, profile, plan_text, entries, patterns):
     if entries is None:
         entries = commands_for(task, profile, plan_text)
     if not entries:
@@ -483,7 +567,7 @@ def _decide(task, location, profile, plan_text, entries):
         if not narrowed_record:
             return {'kind': 'full', 'status': 'current'}
         for kid in sorted(closure):
-            bad = _only_documents(closure[kid], now)
+            bad = _only_documents(closure[kid], now, patterns)
             if bad:
                 return {'kind': 'full', 'status': f'stale (kept record {kid} differs: {", ".join(bad[:5])})'}
         oldest = min(closure) if closure else None
@@ -495,11 +579,12 @@ def _decide(task, location, profile, plan_text, entries):
         return {'kind': 'full', 'status': 'stale (0 paths differ: none)'}   # the hash differs but no path is listed
     stale = {'kind': 'full', 'status': f'stale ({len(diff)} paths differ: {", ".join(diff[:5])})'}
     root = git_root(location)
-    if (not passed(rec) or not all(ma_readers.is_document(p) for p in diff) or root is None
+    if (not passed(rec) or not all(ma_readers.is_document(p, patterns) for p in diff)
+            or any(now['paths'].get(p) == 'deleted' for p in diff) or root is None
             or root.resolve() != Path(location).resolve()
-            or any(_only_documents(kept, now) for kept in closure.values())):
+            or any(_only_documents(kept, now, patterns) for kept in closure.values())):
         return stale
-    plan = _narrowing_plan(entries, rec, diff, location)
+    plan = _narrowing_plan(entries, rec, diff, location, patterns)
     files = sorted({f for item in plan for f in item['files']})
     return {'kind': 'run due', 'docs': diff, 'plan': plan, 'base': rec, 'files': files,
             'status': f'docs-only (run due; {len(diff)} paths differ: {", ".join(diff[:5])}; '

@@ -716,6 +716,58 @@ class ChangedFilesTest(unittest.TestCase):
         shutil.rmtree(self.task / ma_schema.CHECKS_LOGS / ma_schema.CHECKS_KEPT / kept)
         self.assertEqual(self.checks_status(), f'stale (kept record {kept} missing)')
 
+    def test_root_claude_md_change_is_a_docs_only_round(self):
+        self.write('tests/test_names.py', "import unittest\nS = 'CLAUDE.md'\n")
+        self.docs_project()
+        self.run_checks()
+        self.write('CLAUDE.md', 'rules\n')
+        self.assertEqual(self.checks_status(),
+                         'docs-only (run due; 1 paths differ: CLAUDE.md; test files: test_names.py)')
+
+    def test_settings_change_and_deleted_document_are_stale(self):
+        self.docs_project()
+        self.run_checks()
+        self.write('.claude/my-agent/checks.json', '{"documents": ["notes/**"]}\n')
+        self.assertEqual(self.checks_status(), 'stale (1 paths differ: .claude/my-agent/checks.json)')
+        (self.root / '.claude' / 'my-agent' / 'checks.json').unlink()
+        self.assertEqual(self.checks_status(), 'current')
+        (self.root / 'docs' / 'guide.md').unlink()
+        self.assertEqual(self.checks_status(), 'stale (1 paths differ: docs/guide.md)')
+
+    def test_a_committed_unchanged_settings_file_adds_no_row_and_the_status_is_current(self):
+        self.write('.claude/my-agent/checks.json', '{"documents": ["notes/**"]}\n')
+        self.docs_project()
+        self.run_checks()
+        self.assertEqual(self.checks_status(), 'current')
+        self.write('web/view.html', '<p>y</p>\n')
+        self.assertEqual(self.run_cf().returncode, 0)
+        self.assertEqual(self.table()[1].keys(), {'web/view.html'})
+
+    def test_skipped_lines_do_not_change_the_checks_status(self):
+        self.write('.gitignore', '__pycache__/\n')
+        self.write('docs/guide.md', 'add\n')
+        self.write('tests/test_guide.py', GUIDE_TEST)
+        self.write('tests/test_other.py', 'import unittest\n\n\nclass O(unittest.TestCase):\n    def test_o(self):\n        pass\n')
+        git(self.root, 'add', '-A')
+        git(self.root, 'commit', '-q', '-m', 'docs project')
+        single, wide = 'python3 -m unittest discover -s tests -p test_guide.py', 'python3 -m unittest discover -s tests'
+        self.with_checks(PLAN_CHECKS.replace('python3 -c "print(1)"', f'{single}` (criterion 1), `{wide}'))
+        self.run_checks()
+        record = self.task / ma_schema.CHECKS
+        with_skips = record.read_text(encoding='utf-8')
+        self.assertIn('→ skipped: covered by 02', with_skips)
+        without = ''.join(l + '\n' for l in with_skips.splitlines() if '→ skipped:' not in l).replace(', 1 skipped', '')
+        self.assertNotIn('skipped', without)
+        run_due = 'docs-only (run due; 1 paths differ: docs/guide.md; test files: test_guide.py)'
+        seen = []
+        for text in (with_skips, without):
+            record.write_text(text, encoding='utf-8')
+            self.write('docs/guide.md', 'add\n')
+            current = self.checks_status()
+            self.write('docs/guide.md', 'add two\n')
+            seen.append((current, self.checks_status()))
+        self.assertEqual(seen, [('current', run_due)] * 2)
+
     def test_docs_only_status_never_changes_the_exit_code(self):
         self.docs_project()
         self.run_checks()

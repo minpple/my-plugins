@@ -509,7 +509,7 @@ class ArchDocTest(unittest.TestCase):
         self.assert_words(guard, ('Only `check-commands.py` writes', '`verdict-fresh-check.py`', '`scope-guard.py`',
                                   '`checks.md`', '`checks/`'))
         tests = self.section('\n### Testing', '\n### Host layer (Codex)')
-        self.assertIn('five dev fixtures', self.row(tests, '| **Judge checks** |'))
+        self.assertIn('six dev fixtures', self.row(tests, '| **Judge checks** |'))
         self.assert_words(tests, ('Tests do not pin the wording of record documents', '`docs/decisions/`', '`docs/backlog/`',
                                   '`docs/handoff/`', 'Tests may pin the specification'))
         codex = self.row(self.section('\n### Host layer (Codex)', '\n### Host layer (Antigravity)'), '| Unit copies and parallel work |')

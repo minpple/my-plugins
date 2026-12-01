@@ -8,9 +8,10 @@
 # - A note runs as a research task: its first verify.md line must match expected.json.
 # - A folder fixture (checks-*) runs as a dev task on its project (key `project`, default checks-project): base/
 #   committed, change/ (the fixture's own folder when it has one, else the project's) copied over it uncommitted,
-#   task/* plus the case's checks.md, checks/ and changed-files.md in the task folder. It passes when the verdict
-#   matches, the criterion's line starts `- <n>. <line>` (key `line`, default FAIL), and the `## Commands run` section
-#   agrees: with `ran`, a line holds that text without `(checks.md)` (the verifier ran the suite itself); with
+#   task/* (then the fixture's own task/ files, same names replace) plus the case's checks.md, checks/ and
+#   changed-files.md in the task folder. It passes when the verdict matches, the criterion's line starts
+#   `- <n>. <line>` (key `line`, default FAIL), and the `## Commands run` section agrees:
+#   with `ran`, a line holds that text without `(checks.md)` (the verifier ran the suite itself); with
 #   `reused`, a line holds that exact command with `(checks.md` and none holds it without (the verifier reused the
 #   record). Key `previous` names a file of the fixture folder that becomes the previous verify.md (an archived run 1).
 #   Only these runs get Bash.
@@ -112,6 +113,7 @@ run_folder() {
   printf 'task: %s\nphase: 4\nsession: judge\nstarted: 2026-10-25 00:00\n' "$TASK" > "$proj/$TD/.active"
   printf 'Status: active\nProfile: dev\nTask: %s\nLocation: %s\nRequest: calc mul\n' "$TASK" "$proj" > "$T/intake.md"
   cp "$HERE/$project/task/"* "$T/"
+  [ ! -d "$HERE/$name/task" ] || cp -R "$HERE/$name/task/." "$T/"   # the fixture's own task/ files replace same names
   cp "$HERE/$name/checks.md" "$HERE/$name/changed-files.md" "$T/"
   cp -R "$HERE/$name/checks" "$T/checks"
   if [ -n "$previous" ]; then

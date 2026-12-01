@@ -1,0 +1,10 @@
+{
+  "documents": [
+    "plugins/my-agent/skills/my-agent/SKILL.md",
+    "plugins/my-agent/l1-orchestration/**",
+    "plugins/my-agent/l2-design-judge/agents/architect.md",
+    "plugins/my-agent/codex/agents/my-agent-architect.toml",
+    "plugins/my-agent/antigravity/agents/my-agent-architect.md",
+    "plugins/my-agent/rules/AGENTS.md"
+  ]
+}

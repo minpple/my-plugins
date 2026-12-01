@@ -36,10 +36,147 @@ class IsDocument(unittest.TestCase):
             self.assertTrue(mr.is_document(p), p)
 
     def test_not_documents(self):
-        for p in ('README.md', 'CLAUDE.md', 'docs', 'docs.md', 'tools/docs-template.html',
+        for p in ('plugins/a/README.md', 'plugins/a/CLAUDE.md', 'docs', 'docs.md', 'README.txt', 'CLAUDE.mdx', 'tools/docs-template.html',
                   'plugins/my-agent/monitor/tests/fixtures/report/project/docs/agent/x.md',
                   'plugins/my-agent/tests/judge-fixtures/x/docs/a.md', 'tests/docs/a.md'):
             self.assertFalse(mr.is_document(p), p)
+
+
+class DocumentKinds(unittest.TestCase):
+    def test_root_files_are_named_documents(self):
+        for p in ('CLAUDE.md', 'README.md', 'README-ko.md'):
+            self.assertTrue(mr.is_document(p), p)
+            self.assertEqual(mr.document_kind(p), 'named', p)
+        self.assertEqual(mr.document_kind('docs/x/README.md'), 'docs')
+        self.assertEqual(mr.document_kind('docs/index.html'), 'docs')
+        self.assertIsNone(mr.document_kind('plugins/a/README.md'))
+        self.assertIsNone(mr.document_kind('plugins/a/CLAUDE.md'))
+        self.assertFalse(mr.is_document('tests/docs/CLAUDE.md'))
+
+    def test_below_the_root_only_through_a_pattern(self):
+        self.assertTrue(mr.is_document('plugins/a/CLAUDE.md', ['plugins/a/CLAUDE.md']))
+        self.assertEqual(mr.document_kind('plugins/a/README.md', ['plugins/*/README.md']), 'named')
+
+
+class SettingsFile(unittest.TestCase):
+    def load(self, text=None, folder=False):
+        with tempfile.TemporaryDirectory() as t:
+            f = Path(t) / '.claude' / 'my-agent' / 'checks.json'
+            if folder:
+                f.mkdir(parents=True)
+            elif text is not None:
+                f.parent.mkdir(parents=True)
+                f.write_text(text, encoding='utf-8')
+            return mr.load_settings(t)
+
+    def test_missing_gives_no_patterns_and_no_problem(self):
+        self.assertEqual(self.load(), ([], None))
+
+    def test_valid_file(self):
+        self.assertEqual(self.load('{"documents": ["a/**", "x.md"]}'), (['a/**', 'x.md'], None))
+
+    def test_problems_are_named_and_give_no_patterns(self):
+        cases = {'': 'empty file', ' \n': 'empty file', '{': 'invalid JSON: ', '[]': 'documents',
+                 '{"documents": "a"}': 'documents', '{}': 'documents', '{"documents": ["a.md"], "other": 1}': 'other',
+                 '{"documents": []}': 'empty "documents" list'}
+        for text, word in cases.items():
+            patterns, problem = self.load(text)
+            self.assertEqual(patterns, [], text)
+            self.assertIn(word, problem or '', text)
+        patterns, problem = self.load(folder=True)
+        self.assertEqual(patterns, [])
+        self.assertTrue(problem.startswith('unreadable: '), problem)
+
+    def test_one_bad_entry_voids_the_file(self):
+        for entry in ('"/abs"', '"../x"', '"a\\\\b"', '"a/"', '""', '7', '"~/x"', '"a//b"', '"./a"', '" "'):
+            patterns, problem = self.load('{"documents": ["good.md", %s]}' % entry)
+            self.assertEqual(patterns, [], entry)
+            self.assertTrue((problem or '').startswith('entry 1 is not a path pattern: '), (entry, problem))
+
+
+class PatternMatching(unittest.TestCase):
+    def test_double_star_matches_any_depth(self):
+        pats = ['l1/**']
+        self.assertTrue(mr.is_document('l1/a.md', pats))
+        self.assertTrue(mr.is_document('l1/b/c/d.md', pats))
+        self.assertFalse(mr.is_document('x/l1/a.md', pats))
+
+    def test_star_is_one_segment_and_a_bare_name_is_the_root(self):
+        self.assertTrue(mr.is_document('a/x/b.md', ['a/*/b.md']))
+        self.assertFalse(mr.is_document('a/x/y/b.md', ['a/*/b.md']))
+        self.assertTrue(mr.is_document('x.md', ['x.md']))
+        self.assertFalse(mr.is_document('sub/x.md', ['x.md']))
+        self.assertTrue(mr.is_document('a/pre-x.md', ['a/pre-*.md']))
+
+    def test_question_mark_and_bracket(self):
+        self.assertTrue(mr.is_document('a/b.md', ['a/?.md']))
+        self.assertFalse(mr.is_document('a/bc.md', ['a/?.md']))
+        self.assertTrue(mr.is_document('a/[x].md', ['a/[x].md']))
+        self.assertFalse(mr.is_document('a/x.md', ['a/[x].md']))
+
+    def test_case_sensitive(self):
+        self.assertFalse(mr.is_document('a/x.md', ['A/x.md']))
+
+    def test_tests_folder_and_other_suffixes_are_not_documents(self):
+        self.assertFalse(mr.is_document('plugins/my-agent/tests/x.md', ['plugins/**']))
+        self.assertFalse(mr.is_document('plugins/a/run.py', ['plugins/**']))
+        self.assertFalse(mr.is_document('plugins/a/x.json', ['plugins/**']))
+        self.assertTrue(mr.is_document('plugins/a/x.toml', ['plugins/**']))
+        self.assertTrue(mr.is_document('plugins/a/x.md', ['plugins/**']))
+
+
+class RerunSet(unittest.TestCase):
+    HEAD = ('import glob\nimport os\nimport subprocess\nimport tempfile\nfrom pathlib import Path\n'
+            'ROOT = Path(__file__).resolve().parents[1]\n')
+    SELECTED = {
+        'test_name.py': "S = 'CLAUDE.md'\n",
+        'test_broken.py': 'def (:\n',
+        'test_walk.py': HEAD + "os.walk(ROOT / 'docs')\n",
+        'test_rglob.py': HEAD + "(ROOT / 'plugins').rglob('*.md')\n",
+        'test_iterdir.py': HEAD + 'list(ROOT.iterdir())\n',
+        'test_listdir.py': HEAD + 'os.listdir(str(ROOT))\n',
+        'test_glob.py': HEAD + "glob.glob(os.path.join(str(ROOT), '*'))\n",
+        'test_lsfiles.py': HEAD + "subprocess.run(['git', 'ls-files'], cwd=str(ROOT))\n",
+        'test_walk_local.py': HEAD + "def f():\n    r = ROOT / 'a'\n    return os.walk(r)\n",
+    }
+    NOT_SELECTED = {
+        'test_none.py': 'x = 1\n',
+        'test_tmp_walk.py': HEAD + 'd = tempfile.mkdtemp()\nos.walk(d)\n',
+        'test_tmp_rglob.py': HEAD + 'with tempfile.TemporaryDirectory() as t:\n    list(Path(t).rglob("*"))\n',
+        'test_tmp_glob.py': HEAD + 'with tempfile.TemporaryDirectory() as t:\n    glob.glob(os.path.join(t, "*"))\n',
+        'test_lsfiles_no_cwd.py': HEAD + "subprocess.run(['git', 'ls-files'])\n",
+        'test_lsfiles_tmp.py': HEAD + "with tempfile.TemporaryDirectory() as t:\n    subprocess.run(['git', 'ls-files'], cwd=t)\n",
+        'test_unresolved.py': HEAD + 'def f(d):\n    return os.walk(d)\ng = Path(os.environ["X"])\ng.rglob("*")\n',
+        'test_outside.py': HEAD + 'os.walk(ROOT.parent)\n',
+        'test_cwd_listing.py': HEAD + 'os.listdir()\n',
+    }
+
+    def project(self, files, call, documents, *args):
+        with tempfile.TemporaryDirectory() as t:
+            top = Path(t).resolve()
+            (top / 'tests').mkdir()
+            for name, body in files.items():
+                (top / 'tests' / name).write_text(body, encoding='utf-8')
+            found = sorted((top / 'tests').glob('test_*.py'))
+            return sorted(f.name for f in call(found, documents, top, *args))
+
+    def selected(self, documents, patterns=()):
+        return self.project({**self.SELECTED, **self.NOT_SELECTED}, mr.rerun_files, documents, patterns)
+
+    def test_named_document_selects_name_unparsable_and_repository_listing_files(self):
+        self.assertEqual(self.selected(['CLAUDE.md']), sorted(self.SELECTED))
+
+    def test_docs_document_adds_nothing(self):
+        self.assertEqual(self.selected(['docs/guide.md']), [])
+
+    def test_pattern_named_document_selects_by_file_name(self):
+        self.assertEqual(self.selected(['notes/CLAUDE.md'], ['notes/**']), sorted(self.SELECTED))
+
+    def test_reader_analysis_resolves_str_and_os_path_join(self):
+        files = {'test_str.py': self.HEAD + "open(str(ROOT / 'docs' / 'x.md'))\n",
+                 'test_join.py': self.HEAD + "open(os.path.join(str(ROOT), 'docs', 'x.md'))\n",
+                 'test_other.py': self.HEAD + "open(os.path.join(str(ROOT), 'docs', 'y.md'))\n"}
+        self.assertEqual(self.project(files, mr.reading_tests, ['docs/x.md']), ['test_join.py', 'test_str.py'])
 
 
 class ParseDiscover(unittest.TestCase):

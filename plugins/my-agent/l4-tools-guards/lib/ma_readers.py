@@ -1,9 +1,13 @@
 """Reader finder: which unittest files read a changed document (docs-only check rounds).
 
-A document is a repo-relative path with a `docs` folder segment and no `tests` segment (`is_document`).
-`parse_discover` reads a `[cd <dir> && ]python3 -m unittest discover ...` command, `covered_files` lists the test
-files discover would load, `reading_tests` says which of them read a document, and `narrowed_command` writes the
-command that runs only some files. The test sources are read with `ast`; nothing is run or imported.
+A document (`is_document`, `document_kind`; docs/specs/my-agent/gates-g3.md, "Check run") is a repo-relative path of kind
+`named` (the root `CLAUDE.md` or `README*.md`, or a `.md`/`.toml` file outside test folders that matches a pattern of
+`.claude/my-agent/checks.json`, read by `load_settings`) or `docs` (a `docs` folder segment and no `tests` segment). Patterns
+are anchored at the project root, compared segment by segment and case-sensitive: `**` is zero or more segments, `*` and `?`
+work inside a segment, anything else is literal. `parse_discover` reads a `[cd <dir> && ]python3 -m unittest discover ...`
+command, `covered_files` lists the test files discover would load, `reading_tests` says which of them read a document,
+`rerun_files` adds the files selected for `named` documents, and `narrowed_command` writes the command that runs only some
+files. The test sources are read with `ast`; nothing is run or imported.
 
 A test file reads a document D when one of these holds (all paths are compared resolved, against `location`):
 1. Roots. A name is bound to `Path(__file__).resolve().parents[k]`, `Path(__file__).parent...` or a `.parent` chain
@@ -26,17 +30,29 @@ Refinements of the rules above, found with the real sources:
 - Constants in `..` parts are normalised (`os.path.normpath`) when a chain is joined.
 - A concrete path that is a folder is only a root: documents are files, so it equals no document.
 - `.resolve()`, `.absolute()` and `.expanduser()` pass a path through unchanged.
+- `str(<path>)` and `os.path.join(str(<path>), 'a', ...)` pass the path through (the join follows rules 2 and 3).
+
+Added rerun rule (`rerun_files`): for each changed `named` document, a test file is also selected when its own source
+contains the document's file name, when it does not parse, or when it lists files: a call to `walk`, `listdir`, `iterdir`,
+`glob` or `rglob`, or a `git ls-files` call with a `cwd`, whose target the analysis resolves to a folder inside the
+repository (`location`). A listing of a temp folder, of a folder outside the repository, of the working directory, or of
+an unresolved target (a `git ls-files` with no `cwd` too) is not counted. No helper module is read for these groups, and
+`docs` documents get none of them.
 
 Accepted limit: a test file that reads a document in a way these rules do not see (a glob over a folder, a path
-from a string variable, `os.path`, a path passed through an object attribute) is not selected, so it is not run
-in a docs-only round.
+from a string variable, a path passed through an object attribute, a read through a helper module) is not
+selected, so it is not run in a docs-only round; the name and listing rules narrow this gap only for `named` documents,
+and a listing whose target goes through a variable or helper module the analysis cannot resolve is not counted.
 """
 import ast
 import fnmatch
+import json
 import os
 import re
 import shlex
 from pathlib import Path, PurePosixPath
+
+import ma_schema
 
 DEFAULT_PATTERN = 'test*.py'
 _MODULE_NAME = re.compile(r'[_a-z]\w*\.py$', re.I)    # what unittest discover loads
@@ -48,11 +64,78 @@ _VALUE_OPTS = {'-s': 'start', '--start-directory': 'start', '-p': 'pattern', '--
 _RUN_CAP = 12     # longest run of constant arguments joined when looking for a relative path
 
 
-def is_document(rel_path) -> bool:
-    """True when a folder segment (every segment but the last) is `docs` and none is `tests`."""
+def valid_pattern(pattern) -> bool:
+    """A settings pattern: a non-blank string with no leading `/` or `~`, no backslash, no trailing `/` and no empty, `.`
+    or `..` segment."""
+    if not isinstance(pattern, str) or not pattern.strip() or pattern[0] in '/~' or '\\' in pattern:
+        return False
+    return all(seg not in ('', '.', '..') for seg in pattern.split('/'))
+
+
+def load_settings(location):
+    """`(patterns, problem)` from `<location>/.claude/my-agent/checks.json`. A missing file gives `([], None)`; any other
+    failure gives `([], <problem text>)`, and one bad entry voids the whole file."""
+    path = Path(location) / ma_schema.CHECKS_SETTINGS
+    try:
+        text = path.read_text(encoding='utf-8')
+    except (FileNotFoundError, NotADirectoryError):
+        return [], None
+    except (OSError, UnicodeDecodeError) as exc:
+        return [], f'unreadable: {getattr(exc, "strerror", None) or exc}'
+    if not text.strip():
+        return [], 'empty file'
+    try:
+        data = json.loads(text)
+    except ValueError as exc:
+        return [], f'invalid JSON: {exc}'
+    if not isinstance(data, dict):
+        return [], 'not an object with a "documents" list'
+    extra = sorted(k for k in data if k != 'documents')
+    if extra:
+        return [], f'unknown key: {extra[0]}'
+    docs = data.get('documents')
+    if not isinstance(docs, list):
+        return [], 'no "documents" list'
+    if not docs:
+        return [], 'empty "documents" list'
+    for i, entry in enumerate(docs):
+        if not valid_pattern(entry):
+            return [], f'entry {i} is not a path pattern: {entry}'
+    return list(docs), None
+
+
+def _segment_regex(seg):
+    return re.compile(''.join('[^/]*' if c == '*' else '.' if c == '?' else re.escape(c) for c in seg), re.S)
+
+
+def _match_segments(pat, segs):
+    if not pat:
+        return not segs
+    if pat[0] == '**':
+        return any(_match_segments(pat[1:], segs[i:]) for i in range(len(segs) + 1))
+    if not segs or not _segment_regex(pat[0]).fullmatch(segs[0]):
+        return False
+    return _match_segments(pat[1:], segs[1:])
+
+
+def document_kind(rel_path, patterns=()):
+    """`named` (the root `CLAUDE.md` or `README*.md`, or a `.md`/`.toml` file outside test folders that matches a settings
+    pattern), `docs` (a `docs` folder segment, no `tests` one) or None."""
     parts = PurePosixPath(str(rel_path).replace('\\', '/')).parts
     dirs = parts[:-1]
-    return 'docs' in dirs and 'tests' not in dirs
+    if len(parts) == 1 and (parts[0] == 'CLAUDE.md' or fnmatch.fnmatchcase(parts[0], 'README*.md')):
+        return 'named'
+    if (parts and parts[-1].endswith(('.md', '.toml')) and 'tests' not in dirs
+            and any(_match_segments(p.split('/'), list(parts)) for p in patterns)):
+        return 'named'
+    if 'docs' in dirs and 'tests' not in dirs:
+        return 'docs'
+    return None
+
+
+def is_document(rel_path, patterns=()) -> bool:
+    """True for a `named` or `docs` document (`document_kind`); without `patterns` this is the common set."""
+    return document_kind(rel_path, patterns) is not None
 
 
 # ---------------------------------------------------------------- discover commands
@@ -217,10 +300,13 @@ class _Analysis:
         self.concrete = set()
         self.tails = set()
         self.joined = set()
+        self.listed = set()
+        self.parsed = False
         try:
             tree = ast.parse(path.read_text(encoding='utf-8'))
         except (OSError, SyntaxError, ValueError, RecursionError):
             return
+        self.parsed = True
         try:
             self._constants(tree)
             queue = []
@@ -340,6 +426,31 @@ class _Analysis:
             self.concrete.add(v)
         elif isinstance(v, _Tail):
             self.tails.add(v.base)
+        if isinstance(node, ast.Call):
+            self._listing(node, env)
+
+    def _listing(self, node, env):
+        """Record the resolved folder a listing call targets (a `git ls-files` call by its `cwd`)."""
+        f = node.func
+        target = None
+        if any(isinstance(n, ast.Constant) and isinstance(n.value, str) and 'ls-files' in n.value
+               for a in node.args for n in ast.walk(a)):
+            target = next((k.value for k in node.keywords if k.arg == 'cwd'), None)
+        elif isinstance(f, ast.Name) and f.id in _LISTING_CALLS:
+            target = node.args[0] if node.args else None
+        elif isinstance(f, ast.Attribute) and f.attr in _LISTING_CALLS:
+            if f.attr in ('walk', 'listdir') or (f.attr == 'glob' and isinstance(f.value, ast.Name)
+                                                 and f.value.id == 'glob'):
+                target = node.args[0] if node.args else None
+            else:
+                target = f.value
+        if target is None:
+            return
+        v = self._ev(target, env)
+        if isinstance(v, Path):
+            self.listed.add(v)
+        elif isinstance(v, _Tail):
+            self.listed.add(v.base)
 
     def _ev(self, node, env):
         """A Path (resolved), a _Tail (resolved folder, non-constant end) or None."""
@@ -371,6 +482,14 @@ class _Analysis:
                         and not node.keywords):
                     return self.path
                 return None
+            if isinstance(f, ast.Name) and f.id == 'str' and len(node.args) == 1 and not node.keywords:
+                base = self._ev(node.args[0], env)
+                return base if isinstance(base, Path) else None
+            if (isinstance(f, ast.Attribute) and f.attr == 'join' and node.args and not node.keywords
+                    and ((isinstance(f.value, ast.Attribute) and f.value.attr == 'path')
+                         or (isinstance(f.value, ast.Name) and f.value.id == 'path'))):
+                base = self._ev(node.args[0], env)
+                return self._join(base, node.args[1:]) if isinstance(base, Path) else None
             if isinstance(f, ast.Attribute):
                 if f.attr in _PASS and not node.args and not node.keywords:
                     base = self._ev(f.value, env)
@@ -454,3 +573,31 @@ def reading_tests(test_files, documents, location):
         if found:
             out[Path(f)] = found
     return out
+
+
+_LISTING_CALLS = ('walk', 'listdir', 'iterdir', 'glob', 'rglob')
+
+
+def rerun_files(test_files, documents, location, patterns=()):
+    """The set of test files (as given) a docs-only round runs for the repo-relative `documents`: the files `reading_tests`
+    finds, plus for each `named` document (`document_kind`) the files whose own source contains its file name, the files
+    that do not parse and the files with a listing call (`_LISTING_CALLS`, or `git ls-files` with a `cwd`) whose target
+    resolves inside `location`. Only a test file's own source is read for the added groups."""
+    selected = set(reading_tests(test_files, documents, location))
+    names = {PurePosixPath(d).name for d in documents if document_kind(d, patterns) == 'named'}
+    if names:
+        loc = Path(location).resolve()
+        loader = _Loader()
+        for f in test_files:
+            try:
+                source = Path(f).read_text(encoding='utf-8')
+            except (OSError, UnicodeDecodeError):
+                selected.add(Path(f))
+                continue
+            if any(n in source for n in names):
+                selected.add(Path(f))
+                continue
+            a = loader.get(Path(f).resolve())
+            if not isinstance(a, _Analysis) or not a.parsed or any(p == loc or loc in p.parents for p in a.listed):
+                selected.add(Path(f))
+    return selected

@@ -451,6 +451,35 @@ class AgentsTest(unittest.TestCase):
         self.assertIn('one rerun of a command that failed for a reason outside the deliverable (a timeout, a guard block)', v)
         self.assertIn('Run, or reuse from a current record, the check commands', v)
 
+    def test_verifier_writes_verify_md_once(self):
+        """verify.md is written once, after every criterion is judged; no rewrite, no second look at the diff (criterion 9)."""
+        v = self._agent('verifier')
+        flat = ' '.join(v.split())
+        self.assertIn('Write it once, with one Write, after you have judged every criterion', flat)
+        self.assertIn('do not edit or rewrite it afterwards', flat)
+        self.assertIn('do not look at the diff or the record again after writing it', flat)
+
+    def test_verifier_runs_check_commands_as_written(self):
+        """A check command runs exactly as the plan, explore.md or checks.md writes it, with no added flag, and is listed in that form."""
+        v = self._agent('verifier')
+        flat = ' '.join(v.split())
+        self.assertIn('exactly as `plan.md`, `explore.md` or `checks.md` writes it', flat)
+        self.assertIn('add no flag or option (for example no `-B`)', flat)
+        self.assertIn('list it under `## Commands run` in that same form', flat)
+
+    def test_verifier_reads_skipped_covered_lines(self):
+        """A `skipped: covered by <nn>` line counts as passed when its cover passed; a `not run: covered by` line did not run
+        (criterion 7)."""
+        v = self._agent('verifier')
+        flat = ' '.join(v.split())
+        self.assertIn('`skipped: covered by <nn>`', flat)
+        self.assertIn('counts as passed only when line `<nn>` passed', flat)
+        self.assertIn("line `<nn>`'s log", flat)
+        self.assertIn('`- <S> → covered by <W> (checks.md)`', flat)
+        self.assertIn('`not run: covered by …`', flat)
+        self.assertIn('S did not run', flat)
+        self.assertIn('judged as for the failing covering command', flat)
+
     def test_verifier_keeps_rerun_carry_and_findings_rules(self):
         """The rerun, carry, Run: and Findings bullets are unchanged (criterion 5)."""
         v = self._agent('verifier')

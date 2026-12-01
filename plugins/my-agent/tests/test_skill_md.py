@@ -2256,14 +2256,14 @@ class CheckScriptAndTogetherRulesTest(unittest.TestCase):
     def test_3b_names_the_docs_only_round(self):
         """Q48 criteria 2 and 4: the check run narrows itself; its first line and `docs-only:` line; the rerun after a failure is full."""
         item = self.merge[self.merge.index('\n5. Check run'):self.merge.index('\n6. Change `phase:`')]
-        self.has(item, 'In a docs-only round (only documents changed since a passing record)', 'only the unittest files that read them',
+        self.has(item, 'In a docs-only round (only files that count as documents changed since a passing record with the same HEAD', 'only the unittest files it selects for them',
                  'carries the rest', '`docs-only round`', 'its `docs-only:` line is shown as one chat line',
                  'the rerun after a failure is a full run')
 
     def test_4b_item_3_documents_only_small_fix_route(self):
         """Q48 criterion 6 (exceptions: narrowed check fails on a light path; unmapped changed document)."""
         item3 = self.v4b[self.v4b.index('\n3. With 1 BLOCKER'):self.v4b.index('\n4. **G3 report')]
-        self.has(item3, '**Documents-only small fix**', 'every file L1 changed is a document', 'a `docs` folder segment, no `tests` one',
+        self.has(item3, '**Documents-only small fix**', 'every file L1 changed counts as a document for the check script',
                  'runs the check script', '`changed-files.py` with `--previous` and `--review`', 'its Rework arguments',
                  'A fixed file with criterion numbers in the map', 'record the 4A and 4B step lines', 'start the verifier (light judgment)',
                  'the reviewer together', 'otherwise only Review (pass it the list of files L1 fixed), with `## Applied after review`',

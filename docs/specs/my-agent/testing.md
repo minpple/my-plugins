@@ -13,7 +13,7 @@ Each stage covers what the stage before it cannot. The commands, and which suite
 | **Skill listing checks** | That a fresh session registers the plugin's skills, each exactly once: `tools/claude-skill-check.py` for Claude Code, `tools/codex-probe/probe.py` for Codex. | `tools/` | After a change to a skill, a manifest or a host copy |
 | **Practice project** | A changed plugin in real sessions before it is installed: the plugin is loaded with `--plugin-dir`, so a bug in an `onFailure: block` hook cannot block other work. | `~/dev/labs/my-agent-sandbox/` | Before an install |
 | **Scenarios** | One small task per profile, three in all, run from start to end with the person in the practice project. `check-run.py` on the finished task folder is the pass condition. | `plugins/my-agent/tests/scenarios/` | Whenever an L1 or L2 file changes (SKILL.md, phase and profile files, agent definitions) |
-| **Judge checks** | That the verifier's verdict is right on fixed deliverables: four notes (one good, three broken) and five dev fixtures for the check record. Each run calls a real model, one fixture per call, under a budget cap. | `plugins/my-agent/tests/judge-fixtures/` | Whenever `verifier.md` or `reviewer.md` changes |
+| **Judge checks** | That the verifier's verdict is right on fixed deliverables: four notes (one good, three broken) and six dev fixtures for the check record. Each run calls a real model, one fixture per call, under a budget cap. | `plugins/my-agent/tests/judge-fixtures/` | Whenever `verifier.md` or `reviewer.md` changes |
 
 **Rules for every stage**
 
