@@ -241,6 +241,23 @@ class FindingsTest(unittest.TestCase):
         self.assertEqual(self.run_f('plan-review').stdout, 'findings: plan-review.md (1 round)\n' + table([(1, 1, 0), (1, 1, 0), (1, 0, 1)]) +
                          counts(0, 0, 1) + '- NITPICK plan.md:9 c\n')
 
+    def nitpick_decision(self, decision):
+        self.put('plan-review.md', 'READY FOR APPROVAL\nRun: 1\n\n## Findings\n- NITPICK plan.md:30 three\n\n'
+                                   f'## Decisions\n- NITPICK plan.md:30 three → {decision}\n')
+        return self.run_f('plan-review').stdout
+
+    def test_declined_nitpick_with_reason_stays_open(self):
+        head = 'findings: plan-review.md (1 round)\n'
+        out = self.nitpick_decision('declined (fix larger than about 10 lines: rewrites the Mock-up)')
+        self.assertEqual(out, head + table([(0, 0, 0), (0, 0, 0), (1, 0, 1)]) + counts(0, 0, 1) + '- NITPICK plan.md:30 three\n')
+        out = self.nitpick_decision('applied by L1')
+        self.assertEqual(out, head + table([(0, 0, 0), (0, 0, 0), (1, 1, 0)]) + counts(0, 0, 0) + '- none\n')
+
+    def test_nitpick_skipped_by_the_person_stays_open(self):
+        out = self.nitpick_decision('declined (skipped by the person)')
+        self.assertIn('| NITPICK | 1 | 0 | 1 |\n', out)
+        self.assertIn('- NITPICK plan.md:30 three\n', out)
+
     def test_plan_review_rounds(self):
         """A second round counts the first: its findings are found and fixed; open is what the latest round leaves."""
         self.put('archive/261120-100000-rev0-draft/plan-review.md',

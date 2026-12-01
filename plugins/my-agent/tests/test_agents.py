@@ -818,7 +818,8 @@ class AgentsTest(unittest.TestCase):
                              'a marked NITPICK goes to the person like a marked SHOULD-FIX', 'L1 does not classify'):
                     self.assertIn(word, rule)
         _, plan_rev = split(REPO / 'l2-design-judge' / 'agents' / 'plan-reviewer.md')
-        self.assertIn('an unmarked finding is applied without asking; a marked one follows the person\'s popup answer', plan_rev)
+        self.assertIn('unmarked findings are handled without a popup: an unmarked SHOULD-FIX is applied, and only an unmarked NITPICK may be declined; a marked one follows the person\'s popup answer', plan_rev)
+        self.assertNotIn('an unmarked finding is applied without asking', plan_rev)
         self.assertNotIn('a NITPICK is applied without asking', plan_rev)
 
     def test_coder_time_limit_from_carried_duration(self):

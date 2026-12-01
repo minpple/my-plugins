@@ -43,7 +43,7 @@ Run: <n>
 - `Run:` is the previous `plan-review.md` value + 1 if one exists, otherwise 1.
 - End a finding that must go to the person with ` [ask person]`, after `→ <how to fix>` (after `<problem>` on a NITPICK): one that adds, removes or changes a completion criterion, a non-goal or a constraint; one that changes a line marked `(the person's choice)` in `scope.md`; one that needs the person's answer (name the question). Any severity can carry it, a NITPICK too; a marked NITPICK goes to the person like a marked SHOULD-FIX. You mark; L1 does not classify findings.
 - `## Counts` comes right after `Run:`, before `## Findings`: one row per round. Copy the earlier rows from the previous `plan-review.md` table, then add this run's row with the counts of the finding lines you write below.
-- Leave `## Decisions` empty. L1 fills it, one line per applied or declined finding (an unmarked finding is applied without asking; a marked one follows the person's popup answer).
+- Leave `## Decisions` empty. L1 fills it, one line per applied or declined finding (unmarked findings are handled without a popup: an unmarked SHOULD-FIX is applied, and only an unmarked NITPICK may be declined; a marked one follows the person's popup answer).
 
 ## Common checks (all profiles)
 

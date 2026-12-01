@@ -78,6 +78,26 @@ class ArchDocTest(unittest.TestCase):
         for word in words:
             self.assertIn(word, text, word)
 
+    def test_unmarked_review_findings_handled(self):
+        """Criterion 10: unmarked findings are handled, not all applied (Scope Review unchanged: the clause names Plan Review only)."""
+        bullet = self.bullet('\n### Common steps and profiles', '\n### HITL gates', '- **Review findings')
+        self.assertIn('unmarked findings are handled without a popup (an unmarked SHOULD-FIX is applied; only an unmarked Plan Review NITPICK may be declined)', bullet)
+        self.assertNotIn('findings are applied without a popup', self.text.lower())
+
+    def test_gates_design_findings_bullet_keeps_the_unmarked_clause(self):
+        """Criterion 10: the gates design file says an unmarked SHOULD-FIX is applied and only an unmarked Plan Review NITPICK may be declined."""
+        text = (DESIGN / 'gates.md').read_text(encoding='utf-8')
+        bullet = next(l for l in text.splitlines() if l.startswith('- **Findings after a judgment:**'))
+        self.assertIn('Unmarked findings are handled without a popup (an unmarked SHOULD-FIX is applied; only an unmarked Plan Review NITPICK may be declined)', bullet)
+
+    def test_gates_design_popup_rules_keep_scope_and_content(self):
+        """The settled-popup rule names the task scope of an earlier answer; the stand-alone rule names content."""
+        text = (DESIGN / 'gates.md').read_text(encoding='utf-8')
+        settled = next(l for l in text.splitlines() if l.startswith('- **Settled popup:**'))
+        alone = next(l for l in text.splitlines() if l.startswith('- **Stand-alone popup:**'))
+        self.assertIn('an earlier answer of the person in this task', settled)
+        self.assertIn('by content', alone)
+
     def test_file_list_matches_the_folder_and_its_readme(self):
         on_disk = sorted(p.name for p in DESIGN.glob('*.md') if p.name != 'README.md')
         self.assertEqual(sorted(FILES), on_disk)

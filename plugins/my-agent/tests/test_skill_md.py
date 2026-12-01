@@ -310,10 +310,18 @@ class SkillMdTest(unittest.TestCase):
         return plan[plan.index('## 2B Plan Review'):plan.index('## G1-B plan approval')]
 
     def test_nitpick_only_applied_without_popup(self):
-        """NITPICK only -> applied without a popup, one `## Decisions` line each, then G1-B."""
+        """NITPICK only -> handled without a popup, one `## Decisions` line each, then G1-B."""
         step = self.plan_step4()
-        self.assertIn('Unmarked SHOULD-FIX and NITPICK, `READY` and `REVISE` alike: apply them without a popup', step)
+        self.assertIn('Unmarked SHOULD-FIX and NITPICK, `READY` and `REVISE` alike: handle them without a popup', step)
+        self.assertNotIn('apply them without a popup', step)
         self.assertIn('- <severity> <path>:<line> <summary> → applied by L1 | applied by architect | declined', step)
+
+    def test_unmarked_findings_handled_not_all_applied(self):
+        """Criterion 10: unmarked findings are handled without a popup; an unmarked SHOULD-FIX is applied, only an unmarked NITPICK may be declined."""
+        step = self.plan_step4()
+        for word in ('handle them without a popup', 'an unmarked SHOULD-FIX is still applied', 'only an unmarked NITPICK may be declined'):
+            self.assertIn(word, step)
+        self.assertNotIn('apply them without a popup', step)
 
     def test_no_plan_review_round_after_ready(self):
         """READY FOR APPROVAL never leads to another Plan Review round; only REVISE is judged again."""
@@ -337,6 +345,38 @@ class SkillMdTest(unittest.TestCase):
         self.assertIn('L1 edit', section)
         self.assertIn('Plan Review again only after a BLOCKER fix', section)
         self.assertIn('| Plan edit by L1 before approval', self.recorder)
+
+    def test_nitpick_never_handed_to_architect(self):
+        """A Plan Review NITPICK never causes an architect call on its own; a BLOCKER or SHOULD-FIX rewrite may carry it."""
+        step = self.plan_step4()
+        for phrase in ('A NITPICK is never handed to architect on its own',
+                       'architect is called only for BLOCKER and SHOULD-FIX findings',
+                       'NITPICKs may ride along in that rewrite',
+                       'larger than about 10 lines'):
+            self.assertIn(phrase, step)
+        self.assertNotIn('a finding that turns out larger goes to architect', step)
+        self.assertNotIn('(L1 edit if small, else architect)', step)
+        plan = self.PLAN.read_text(encoding='utf-8')
+        section = plan[plan.index('## Rewrite before approval'):]
+        self.assertIn('A NITPICK is never handed to architect on its own', section)
+        self.assertNotIn('A NITPICK that turns out larger goes to architect', section)
+        self.assertIn('BLOCKER or SHOULD-FIX', section)
+
+    def test_declined_nitpick_decision_line(self):
+        """A declined NITPICK is one `## Decisions` line with a reason; the person's skip is a decline too."""
+        step = self.plan_step4()
+        self.assertIn('- NITPICK <path>:<line> <summary> → declined (<reason>)', step)
+        self.assertIn('the one-line reason holds no `→`', step)
+        self.assertIn('→ declined (skipped by the person)', step)
+        self.assertIn('A NITPICK the person applies follows **NITPICK** above', step)
+
+    def test_g1b_takeaway_lists_declined_nitpicks(self):
+        """The G1-B Takeaway lists the declined NITPICKs next to the applied findings."""
+        plan = self.PLAN.read_text(encoding='utf-8')
+        item1 = plan[plan.index('## G1-B plan approval'):plan.index('2. If `## Prototype`')]
+        for phrase in ('Applied after Plan Review', 'Declined after Plan Review',
+                       "L1's size declines and the person's skips alike", 'each with its location and reason'):
+            self.assertIn(phrase, item1)
 
     def test_profile_label_from_profile_line(self):
         """The label is (set by you) also when the run-log has a `profile` line."""
@@ -1544,7 +1584,8 @@ class SkillMdTest(unittest.TestCase):
         self.assertIn('needs an open SHOULD-FIX', text)
 
     def test_nitpick_only_findings_have_no_popup(self):
-        self.assertIn('apply them without a popup', self.phase('plan'))
+        self.assertIn('handle them without a popup', self.phase('plan'))
+        self.assertNotIn('apply them without a popup', self.phase('plan'))
         self.assertIn('unmarked findings are applied without a popup', self.phase('define'))
         self.assertNotIn('NITPICK only: apply them without a popup', self.phase('plan'))
 
