@@ -2,7 +2,7 @@
 
 ### Summary
 
-my-scaffold sets up a project's Claude Code working structure in the current project: `CLAUDE.md`, `.claude/rules`, specs, decisions, ref sources, the library and tests.
+my-scaffold sets up a project's Claude Code working structure in the current project: `CLAUDE.md`, `.claude/rules`, specs, decisions, the backlog, ref sources, the library and tests.
 
 - **Principle:** keep what always loads short, and let everything else be read on demand.
 - The skill creates structure only. What it creates is in `created-files.md`; how a run goes is in `procedure.md`.
@@ -35,6 +35,7 @@ project/
 ├── docs/
 │   ├── specs/               # with the spec template
 │   ├── decisions/           # with the decision-record template
+│   ├── backlog/             # open work, with its README
 │   └── library/             # refined knowledge
 │       ├── INDEX.md
 │       ├── domain/
@@ -45,6 +46,7 @@ project/
 - The test folder follows the convention of the stack, or the layout that exists.
 - Each area rule file exists only for an area that the project has.
 - An existing source folder replaces `ref/`; see `procedure.md`, "Decide".
+- The paths and formats of the specs, decisions and backlog folders that other tools may rely on are in `project-layout.md`.
 
 ### The two knowledge folders
 

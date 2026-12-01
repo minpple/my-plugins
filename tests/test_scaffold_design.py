@@ -1,7 +1,7 @@
-"""The my-scaffold design folder holds its README table and three topic files, and every citation of it names what exists.
+"""The my-scaffold design folder holds its README table and four topic files, and every citation of it names what exists.
 
 The checks are functions of a root folder, so the same code runs on the real tree and on temporary trees:
-- the folder holds exactly the README and the three topic files, with lowercase hyphenated names;
+- the folder holds exactly the README and the four topic files, with lowercase hyphenated names;
 - the README table and the files match one to one, and each Sections cell names section titles of its file;
 - each topic file has a `Detail:` line whose backticked paths exist, and each file is at most 15,000 characters;
 - a citation of a folder file (inside the folder, or from a tracked file outside it) names an existing file and
@@ -21,7 +21,8 @@ README = 'README.md'
 OVERVIEW = 'overview.md'
 PROCEDURE = 'procedure.md'
 CREATED = 'created-files.md'
-TOPICS = [OVERVIEW, PROCEDURE, CREATED]
+LAYOUT = 'project-layout.md'
+TOPICS = [OVERVIEW, PROCEDURE, CREATED, LAYOUT]
 FILES = [README] + TOPICS
 LIMIT = 15000
 HEADER = '| File | Sections | Topic |'
@@ -260,7 +261,7 @@ def tracked_texts(root):
 
 
 class RealTreeTest(unittest.TestCase):
-    def test_folder_holds_readme_and_three_topic_files(self):
+    def test_folder_holds_readme_and_four_topic_files(self):
         self.assertEqual(folder_problems(REPO), [])
 
     def test_files_are_read_from_the_design_folder(self):
@@ -294,13 +295,16 @@ GOOD = {
     README: '# Design\n\nHow it works.\n\n' + HEADER + '\n|---|---|---|\n'
             '| `overview.md` | Summary, Rules | Purpose |\n'
             '| `procedure.md` | Steps | The steps |\n'
-            '| `created-files.md` | Files, Caps | What is created |\n',
+            '| `created-files.md` | Files, Caps | What is created |\n'
+            '| `project-layout.md` | Folders | The shared layout |\n',
     OVERVIEW: '# Overview\n\n### Summary\n\nText.\n\n### Rules\n\n- **Own rule:** text, see procedure.md, "Steps".\n\n'
               'Detail: `plugins/x/SKILL.md`\n',
     PROCEDURE: '# Procedure\n\n### Steps\n\nThe `docs/specs/` folder of the project. An `<area>.md` file.\n\n'
                'Detail: `plugins/x/SKILL.md`\n',
     CREATED: '# Created files\n\n### Files\n\nText.\n\n### Caps (summary)\n\n200 lines and 40,000 characters.\n\n'
              'Detail: `plugins/x/SKILL.md`\n',
+    LAYOUT: '# Project layout\n\n### Folders\n\nThe `docs/decisions/` folder.\n\n'
+            'Detail: `plugins/x/SKILL.md`\n',
 }
 
 
@@ -312,7 +316,8 @@ def build_tree(tmp, **changes):
     (Path(tmp) / 'plugins' / 'x' / 'SKILL.md').write_text('skill\n', encoding='utf-8')
     texts = dict(GOOD)
     for key, value in changes.items():
-        texts[{'readme': README, 'overview': OVERVIEW, 'procedure': PROCEDURE, 'created': CREATED}[key]] = value
+        texts[{'readme': README, 'overview': OVERVIEW, 'procedure': PROCEDURE, 'created': CREATED,
+               'layout': LAYOUT}[key]] = value
     for name, text in texts.items():
         if text is not None:
             (folder / name).write_text(text, encoding='utf-8')

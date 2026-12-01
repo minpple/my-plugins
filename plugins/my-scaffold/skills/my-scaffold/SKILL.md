@@ -1,6 +1,6 @@
 ---
 name: "my-scaffold"
-description: "Use to set up a project's Claude Code working structure (CLAUDE.md, .claude/rules, specs, decisions, ref sources, library, tests). Triggers: /my-scaffold, Claude Code 구조 세팅, 뼈대 만들어줘. Not for generating app code or initializing a framework."
+description: "Use to set up a project's Claude Code working structure (CLAUDE.md, .claude/rules, specs, decisions, backlog, ref sources, library, tests). Triggers: /my-scaffold, Claude Code 구조 세팅, 뼈대 만들어줘. Not for generating app code or initializing a framework."
 ---
 
 # my-scaffold
@@ -27,6 +27,7 @@ project/
 ├── docs/
 │   ├── specs/_TEMPLATE.md
 │   ├── decisions/_TEMPLATE.md
+│   ├── backlog/README.md    # open work: item format and numbering
 │   └── library/             # refined knowledge; this is what gets read during work
 │       ├── INDEX.md
 │       ├── domain/          # business and domain knowledge
@@ -108,6 +109,7 @@ The two knowledge folders have different jobs. `ref/` holds sources exactly as t
 - `tests/` — tests (rules: .claude/rules/testing.md)
 - `docs/specs/` — feature specs. Always read the relevant spec before implementing a feature
 - `docs/decisions/` — architecture decision records (ADRs)
+- `docs/backlog/` — open work, one item per file (format and numbering: `docs/backlog/README.md`)
 - `docs/library/` — refined domain and external knowledge. When needed, start from `docs/library/INDEX.md`
 - `ref/` — raw external documents and sources. Not for everyday reading; the library is refined from these
 ~~~
@@ -144,6 +146,7 @@ Heading only. This file loads every session, so don't fill it with placeholder t
 
 ## Records
 - Write a decision record in docs/decisions/ when a choice is costly to reverse or constrains later work: adopting or replacing a library or framework, changing the data model or a public API, choosing an architecture pattern, a deliberate trade-off (e.g. speed over consistency). Routine implementation choices don't need one
+- Open work left for later (a deferred fix, a check still to do, a review finding left open) goes to docs/backlog/ as one item file, following docs/backlog/README.md. Delete the item when it is settled
 - Add domain knowledge learned during implementation to docs/library/domain/ and register it in INDEX.md with one line
 - If the implementation diverges from the spec, update the spec
 - If a spec and a decision record conflict, don't pick one. Stop and ask the user, then update whichever is outdated: fix the spec, or write a new decision record that supersedes the old one
@@ -302,6 +305,20 @@ A source that is not stored in the repository (too large, licensed, confidential
 ## Consequences
 ~~~
 
+### docs/backlog/README.md
+
+~~~markdown
+# Backlog
+
+Open work, one item per file.
+
+- File name: `NNN-slug.md`. The next item takes the number after the highest one ever used; a number is not reused after its file is deleted. The highest number used so far is 000.
+- The file has a title line, `- Kind:` (`next`: work or a check still to do; `review`: a review finding left open) and `- From:` (the work that left it open), then the item text.
+- Delete the file when the item is settled. What was done is in git.
+~~~
+
+Keep this file's numbering line current: raise it in the same change that adds an item.
+
 ### docs/library/INDEX.md
 
 ~~~markdown
@@ -322,4 +339,5 @@ Raw sources are in `ref/` (see `ref/INDEX.md`); each file here names its source 
 
 When this skill is changed, raise the `version` in this plugin's `.claude-plugin/plugin.json` (the only place the version is kept; the stamp reads it from there), and add one line here, newest first. Patch (0.0.x): wording or fixes that don't change what gets created. Minor (0.x.0): a new or changed file, folder, or rule. Major (x.0.0): a change that makes projects scaffolded by earlier versions need migration.
 
+- 0.2.0 (2026-12-02): docs/backlog/ with a README that holds the item format and the numbering line; CLAUDE.md Layout and the workflow rule name it. The paths and formats other tools may rely on follow the shared project layout.
 - 0.1.0 (2026-11-30): first release as the my-scaffold plugin. CLAUDE.md index, rules (workflow, testing, specs, library, area), specs and decisions templates, ref/ raw sources refined into docs/library/.

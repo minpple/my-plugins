@@ -9,5 +9,6 @@ A change to my-scaffold's behavior changes the design file here first, then the 
 | `overview.md` | Summary, What the skill does not do, Target structure, The two knowledge folders, Versioning | Purpose, limits, the created tree, the two knowledge folders, versioning |
 | `procedure.md` | Inspect, Decide, Protect existing files, Create, Ignore list, Final report | The steps of a run and the questions to the person |
 | `created-files.md` | CLAUDE.md, Personal notes file, Rule files, Knowledge indexes, Templates, Placeholders, Caps | What each created file must hold, and the caps |
+| `project-layout.md` | Summary, Specs folder, Decision records, Backlog, Commands | The shared layout contract: the paths and formats other tools may rely on |
 
 Each topic file names the file that owns the execution detail on a `Detail:` line at its end. A new, renamed or removed file changes this table; `tests/test_scaffold_design.py` compares the table with the folder.
