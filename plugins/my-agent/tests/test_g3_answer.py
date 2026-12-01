@@ -1,5 +1,5 @@
 """g3-answer.py and lib/ma_g3.py: the record of the person's G3 popup answer, the commit and writer checks and the
-transcript check (docs/specs/gates-guards.md, "Permission guard"; docs/specs/gates-g3.md, "Record deny for the G3 answer"; Q49).
+transcript check (docs/specs/my-agent/gates-guards.md, "Permission guard"; docs/specs/my-agent/gates-g3.md, "Record deny for the G3 answer"; Q49).
 
 The transcript fixtures follow the shape read from a real session (the task's work/transcript-shape.md): a call entry
 (`type` `assistant`, `isSidechain`, `sessionId`, a `tool_use` block whose `input` holds `questions` only) and, some
@@ -684,7 +684,7 @@ class CommandFormsTest(unittest.TestCase):
                 self.assertFalse(ma_g3.runs_writer(cmd))
 
     def test_a_script_path_built_from_a_variable_is_an_accepted_limit(self):
-        # a variable path, an unlisted runner and a renamed copy are not told from other commands (docs/specs/gates-guards.md)
+        # a variable path, an unlisted runner and a renamed copy are not told from other commands (docs/specs/my-agent/gates-guards.md)
         for cmd in ('python3 $W post', 'uv run "$W" post', 'cp x/g3-answer.py /tmp/w.py && python3 /tmp/w.py post',
                     'deno run ${W} post', 'W=/x/g3-answer.py; python3 $W post', 'export W=/x/g3-answer.py && bash "$W"'):
             with self.subTest(cmd=cmd):

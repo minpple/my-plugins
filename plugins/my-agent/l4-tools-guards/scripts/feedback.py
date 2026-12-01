@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Retro improvement points in <data folder>/feedback.md (docs/specs/maintenance.md).
+"""Retro improvement points in <data folder>/feedback.md (docs/specs/my-agent/maintenance.md).
 
 usage: feedback.py add L<1-4> <task-id> "<text>"   append `- [open] L<n> <YYYY-MM-DD> <task-id>: <text>` under ## Open
                                                    (a text ending with ` (again: …)` is refused)

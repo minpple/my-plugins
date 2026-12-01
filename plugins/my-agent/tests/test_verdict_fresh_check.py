@@ -1,4 +1,4 @@
-"""verdict-fresh-check.py: commit / deliver only on fresh ALL PASS + BLOCKER 0 (docs/specs/gates-g3.md; P11)."""
+"""verdict-fresh-check.py: commit / deliver only on fresh ALL PASS + BLOCKER 0 (docs/specs/my-agent/gates-g3.md; P11)."""
 import json
 import os
 import subprocess
@@ -106,7 +106,7 @@ class VerdictFreshCheckTest(unittest.TestCase):
         self.assertAsked(self.bash('git commit -m x'), self.PREFIX + 'verify.md is older than src/a.py' + self.TAIL)
 
     def test_blueprint_changes_do_not_count(self):
-        """docs/specs/blueprint-and-coder-notes.md, "Project blueprint": the writer updates `docs/blueprint/` after G3, so those files never make the verdicts stale."""
+        """docs/specs/my-agent/blueprint-and-coder-notes.md, "Project blueprint": the writer updates `docs/blueprint/` after G3, so those files never make the verdicts stale."""
         self.file(self.L / 'src/a.py', 'x', 0)
         self.verdicts()
         self.file(self.L / 'docs/blueprint/features.md', '# Features\n', 30)
@@ -335,7 +335,7 @@ CODEX_FIX = Path(__file__).resolve().parent / 'fixtures' / 'codex'
 
 
 class RecordDenyTest(unittest.TestCase):
-    """The main session may not write the check record `T/checks.md` or `T/checks/` (docs/specs/gates-guards.md, "Record deny")."""
+    """The main session may not write the check record `T/checks.md` or `T/checks/` (docs/specs/my-agent/gates-guards.md, "Record deny")."""
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -442,7 +442,7 @@ G3_UNKNOWN_REASON = ('While the person\'s G3 answer is unused, a command whose w
 
 
 class G3RecordDenyTest(unittest.TestCase):
-    """The G3 record `T/g3-answer.json` (docs/specs/gates-g3.md, "Record deny for the G3 answer"; Q49): every call of the task,
+    """The G3 record `T/g3-answer.json` (docs/specs/my-agent/gates-g3.md, "Record deny for the G3 answer"; Q49): every call of the task,
     the main session and subagents alike, is denied a write of it and a run of the hook `g3-answer.py`; a command whose
     write targets cannot be told is denied while the person's G3 answer is unused."""
     CALLERS = (('main', {}), ('my-agent subagent', {'agent_id': 'a1', 'agent_type': 'my-agent:coder'}),

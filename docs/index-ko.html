@@ -442,7 +442,7 @@ footer li { margin-top: 4px; overflow-wrap: anywhere; }
           <li>세 프로필(general, research, dev)이 같은 뼈대를 작업 종류에 맞춥니다.</li>
           <li>프로필별 모델 프리셋(선택)으로 에이전트마다 모델과 effort를 정해, 작업에 맞게 가볍게 또는 강하게 고를 수 있습니다.</li>
         </ul>
-        <p class="src"><b>출처:</b> <span class="mono">plugins/my-agent/skills/my-agent/SKILL.md, docs/specs/, README.md</span></p>
+        <p class="src"><b>출처:</b> <span class="mono">plugins/my-agent/skills/my-agent/SKILL.md, docs/specs/my-agent/, README.md</span></p>
       </article>
       <article class="hl-card" style="--dot: var(--orange)">
         <i class="tile" style="background: var(--orange)" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5h-7.5L7 20v-3.5H5A1.5 1.5 0 0 1 3.5 15V7A1.5 1.5 0 0 1 5 5.5z"/></svg></i>
@@ -454,7 +454,7 @@ footer li { margin-top: 4px; overflow-wrap: anywhere; }
           <li>전체 구조를 약 넷씩 묶었습니다(Cowan의 4±1 작업 기억 한계). 사람이 구조를 한눈에 잡을 수 있게 하기 위해서입니다.</li>
           <li>위임 승인(<code>--auto</code>)은 일상적인 팝업에 추천 보기로 대신 답합니다. G3에서는 열린 리뷰 항목을 모두 고치게 하고(최대 3회), 남은 것이 없으면 수락합니다. G2와 E는 그래도 사람에게 옵니다. 권장 권한 모드는 auto이며, 이때도 ask·deny 규칙과 훅은 그대로 적용됩니다. 훅과 규칙은 스킬이 작업을 수행하는 동안에만, 그 작업을 수행하는 세션에만 적용됩니다.</li>
         </ul>
-        <p class="src"><b>출처:</b> <span class="mono">plugins/my-agent/skills/my-agent/SKILL.md, docs/specs/, plugins/my-agent/l4-tools-guards/permissions/permissions.json</span></p>
+        <p class="src"><b>출처:</b> <span class="mono">plugins/my-agent/skills/my-agent/SKILL.md, docs/specs/my-agent/, plugins/my-agent/l4-tools-guards/permissions/permissions.json</span></p>
       </article>
       <article class="hl-card" style="--dot: var(--green)">
         <i class="tile" style="background: var(--green)" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3.5l7 2.8v5.2c0 4.3-2.9 7.6-7 9.5-4.1-1.9-7-5.2-7-9.5V6.3z"/><path d="M8.7 12.2l2.3 2.3 4.4-4.6"/></svg></i>
@@ -723,13 +723,13 @@ claude plugin install my-agent@my-plugins</pre>
      src('plugins/my-agent/skills/my-agent/SKILL.md')],
     ['Codex 지원',
      `<p>my-agent는 Codex에서도 돕니다. 규칙은 같은 Claude Code 문서 그대로이고, 이름 대응표(<code>l1-orchestration/hosts.md</code>), 게이트 hook용 코드 어댑터 하나(<code>l4-tools-guards/lib/ma_host.py</code>), 생성되는 Codex 파일이 차이를 맡습니다. 게이트 질문은 Codex의 질문 도구로 하고, <code>my-agent:monitor</code>는 Codex 스킬로 목록에 올라옵니다. 메인 스킬도 <code>skills/my-agent/SKILL.md</code>에서 <code>my-agent:my-agent</code>로 목록에 올라옵니다. 세션을 시작할 때 my-agent hook이 Codex에 플러그인, 데이터, 작업 폴더를 알려 주는 한 줄을 줍니다. Codex에는 권한 대화상자가 없으므로 위험한 작업은 호출을 멈추고(exit 2), my-agent가 자기 G2 팝업(<code>Allow once</code> / <code>Deny</code>)으로 묻고, <code>Allow once</code> 뒤에 같은 호출 하나만 통과합니다. Codex는 에이전트 정의를 플러그인이 아니라 <code>~/.codex/agents/</code>에서 불러옵니다. 작업을 시작할 때 Intake가 그곳의 my-agent 역할 아홉 개를 점검하고, 없거나 오래되었으면 <code>my-agent-&lt;role&gt;</code>로 설치하기 전에 물어봅니다(<code>build-codex.py --install-agents</code>). my-agent 버전 주석이 없는 파일은 덮어쓰지 않고, 새 에이전트는 새 Codex 세션에서 보입니다. 설치되기 전에는 Codex가 그 이름을 거부하고 서브에이전트 시작·종료 기록과 역할 기반 점검이 적용되지 않습니다. 모델 프리셋은 <code>agent-models.json</code>의 <code>codex</code> 섹션으로 Codex에서도 적용됩니다. Codex에는 coder 작업 단위 복사본과 백그라운드 시작이 없고, 에이전트의 <code>tools</code>와 <code>maxTurns</code>는 쓸 수 없습니다.</p>` +
-     src('docs/specs/, plugins/my-agent/l1-orchestration/hosts.md, README-ko.md')],
+     src('docs/specs/my-agent/, plugins/my-agent/l1-orchestration/hosts.md, README-ko.md')],
     ['Antigravity 지원',
      `<p>my-agent는 Antigravity(<code>agy</code>)에도 설치됩니다. 방식은 Codex와 같습니다. 이름 대응표(<code>l1-orchestration/hosts-antigravity.md</code>), 같은 코드 어댑터(<code>l4-tools-guards/lib/ma_host.py</code>), 생성되는 파일(<code>build-antigravity.py</code>: Antigravity manifest, 플러그인 루트의 <code>hooks.json</code>, 에이전트 열 개)이 차이를 맡습니다. Antigravity만 읽는 규칙 파일(<code>rules/AGENTS.md</code>)이 세션을 이름 대응표로 보내므로 스킬 문서는 바뀌지 않습니다. Antigravity는 에이전트 정의를 <code>~/.gemini/config/agents/</code>에서 불러옵니다. Intake가 그곳의 my-agent 역할 열 개를 점검하고 설치하기 전에 물어봅니다(<code>build-antigravity.py --install-agents</code>). 게이트 hook의 ask는 Antigravity 자체의 일회성 확인(<code>force_ask</code>)이 됩니다. 모델 프리셋은 <code>agent-models.json</code>의 <code>antigravity</code> 섹션으로 적용됩니다. Antigravity에는 서브에이전트 시작·종료 이벤트와 권한 요청 이벤트가 없어서 그 run-log 줄은 기록되지 않고, 토큰과 비용도 읽지 않습니다. 0.23.0 기준으로 <code>agy plugin validate --strict</code>와 단위 테스트로만 확인했고, Antigravity에서 작업 하나를 끝까지 돌려 본 적은 아직 없습니다.</p>` +
-     src('docs/specs/hosts.md, plugins/my-agent/l1-orchestration/hosts-antigravity.md, README-ko.md')],
+     src('docs/specs/my-agent/hosts.md, plugins/my-agent/l1-orchestration/hosts-antigravity.md, README-ko.md')],
     ['왜 4개씩 나눴나',
      `<p>설계 문서에 따르면, 사람이 이 시스템의 유지보수에 직접 참여하므로 한 번에 기억하는 단위가 4개 안팎이라는 Cowan의 이론을 구조 전체에 적용했습니다. 레벨 4개, 레벨별 구성 요소 4개, 진행 단계(phase) 4개, 게이트 4종(G1-A·G1-B를 G1 하나로 세어 G1·G2·G3·E; 3.2에서는 다섯 종류로 나눠 적음), 팝업 선택지 최대 4개입니다. 문서는 이 이론이 사람의 기억에 관한 것이지 에이전트 성능의 근거는 아니라고 밝혀 둡니다.</p>` +
-     src('docs/specs/')]
+     src('docs/specs/my-agent/')]
   ];
   ov.forEach(function (o) {
     var c = el('div', 'card');
@@ -823,13 +823,13 @@ claude plugin install my-agent@my-plugins</pre>
        ['L1은 메인 세션이고 L2에는 6개, L3에는 4개 에이전트가 있습니다. 설계 문서는 구성 요소를 레벨당 4개로 맞추되, L2의 예외 두 가지를 설명합니다. gate-analyst는 회고에서만 부르는 보조라 5번째로 따로 세고, scope-reviewer는 L1이 쓴 범위에도 별도 판정자를 두려고 6번째로 더했습니다.',
         '플러그인은 에이전트 10개를 <code>plugin.json</code>에 등록해 불러 씁니다.',
         'L4(도구·MCP, hook, 권한 규칙, 스크립트)는 판단하지 않습니다. 모니터와 Claude Code 권한 대화상자(G2)는 레벨 밖에 있습니다.'],
-       'plugins/my-agent/skills/my-agent/SKILL.md, plugins/my-agent/.claude-plugin/plugin.json, docs/specs/'],
+       'plugins/my-agent/skills/my-agent/SKILL.md, plugins/my-agent/.claude-plugin/plugin.json, docs/specs/my-agent/'],
       ['메인 세션이 L2·L3에 직접 위임합니다.',
        'L2가 L3를 관리하지 않고, L1이 각각에 직접 일을 줍니다.',
        ['L1은 L2와 L3에 직접 일을 넘기며, 넘기는 것은 경로와 기준뿐입니다.',
         '설계 문서가 드는 이유 두 가지: 사람에게 묻는 일은 L1만 할 수 있어서 계획이 L1을 거쳐 승인받아야 하고, 판정자(L2)가 작업자(L3)를 관리하면 작성자와 판정자를 나누는 의미가 사라집니다.',
         '이 점이 Gemini의 4단계 모델과 다릅니다. 그쪽은 L1 → L2 → L3로 이어지는 사슬입니다.'],
-       'plugins/my-agent/skills/my-agent/SKILL.md, docs/specs/'],
+       'plugins/my-agent/skills/my-agent/SKILL.md, docs/specs/my-agent/'],
       ['L1은 결과물을 직접 만들지 않습니다.',
        '메인 세션은 진행·위임·기록만 하고 만드는 일은 하위 에이전트에 맡깁니다.',
        ['예외는 판정이 짚은 작은 수정(파일 2개 이하, 약 10줄)과 G1-B 전 <code>plan.md</code>의 작은 수정뿐입니다.',
@@ -853,7 +853,7 @@ claude plugin install my-agent@my-plugins</pre>
        ['각 에이전트 정의 파일은 "다른 에이전트를 부르지 않는다"고 적어 둡니다.',
         '설계 문서는 에이전트 정의의 <code>tools</code>에서 <code>Agent</code> 도구를 뺀다고 설명합니다.',
         'L3는 맡은 범위 밖의 파일을 건드리지 않고, 막히면 우회하지 않고 보고합니다.'],
-       'plugins/my-agent/skills/my-agent/SKILL.md, plugins/my-agent/l2-design-judge/agents/architect.md, plugins/my-agent/l3-workers/agents/coder.md, docs/specs/']
+       'plugins/my-agent/skills/my-agent/SKILL.md, plugins/my-agent/l2-design-judge/agents/architect.md, plugins/my-agent/l3-workers/agents/coder.md, docs/specs/my-agent/']
     ]},
     { name: '단계와 게이트', feats: [
       ['일은 4개 단계, 8개 스텝입니다.',
@@ -861,7 +861,7 @@ claude plugin install my-agent@my-plugins</pre>
        ['① 정의 = 1A 접수(Intake) · 1B 탐색→범위, ② 계획 = 2A 계획 · 2B 계획 검토, ③ 실행 = 3A 실행 · 3B 병합, ④ 인수 = 4A 검증 · 4B 리뷰→인도입니다.',
         'G1-A와 ② 계획 사이에 범위가 웹 질문을 적었을 때만 배경 조사(Background research)가 돌고, 확인된 질문마다 researcher 하나가 <code>background/</code>에 노트를 씁니다.',
         'L1은 단계가 시작될 때와 <code>continue</code>·압축(compaction) 뒤에 해당 단계 파일과 프로필 파일을 다시 읽고 따릅니다.'],
-       'plugins/my-agent/skills/my-agent/SKILL.md, docs/specs/'],
+       'plugins/my-agent/skills/my-agent/SKILL.md, docs/specs/my-agent/'],
       ['사람이 답하는 게이트는 다섯 종류입니다.',
        '범위(G1-A)·계획(G1-B)·위험한 행동(G2)·최종 인수(G3)·에스컬레이션(E).',
        [],
@@ -979,7 +979,7 @@ claude plugin install my-agent@my-plugins</pre>
         '해석은 L2 gate-analyst가 하고 <code>gate-report.md</code>를 씁니다. gate-analyst는 <code>gate-tally.md</code>와 <code>gate-report.md</code>만 읽을 수 있고 run-log나 다른 파일은 읽지 못합니다.',
         'L1은 보고서를 직접 쓰지 않고 데이터 폴더의 보고서 폴더로 복사하기만 하며, 채팅에는 두 경로와 요약 3줄만 보여 줍니다. 복사 전에 비밀 스캔을 거칩니다.',
         '회고는 <code>Status: done</code>을 쓴 뒤에 진행되므로 중간에 끊겨도 G3를 다시 하지 않습니다. 중단(abort)된 작업에는 회고가 없습니다.'],
-       'plugins/my-agent/l4-tools-guards/scripts/gate-report.py · plugins/my-agent/l1-orchestration/retro.md · plugins/my-agent/l4-tools-guards/hooks/scope-guard.py · docs/specs/'],
+       'plugins/my-agent/l4-tools-guards/scripts/gate-report.py · plugins/my-agent/l1-orchestration/retro.md · plugins/my-agent/l4-tools-guards/hooks/scope-guard.py · docs/specs/my-agent/'],
       ['레벨별 피드백 목록.',
        '회고에서 나온 개선점을 L1~L4 레벨 표시와 함께 데이터 폴더의 <code>feedback.md</code>에 쌓습니다.',
        ['항목은 열림(open)과 완료(done) 두 구역에 한 줄씩 들어가며, 완료할 때는 무엇으로 고쳤는지가 함께 적힙니다.',
@@ -993,7 +993,7 @@ claude plugin install my-agent@my-plugins</pre>
         '진행 중인 작업(<code>.active</code>)이 없으면 아무것도 출력하지 않고, 어떤 경우에도 세션은 정상적으로 시작됩니다.',
         '이 알림은 안내일 뿐 강제가 아닙니다. 따르지 않으면 막는 장치는 없다고 설계 문서에 남은 위험으로 적혀 있습니다.',
         '<code>continue</code>는 이어받기 전에 세션 확인, 규칙 변경 확인, 위임 중이던 작업 단위의 상태 정리를 하고 <code>resume</code> 기록을 남깁니다.'],
-       'plugins/my-agent/l4-tools-guards/hooks/session-notice.py · plugins/my-agent/l4-tools-guards/hooks/hooks.json · docs/specs/ · plugins/my-agent/skills/my-agent/SKILL.md']
+       'plugins/my-agent/l4-tools-guards/hooks/session-notice.py · plugins/my-agent/l4-tools-guards/hooks/hooks.json · docs/specs/my-agent/ · plugins/my-agent/skills/my-agent/SKILL.md']
  ,
       ['프로젝트 blueprint가 작업의 결과를 다음 작업으로 넘깁니다.',
        '<code>docs/blueprint/</code>의 커밋되는 파일 세 개가 프로젝트의 현재 상태를 담습니다. 모든 작업이 시작할 때 읽고, 최종 인수 뒤에 갱신합니다.',
@@ -1002,7 +1002,7 @@ claude plugin install my-agent@my-plugins</pre>
         '작업을 시작할 때 explorer가 요청과 관련된 항목을 보고합니다. 요청이 기록된 제약, 비목표, 결정과 어긋나면 팝업으로 묻고, 그것을 어기는 계획은 계획 리뷰가 막습니다.',
         'G3 뒤에 writer가 판정이 끝난 작업 파일을 근거로 세 파일을 갱신하고, 스크립트가 형식을 검사합니다. dev 프로필에서는 작업의 커밋에 함께 들어갑니다. 이 폴더는 writer만 쓸 수 있고 coder는 쓸 수 없습니다.',
         '세 프로필 모두 같은 방식으로 동작합니다. 프로젝트 밖(데이터 폴더)에서 실행한 작업은 blueprint를 두지 않습니다.'],
-       'plugins/my-agent/l3-workers/blueprint-format.md · plugins/my-agent/l1-orchestration/phases/accept.md · plugins/my-agent/l1-orchestration/phases/define.md · plugins/my-agent/l4-tools-guards/scripts/blueprint.py · docs/specs/']
+       'plugins/my-agent/l3-workers/blueprint-format.md · plugins/my-agent/l1-orchestration/phases/accept.md · plugins/my-agent/l1-orchestration/phases/define.md · plugins/my-agent/l4-tools-guards/scripts/blueprint.py · docs/specs/my-agent/']
  ,
       ['coder 노트가 한 작업 단위에서 배운 것을 작업 중에 다음 단위로 넘깁니다.',
        'coder는 최종 보고 끝에 짧은 노트 부분을 쓰고, 오케스트레이터가 이를 <code>coder-notes.md</code>에 저장해 이후 coder 단위에 넘깁니다.',
@@ -1011,7 +1011,7 @@ claude plugin install my-agent@my-plugins</pre>
         '이후 coder 단위만 이 파일을 지시가 아닌 자료로 읽습니다. 같은 병렬 그룹의 단위는 서로의 노트를 받지 않습니다. verifier, reviewer, plan-reviewer, architect, researcher, writer는 받지 않습니다.',
         '보고 하나에서 최대 10줄까지 저장하고, 나머지는 <code>(cut: &lt;k&gt; more lines not saved)</code> 줄로 대신합니다.',
         'blueprint, 회고와 다릅니다. 노트는 작업 중에 쓰이고, blueprint는 최종 인수 뒤에, 회고는 작업이 끝난 뒤에 쓰입니다.'],
-       'plugins/my-agent/l3-workers/agents/coder.md · plugins/my-agent/l1-orchestration/phases/build.md · docs/specs/']
+       'plugins/my-agent/l3-workers/agents/coder.md · plugins/my-agent/l1-orchestration/phases/build.md · docs/specs/my-agent/']
     ]},
     { name: '프로필', feats: [
       ['프로필 3가지가 같은 단계 뼈대를 일의 종류에 맞게 바꿉니다.',
@@ -1305,7 +1305,7 @@ claude plugin install my-agent@my-plugins</pre>
   /* ---------- 5. differentiators ---------- */
   var diffs = [
     { tags: ['A4'], title: '규칙을 hook이 코드로 막는다 (A4).',
-      text: `my-agent는 계획 승인 전 위임·쓰기, 최신 판정 없는 커밋·전달, 에이전트별 경로 범위를 hook이 거부합니다. 확인한 문서 기준으로 이 셋이 한 칸에 함께 적힌 것은 my-agent뿐입니다. superpowers와 10x-Team은 규칙이 프롬프트(스킬 텍스트)에 있고, Claude Code 내장은 도구 허용·거부 목록과 hook, OpenAI Agents SDK는 가드레일, CrewAI는 호출 전 훅으로 막습니다. 한계: 이 hook은 <code>.active</code>에 적힌 세션에만 걸립니다(<code>docs/specs/</code>). 근거 칸: A4 열 ⁴, ¹¹, ¹⁸, ²⁵, ³⁹, ⁴⁶.` },
+      text: `my-agent는 계획 승인 전 위임·쓰기, 최신 판정 없는 커밋·전달, 에이전트별 경로 범위를 hook이 거부합니다. 확인한 문서 기준으로 이 셋이 한 칸에 함께 적힌 것은 my-agent뿐입니다. superpowers와 10x-Team은 규칙이 프롬프트(스킬 텍스트)에 있고, Claude Code 내장은 도구 허용·거부 목록과 hook, OpenAI Agents SDK는 가드레일, CrewAI는 호출 전 훅으로 막습니다. 한계: 이 hook은 <code>.active</code>에 적힌 세션에만 걸립니다(<code>docs/specs/my-agent/</code>). 근거 칸: A4 열 ⁴, ¹¹, ¹⁸, ²⁵, ³⁹, ⁴⁶.` },
     { tags: ['A5'], title: '판정이 필수 단계이고, 최신 판정이 없으면 막는다 (A5).',
       text: `my-agent는 계획 검토·검증·리뷰를 별도 에이전트가 하고, 작성자의 설명을 넘기지 않으며, 검증과 리뷰는 어느 프로필에서도 건너뛰지 않습니다. superpowers도 작업마다 코디네이터가 보내는 리뷰가 있습니다(비슷한 점). 그 밖의 시스템 칸은 개발자가 구성하는 패턴이거나(LangGraph, OpenAI Agents SDK, AutoGen, 내장 워크플로), 같은 세션 안의 역할(10x-Team), 출력 검증 guardrail(CrewAI)이거나, 분리 규칙이 문서에 없습니다. 근거 칸: A5 열 ⁵, ¹², ¹⁹, ²⁶, ³³, ⁴⁰, ⁴⁷, ⁵⁴.` },
     { tags: ['A2'], title: '작업 종류별 프로필이 흐름을 바꾼다 (A2).',

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Pass condition of a scenario run (docs/specs/testing.md, "Scenarios"): did a finished task go through the design's path?
+"""Pass condition of a scenario run (docs/specs/my-agent/testing.md, "Scenarios"): did a finished task go through the design's path?
 
 usage: check-run.py <task folder>   (<task_dir>/<task-id>/, default .my-agent/<task-id>/)
-Prints `ok <check>` / `FAIL <check>: <why>` per check and `info …` lines (popup count against principle 6 of docs/specs/overview.md, "Principles").
+Prints `ok <check>` / `FAIL <check>: <why>` per check and `info …` lines (popup count against principle 6 of docs/specs/my-agent/overview.md, "Principles").
 Exit 0 all ok, 1 a check failed, 2 bad arguments.
 """
 import sys

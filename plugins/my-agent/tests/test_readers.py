@@ -16,8 +16,8 @@ SUITE = 'cd plugins/my-agent && python3 -m unittest discover -s tests'
 MONITOR = 'cd plugins/my-agent/monitor && python3 -m unittest discover tests'
 ROOTSUITE = 'python3 -m unittest discover -s tests'
 TRAY = 'cd plugins/my-agent-tray && python3 -m unittest discover -s tests'
-ARCH = 'docs/specs/agents.md'                      # a design file several test files read by name
-BLUEPRINT_DESIGN = 'docs/specs/blueprint-and-coder-notes.md'
+ARCH = 'docs/specs/my-agent/agents.md'                      # a design file several test files read by name
+BLUEPRINT_DESIGN = 'docs/specs/my-agent/blueprint-and-coder-notes.md'
 
 
 def readers(command, documents):
@@ -31,7 +31,7 @@ def readers(command, documents):
 class IsDocument(unittest.TestCase):
     def test_documents(self):
         for p in ('docs/index.html', 'docs/decisions/001-gates-and-popups.md', 'docs/.nojekyll',
-                  'docs/specs/gates.md',
+                  'docs/specs/my-agent/gates.md',
                   'plugins/my-agent/docs/agent-models.example.json'):
             self.assertTrue(mr.is_document(p), p)
 
@@ -127,8 +127,8 @@ class RealSources(unittest.TestCase):
     def test_design_files(self):
         self.assertEqual(readers(SUITE, [ARCH]), ['test_agents.py', 'test_arch_doc.py', 'test_design_citations.py', 'test_explorer_writes_report.py'])
         self.assertEqual(readers(SUITE, [BLUEPRINT_DESIGN]), ['test_arch_doc.py', 'test_blueprint.py', 'test_design_citations.py', 'test_explorer_writes_report.py'])
-        self.assertEqual(readers(SUITE, ['docs/specs/gates.md']), ['test_arch_doc.py', 'test_design_citations.py', 'test_explorer_writes_report.py'])
-        self.assertEqual(readers(SUITE, ['docs/specs/README.md']), ['test_arch_doc.py', 'test_design_citations.py'])
+        self.assertEqual(readers(SUITE, ['docs/specs/my-agent/gates.md']), ['test_arch_doc.py', 'test_design_citations.py', 'test_explorer_writes_report.py'])
+        self.assertEqual(readers(SUITE, ['docs/specs/my-agent/README.md']), ['test_arch_doc.py', 'test_design_citations.py'])
         self.assertEqual(readers(SUITE, ['docs/policy/memory-and-records.md']), [])
         self.assertEqual(readers(ROOTSUITE, [ARCH]), ['test_build_docs.py'])
         self.assertEqual(readers(MONITOR, [ARCH]), [])

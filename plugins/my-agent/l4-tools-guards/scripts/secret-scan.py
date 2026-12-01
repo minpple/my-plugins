@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Scan files for secret-shaped text before a result leaves the task folder (docs/specs/security.md,
+"""Scan files for secret-shaped text before a result leaves the task folder (docs/specs/my-agent/security.md,
 "check before anything leaves": G3 deliver copy, a commit).
 
 usage: secret-scan.py <path>...   (directories are walked; files that are not UTF-8 text are skipped)

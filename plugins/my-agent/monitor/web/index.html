@@ -648,7 +648,7 @@ const stepLabel = n => STEP_CODE[n] ? STEP_CODE[n] + ' ' + STEP_NAME[n] : String
 const stepTx = tx => String(tx).replace(/^step ([1-8])(?= · |$)/, (_, n) => 'step ' + STEP_CODE[n]);
 /* the gate-tally steps cell arrives as "1 Intake, 2 Explore-Scope" */
 const stepsText = s => String(s).split(', ').map(p => p.replace(/^([1-8]) /, (_, n) => STEP_CODE[n] + ' ')).join(', ');
-/* effort fixed in each agent definition (docs/specs/agents.md) */
+/* effort fixed in each agent definition (docs/specs/my-agent/agents.md) */
 const EFFORT = { 'scope-reviewer':'high', architect:'high', 'plan-reviewer':'high', verifier:'high', reviewer:'high', explorer:'low', researcher:'medium', writer:'medium', coder:'medium' };
 const etag = (a, eff) => (eff || EFFORT[a]) ? ` <span class="etag" title="effort">${eff || EFFORT[a]}</span>` : '';
 const PROF = { dev: ['dev', '개발'], research: ['research · docs', '조사·문서'], general: ['general', '일반'] };

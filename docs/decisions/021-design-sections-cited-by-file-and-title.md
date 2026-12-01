@@ -2,6 +2,7 @@
 
 - Date: 2026-12-01
 - Status: accepted
+- Superseded in part by 022
 
 ## Context
 

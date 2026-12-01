@@ -1,4 +1,4 @@
-"""ma_active.find_active (docs/specs/resume-and-task-location.md, "the order in which hooks find .active") and ma_logline.format_line (docs/specs/run-log.md, "line format")."""
+"""ma_active.find_active (docs/specs/my-agent/resume-and-task-location.md, "the order in which hooks find .active") and ma_logline.format_line (docs/specs/my-agent/run-log.md, "line format")."""
 import json
 import os
 import tempfile

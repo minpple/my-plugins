@@ -1,4 +1,4 @@
-"""lib/ma_bash: which paths a Bash command writes, reads, or copies from (docs/specs/gates-guards.md)."""
+"""lib/ma_bash: which paths a Bash command writes, reads, or copies from (docs/specs/my-agent/gates-guards.md)."""
 import shlex
 import unittest
 from pathlib import Path
@@ -213,7 +213,7 @@ class CdTest(unittest.TestCase):
 
 
 class VariableTest(unittest.TestCase):
-    """`NAME=literal` is followed only when one closed rule holds (docs/specs/gates-guards.md); every other use stays unknown."""
+    """`NAME=literal` is followed only when one closed rule holds (docs/specs/my-agent/gates-guards.md); every other use stays unknown."""
 
     def test_unfollowed_variable_paths_are_unknown(self):
         for cmd in ['P=/a; P=/b; cat $P/x', 'P=$(pwd); cat $P/x', 'cat $P/x; P=/a', 'P=/a cat $P/x', 'cat $HOME/x',
@@ -534,7 +534,7 @@ def iw(cmd):
 
 
 class InterpreterWritesTest(unittest.TestCase):
-    """`interpreter_writes` reads the inline code of python, node, ruby and perl (docs/specs/security.md, "Inline interpreter
+    """`interpreter_writes` reads the inline code of python, node, ruby and perl (docs/specs/my-agent/security.md, "Inline interpreter
     code"); only scope-guard calls it. A table row is (code, the files it writes under /p, or None)."""
 
     def rows(self, head, table):

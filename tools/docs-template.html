@@ -432,9 +432,9 @@ function viewFlow(sub) {
   <p class="lede">The 8 steps run in pairs as 4 phases, and each phase ends at a gate. Pick a profile to see what changes.</p>
   <div class="toolbar"><div class="seg" role="group" aria-label="Profile">${PROFILES.map(p => `<button type="button" data-prof="${p}" aria-pressed="${p === profile}">${p}</button>`).join('')}</div>
     <span class="muted" style="font-size:12.5px">${esc(P.title)} · <a href="#artifacts/run-log.md">run-log.md</a> gets lines in every step</span></div>
-  <section class="panel"><h2>Overview <small>docs/specs/steps-and-profiles.md</small></h2><pre class="code flowtext"><code>${esc(D.flow)}</code></pre><div class="md">${P.intro}</div></section>
+  <section class="panel"><h2>Overview <small>docs/specs/my-agent/steps-and-profiles.md</small></h2><pre class="code flowtext"><code>${esc(D.flow)}</code></pre><div class="md">${P.intro}</div></section>
   ${phases.map(p => `<section class="phase-block"><h2>${esc(p)}</h2>${D.steps.filter(s => s.phase === p).map(s => stepCard(s) + (gateAfter[s.n] ? gateBar(gateAfter[s.n]) : '')).join('')}${p === phases[phases.length - 1] ? stepCard(D.retro) : ''}</section>`).join('')}
-  <section class="panel" id="step-gates" style="scroll-margin-top:110px"><h2>HITL gates <small>docs/specs/gates.md</small></h2>
+  <section class="panel" id="step-gates" style="scroll-margin-top:110px"><h2>HITL gates <small>docs/specs/my-agent/gates.md</small></h2>
     <div class="tbl"><table><thead><tr><th>Gate</th><th>When</th><th>Enforcement</th><th>What the person sees</th><th>Choices</th></tr></thead><tbody>
     ${D.gates.map(g => `<tr><td>${g.gate}</td><td>${g.when}</td><td>${g.enforcement}</td><td>${g.sees}</td><td>${g.choices}</td></tr>`).join('')}</tbody></table></div></section>
   <section class="panel"><h2>Rules per phase · ${esc(profile)} <small>${esc(P.file)}</small></h2>

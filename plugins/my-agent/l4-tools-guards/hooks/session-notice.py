@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Plugin hook (SessionStart): remind a new, resumed, cleared, compacted or forked session of an
-unfinished my-agent task (docs/specs/resume-and-task-location.md, "new-session notice"). Prints nothing when no `.active` is found.
+unfinished my-agent task (docs/specs/my-agent/resume-and-task-location.md, "new-session notice"). Prints nothing when no `.active` is found.
 The notice depends on the session ids only, whatever the start source: the owner session (same id) gets the
 "run /my-agent continue first" notice; any other session gets no notice, because the hooks apply only to the session
 that is running the task. A side without an id counts as the owner (so a fork start with no `session_id`

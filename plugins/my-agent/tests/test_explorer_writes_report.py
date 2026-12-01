@@ -6,7 +6,7 @@ from pathlib import Path
 
 from helpers import CLAUDE_HOOK_ENV, REPO, make_task, run_hook
 
-SPECS = REPO.parent.parent / 'docs' / 'specs'
+SPECS = REPO.parent.parent / 'docs' / 'specs' / 'my-agent'
 
 
 def spec(name):

@@ -1,4 +1,4 @@
-"""Write run-log lines in the format of docs/specs/run-log.md: `<YYYY-MM-DD HH:MM:SS> <kind>: <key=value ...>`.
+"""Write run-log lines in the format of docs/specs/my-agent/run-log.md: `<YYYY-MM-DD HH:MM:SS> <kind>: <key=value ...>`.
 
 A value is double-quoted when it is empty or has whitespace, `"`, `'` or `\\`; inside the quotes
 `\\` → `\\\\` and `"` → `\\"`. Newlines become one space. The monitor reads lines with shlex.
@@ -76,7 +76,7 @@ def read(log: Path) -> list:
 
 
 def unreadable(log: Path) -> list:
-    """Line numbers that look like records but do not parse (they drop out of read(), docs/specs/run-log.md)."""
+    """Line numbers that look like records but do not parse (they drop out of read(), docs/specs/my-agent/run-log.md)."""
     try:
         return ma_schema.unreadable_lines(Path(log).read_text(encoding='utf-8', errors='replace'))
     except OSError:

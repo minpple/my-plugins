@@ -25,7 +25,7 @@ Each stage covers what the stage before it cannot. The commands, and which suite
 **Record documents**
 
 - Tests do not pin the wording of record documents: the decision records (`docs/decisions/`), the backlog (`docs/backlog/`) and the handoff notes (`docs/handoff/`).
-- Tests may pin the specification (the design files in `docs/specs/`), the rule files and the generated pages.
+- Tests may pin the specification (the design files in `docs/specs/my-agent/`), the rule files and the generated pages.
 - The documents in `docs/archive/` are not updated and not pinned.
 
 **Open checks**

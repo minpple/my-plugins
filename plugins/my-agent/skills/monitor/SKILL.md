@@ -7,7 +7,7 @@ argument-hint: '[status|stop]'
 
 # my-agent monitor
 
-The monitor is a read-only local web page that shows every my-agent task (docs/specs/monitor.md). Its starter script prints exactly one line and always exits 0.
+The monitor is a read-only local web page that shows every my-agent task (docs/specs/my-agent/monitor.md). Its starter script prints exactly one line and always exits 0.
 
 The no-argument call starts the monitor whatever the `autostart` value in `monitor-config.json` is (the Intake and `continue` calls start it only when `autostart` is true).
 

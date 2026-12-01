@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Print the model and effort of every my-agent agent for a preset (docs/specs/agents.md).
+"""Print the model and effort of every my-agent agent for a preset (docs/specs/my-agent/agents.md).
 
 usage: agent-models.py show --profile P --preset NAME [--data-dir DIR]
        agent-models.py show --plan PLAN.md

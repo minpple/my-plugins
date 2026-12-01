@@ -1,5 +1,5 @@
 """Sweep: an agent that ends at maxTurns gets no SubagentStop (probe r4/r7); the next L1 record or
-subagent hook closes it from its meta file with end=partial (docs/specs/run-log.md, E "slice stopped twice")."""
+subagent hook closes it from its meta file with end=partial (docs/specs/my-agent/run-log.md, E "slice stopped twice")."""
 import json
 import tempfile
 import unittest

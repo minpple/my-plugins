@@ -1,5 +1,5 @@
 """Monitor data readers. File shapes (run-log lines, sections, verdict words) come from the plugin's L4
-`ma_schema`, so the monitor reads what the hooks and scripts read (docs/specs/file-layout.md, C1)."""
+`ma_schema`, so the monitor reads what the hooks and scripts read (docs/specs/my-agent/file-layout.md, C1)."""
 import sys
 from pathlib import Path
 

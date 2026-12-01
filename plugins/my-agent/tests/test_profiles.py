@@ -1,4 +1,4 @@
-"""Profiles under l1-orchestration/profiles/ and the Router's choice (docs/specs/steps-and-profiles.md; docs/specs/testing.md, "Judge checks")."""
+"""Profiles under l1-orchestration/profiles/ and the Router's choice (docs/specs/my-agent/steps-and-profiles.md; docs/specs/my-agent/testing.md, "Judge checks")."""
 import json
 import re
 import unittest

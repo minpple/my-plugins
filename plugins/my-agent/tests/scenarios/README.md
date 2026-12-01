@@ -1,4 +1,4 @@
-# Scenarios (docs/specs/testing.md)
+# Scenarios (docs/specs/my-agent/testing.md)
 
 For each profile, run one small task from start to finish together with the person. Run them again every time an L1 or L2 file changes (SKILL.md, phase and profile files, agent definitions), and record a failure or an unlisted popup as a `next` item in `docs/backlog/` (ID `direct-<yymmdd>-<slug>`).
 

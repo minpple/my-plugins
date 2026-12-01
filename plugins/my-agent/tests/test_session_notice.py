@@ -1,4 +1,4 @@
-"""session-notice.py: SessionStart reminder of an unfinished task (docs/specs/resume-and-task-location.md, "new-session notice")."""
+"""session-notice.py: SessionStart reminder of an unfinished task (docs/specs/my-agent/resume-and-task-location.md, "new-session notice")."""
 import json
 import tempfile
 import unittest

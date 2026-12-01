@@ -1,4 +1,4 @@
-"""The ten agent definitions (docs/specs/agents.md table and manifest, docs/specs/security.md injection rule)."""
+"""The ten agent definitions (docs/specs/my-agent/agents.md table and manifest, docs/specs/my-agent/security.md injection rule)."""
 import json
 import re
 import unittest
@@ -58,7 +58,7 @@ def split(path):
         value = value.strip()
         if value[:1] in ('"', "'"):
             assert len(value) > 1 and value.endswith(value[0]), f'{path}: open quote: {line!r}'
-        else:   # a plain YAML scalar: no `: `, no ` #`, no indicator first (it would not parse, docs/specs/agents.md)
+        else:   # a plain YAML scalar: no `: `, no ` #`, no indicator first (it would not parse, docs/specs/my-agent/agents.md)
             assert ': ' not in value and ' #' not in value and value[:1] not in set('[]{}*&!|>%@`,'), \
                 f'{path}: not valid YAML, quote the value: {line!r}'
         fm[key.strip()] = value
@@ -158,8 +158,8 @@ class AgentsTest(unittest.TestCase):
             self.assertTrue((REPO / rel).is_file(), rel)
 
     def test_architecture_counts_and_table_match_manifest(self):
-        """docs/specs/agents.md ("L2: <a>, L3: <b>, <n> in all") and its table agree with the manifest."""
-        arch = (REPO.parent.parent / 'docs' / 'specs' / 'agents.md').read_text(encoding='utf-8')
+        """docs/specs/my-agent/agents.md ("L2: <a>, L3: <b>, <n> in all") and its table agree with the manifest."""
+        arch = (REPO.parent.parent / 'docs' / 'specs' / 'my-agent' / 'agents.md').read_text(encoding='utf-8')
         section = arch[arch.index('### Agent definitions'):arch.index('### Loading as a plugin')]
         l2 = [r for r in MANIFEST if '/l2-design-judge/' in r]
         l3 = [r for r in MANIFEST if '/l3-workers/' in r]
@@ -242,8 +242,8 @@ class AgentsTest(unittest.TestCase):
         self.assertIn('Judge misses', body)
 
     def test_gate_analyst_popup_action_rule(self):
-        """The popup-side action per clear tendency, in the agent and in docs/specs/maintenance.md (e)."""
-        arch = (REPO.parent.parent / 'docs' / 'specs' / 'maintenance.md').read_text(encoding='utf-8')
+        """The popup-side action per clear tendency, in the agent and in docs/specs/my-agent/maintenance.md (e)."""
+        arch = (REPO.parent.parent / 'docs' / 'specs' / 'my-agent' / 'maintenance.md').read_text(encoding='utf-8')
         body = split(REPO / 'l2-design-judge' / 'agents' / 'gate-analyst.md')[1]
         for text in (body, arch):
             for phrase in ('popup-side action', "if the recommended option is always picked, skip that popup's question or keep its default",
@@ -335,8 +335,8 @@ class AgentsTest(unittest.TestCase):
         self.assertIn('unless the plan changes the behavior it asserts or the old assertion contradicts a completion criterion', line)
 
     def test_design_states_the_test_integrity_standard(self):
-        """docs/specs/agents.md: the standard both definitions follow is in the design file."""
-        arch = (REPO.parent.parent / 'docs' / 'specs' / 'agents.md').read_text(encoding='utf-8')
+        """docs/specs/my-agent/agents.md: the standard both definitions follow is in the design file."""
+        arch = (REPO.parent.parent / 'docs' / 'specs' / 'my-agent' / 'agents.md').read_text(encoding='utf-8')
         self.assertIn('`Tests changed` line', arch)
         self.assertIn('never deletes, skips or loosens a test to make a check pass', arch)
         self.assertIn('a test the diff deletes, skips or loosens is a BLOCKER', arch)
@@ -616,7 +616,7 @@ class AgentsTest(unittest.TestCase):
         self.assertIn('inside the task location', self._agent('architect'))
 
     def assertRuleLine(self, path, sentence):
-        """The rule sentence sits whole on one line of the file (one sentence or one list line per rule, docs/specs/agents.md)."""
+        """The rule sentence sits whole on one line of the file (one sentence or one list line per rule, docs/specs/my-agent/agents.md)."""
         lines = path.read_text(encoding='utf-8').splitlines()
         self.assertTrue(any(sentence in line for line in lines), f'{path.name}: {sentence!r}')
 
@@ -713,8 +713,8 @@ class AgentsTest(unittest.TestCase):
             self.assertIn('adds nothing', dev)
 
     def test_architect_tools_match_docs(self):
-        """The architect's tools in docs/specs/agents.md follow TABLE (criterion 6)."""
-        arch = (REPO.parent.parent / 'docs' / 'specs' / 'agents.md').read_text(encoding='utf-8')
+        """The architect's tools in docs/specs/my-agent/agents.md follow TABLE (criterion 6)."""
+        arch = (REPO.parent.parent / 'docs' / 'specs' / 'my-agent' / 'agents.md').read_text(encoding='utf-8')
         row = next(l for l in arch.splitlines() if l.startswith('| L2 | `my-agent:architect`'))
         self.assertIn(f"| {TABLE['architect'][2]} (its own plan file only) |", row)
     def test_background_research_researcher(self):

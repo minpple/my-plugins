@@ -1,4 +1,4 @@
-"""scripts/secret-scan.py: the check before a result leaves the task folder (docs/specs/security.md, "check before anything leaves")."""
+"""scripts/secret-scan.py: the check before a result leaves the task folder (docs/specs/my-agent/security.md, "check before anything leaves")."""
 import tempfile
 import unittest
 from pathlib import Path

@@ -1,4 +1,4 @@
-"""The design files (docs/specs/, read in order as one text) agree with SKILL.md, the rule files and the code."""
+"""The design files (docs/specs/my-agent/, read in order as one text) agree with SKILL.md, the rule files and the code."""
 import json
 import re
 import unittest
@@ -7,8 +7,8 @@ from helpers import REPO
 import ma_schema
 from test_skill_md import SKILL, frontmatter
 
-DESIGN = REPO.parent.parent / 'docs' / 'specs'
-# The design files in reading order (the table in docs/specs/README.md).
+DESIGN = REPO.parent.parent / 'docs' / 'specs' / 'my-agent'
+# The design files in reading order (the table in docs/specs/my-agent/README.md).
 FILES = ('overview.md', 'platform-facts.md', 'steps-and-profiles.md', 'gates.md', 'gates-guards.md', 'gates-g3.md',
          'agents.md', 'delegation.md',
          'file-layout.md', 'skill-layout.md', 'run-log.md', 'monitor.md', 'blueprint-and-coder-notes.md',
@@ -50,7 +50,7 @@ class ArchDocTest(unittest.TestCase):
         return self.text[a:self.text.index(end, a)]
 
     def security(self):
-        """docs/specs/security.md alone: testing and the host layers follow it before "Out of scope"."""
+        """docs/specs/my-agent/security.md alone: testing and the host layers follow it before "Out of scope"."""
         return self.section('\n### Security', '\n### Testing')
 
     def hard_gate(self):
@@ -330,7 +330,7 @@ class ArchDocTest(unittest.TestCase):
         self.assertIn('a broken permission-guard blocks Bash, Read, Grep, Glob and MCP tools on Claude Code and Codex, and every tool call on Antigravity', section)
 
     def test_hosts_says_antigravity_passes_unreadable_input_through_without_an_owned_task(self):
-        text = (REPO.parents[1] / 'docs/specs/hosts.md').read_text(encoding='utf-8')
+        text = (REPO.parents[1] / 'docs/specs/my-agent/hosts.md').read_text(encoding='utf-8')
         self.assertIn('on Antigravity, with no active task the session owns, `permission-guard.py` passes it through', text)
 
     def test_security_section_names_the_read_roots_and_git_mv(self):
@@ -419,7 +419,7 @@ class ArchDocTest(unittest.TestCase):
         self.assertLess(skill.index('l1-orchestration/hosts.md'), skill.index('## Core rules'))
 
     def test_step_ids_in_design(self):
-        """The table in docs/specs/steps-and-profiles.md and the flow text use the step IDs; old numeric lines are still read."""
+        """The table in docs/specs/my-agent/steps-and-profiles.md and the flow text use the step IDs; old numeric lines are still read."""
         sec = self.section('\n### Common steps and profiles', '\n### HITL gates')
         rows = [l.split('|')[2].strip() for l in sec.splitlines() if l.startswith('| **') or l.startswith('| |')]
         self.assertEqual([r.split(' ')[0] for r in rows], list(ma_schema.STEP_IDS))
@@ -457,7 +457,7 @@ class ArchDocTest(unittest.TestCase):
         self.assertIn('Use it for `projects.txt`', skill)
 
     def test_unit_copies_in_4_6(self):
-        """docs/specs/delegation.md names the tool, the store, the state file, the exit codes, the session guard rule and cleanup."""
+        """docs/specs/my-agent/delegation.md names the tool, the store, the state file, the exit codes, the session guard rule and cleanup."""
         s46 = self.section('\n### Choosing a delegation method', '\n### File layout')
         self.assert_words(s46, ('`worktree.py`', '`<task folder>/copy-store`', '`<task folder>/unit-copies.json`',
                                 '`sequential: <reason>`', '`Cd(/<resolved location>/.claude/worktrees/**)`',
@@ -485,14 +485,14 @@ class ArchDocTest(unittest.TestCase):
         self.assertIn('def find_active', (L4 / 'lib' / 'ma_active.py').read_text(encoding='utf-8'))
 
     def test_file_layout_names_unit_copies(self):
-        """docs/specs/file-layout.md, "File layout" lists the rule file, the state file, the store and the patch."""
+        """docs/specs/my-agent/file-layout.md, "File layout" lists the rule file, the state file, the store and the patch."""
         layout = self.section('\n### File layout', '\n### Skill layout')
         self.assert_words(layout, ('unit-copies.md', 'unit-copies.json', 'copy-store/', '<unit>.patch', 'worktree.py'))
         self.assertTrue((REPO / 'l1-orchestration' / 'unit-copies.md').is_file())
         self.assertTrue((L4 / 'scripts' / 'worktree.py').is_file())
 
     def test_file_layout_names_the_check_script_and_record(self):
-        """docs/specs/file-layout.md, "File layout" lists the check record, its folder and the script that writes them."""
+        """docs/specs/my-agent/file-layout.md, "File layout" lists the check record, its folder and the script that writes them."""
         layout = self.section('\n### File layout', '\n### Skill layout')
         self.assert_words(layout, ('checks.md', 'checks/', 'check-commands.py'))
         for path in ('scripts/check-commands.py', 'lib/ma_checks.py'):
@@ -518,7 +518,7 @@ class ArchDocTest(unittest.TestCase):
             self.assertIn('the verifier and the reviewer start in one turn', host_row.lower())
 
     def test_hook_allow_dependence_and_probe_in_design(self):
-        """F7 and the remaining risk in docs/specs/security.md say what a hook allow rests on and what a late transcript does."""
+        """F7 and the remaining risk in docs/specs/my-agent/security.md say what a hook allow rests on and what a late transcript does."""
         f7 = next(l for l in self.text.splitlines() if l.startswith('| F7 |'))
         self.assert_words(f7, ('does not cover a hook `ask`', '`permission-guard.py`', 'security.md, "remaining risk"'))
         risk = self.security()
@@ -530,7 +530,7 @@ class ArchDocTest(unittest.TestCase):
         self.assert_words(lag, ('not yet written', 'the commit is asked', 'subagent', 'the record alone'))
 
     def test_hosts_commit_exception_claude_code_only(self):
-        """docs/specs/hosts.md says for both host layers the commit exception is Claude Code only and the branch cleanup is the same."""
+        """docs/specs/my-agent/hosts.md says for both host layers the commit exception is Claude Code only and the branch cleanup is the same."""
         for start, end, words in (('\n### Host layer (Codex)', '\n### Host layer (Antigravity)', ('G2',)), ('\n### Host layer (Antigravity)', '\n## Out of scope', ('`force_ask`', '`*`'))):
             row = self.row(self.section(start, end), '| Permission guard and the G3 commit |')
             self.assert_words(row, ('`permission-guard.py`', '`g3-answer.py`', 'no commit exception',

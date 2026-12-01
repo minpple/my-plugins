@@ -1,4 +1,4 @@
-"""scripts/feedback.py: retro improvement points in the plugin's feedback.md (docs/specs/maintenance.md)."""
+"""scripts/feedback.py: retro improvement points in the plugin's feedback.md (docs/specs/my-agent/maintenance.md)."""
 import datetime
 import tempfile
 import unittest

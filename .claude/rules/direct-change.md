@@ -9,7 +9,7 @@ paths:
 The order for a change to how my-agent behaves that is made in a normal session. Each step names the `CLAUDE.md` section that holds the rule; this file adds only the order.
 
 1. Show the plan and wait for the person's go-ahead: the files to change and each choice with its reason.
-2. Read the design file for the topic (`docs/specs/README.md` lists them) and change it first ("Conventions": my-agent behaves only as designed).
+2. Read the design file for the topic (`docs/specs/my-agent/README.md` lists them) and change it first ("Conventions": my-agent behaves only as designed).
 3. Write the test and see it fail for the expected reason ("Conventions": the three test lines).
 4. Change the rule files, agent definitions, hooks or scripts. Measure every file that has a size limit before and after the edit ("Conventions": the size line).
 5. Run the generators the change needs ("After a change": "Generated files and pairs").

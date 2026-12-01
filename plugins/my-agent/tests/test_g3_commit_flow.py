@@ -1,6 +1,6 @@
 """The G3 commit flow end to end: every PreToolUse hook that hooks.json selects for a call runs as a subprocess on a
 scratch dev task (approved plan, fresh verify.md and review.md, a live counted G3 record, a matching session
-transcript), in the order of the dev rules (docs/specs/gates-guards.md, "Permission guard"; Q49; dev.md, accept.md "Blueprint
+transcript), in the order of the dev rules (docs/specs/my-agent/gates-guards.md, "Permission guard"; Q49; dev.md, accept.md "Blueprint
 update", gates.md "Check before anything leaves").
 
 The honest flow must not use the record up: no command between the G3 answer and the commit is denied or asked by any

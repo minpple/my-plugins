@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Plugin hook (hooks.json, PreToolUse: Agent|Workflow|Edit|Write|NotebookEdit|Bash): the G1-B hard gate
-(docs/specs/gates.md, "G1-B hard gate").
+(docs/specs/my-agent/gates.md, "G1-B hard gate").
 
 Runs in every session where the plugin is on, so it first narrows down: a call from inside a subagent (`agent_id` in
 the input) passes; no task found passes (a `.active` without `task:` warns, before the session check); a `.active`
@@ -18,7 +18,7 @@ A `.active` without `task:` → pass with a warning (C9). A task folder that is 
 data-folder write other than those two files is asked like any other outside write. Any error → exit 2, so the tool
 call is blocked (and `onFailure: block` covers a crash or timeout).
 
-Plan gaps (docs/specs/gates.md, "Plan gaps"): an Edit or Write that puts the `Approved` line into the active plan.md is denied while
+Plan gaps (docs/specs/my-agent/gates.md, "Plan gaps"): an Edit or Write that puts the `Approved` line into the active plan.md is denied while
 `ma_schema.plan_gaps` finds a gap (a criterion without a check tag; in the dev profile a `[check: command]` criterion
 no work unit marks `(criterion <n>)`; a `(background b<n>)` mark whose `b<n>` is not under `## Background research`
 in scope.md; a `Files to change` path in the task records folder). A Bash write of that line is not read; L1 writes

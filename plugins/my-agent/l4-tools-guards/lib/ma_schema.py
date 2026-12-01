@@ -1,4 +1,4 @@
-"""One place for the words and shapes my-agent files share (docs/specs/file-layout.md, "single source of formats").
+"""One place for the words and shapes my-agent files share (docs/specs/my-agent/file-layout.md, "single source of formats").
 
 The L4 hooks and scripts and the monitor (`monitor/monitor/`, which puts this folder on sys.path) read files with
 these values; the agent definitions and L1 files write them. `test_schema` checks that each definition still
@@ -20,7 +20,7 @@ AGENTS = {
 }
 LEVEL_FOLDER = {'L2': 'l2-design-judge', 'L3': 'l3-workers'}
 UNIT_AGENTS = ('researcher', 'writer', 'coder')           # agents that run a plan.md work unit (E: unit stops)
-BEFORE_APPROVAL = ('explorer', 'scope-reviewer', 'architect', 'plan-reviewer')   # G1-B allow list (docs/specs/gates.md, Q6)
+BEFORE_APPROVAL = ('explorer', 'scope-reviewer', 'architect', 'plan-reviewer')   # G1-B allow list (docs/specs/my-agent/gates.md, Q6)
 
 # --- verdicts: the first line of each judge's file and last message ---
 
@@ -122,7 +122,7 @@ def antigravity_family(model):
     return m.group(1).lower() if m else None
 
 
-# --- run-log lines (docs/specs/run-log.md): `<YYYY-MM-DD HH:MM:SS> <kind>: <key=value ...>` ---
+# --- run-log lines (docs/specs/my-agent/run-log.md): `<YYYY-MM-DD HH:MM:SS> <kind>: <key=value ...>` ---
 
 LINE_RE = re.compile(r'^(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}) ([a-z][a-z0-9-]*):(?:\s+(.*))?$')
 DELEGATE_STATES = ('on', 'off')   # `delegate: state=` (delegated approval); the last such line is the current state
@@ -483,7 +483,7 @@ def unit_details(text: str) -> list:
     return units
 
 
-# --- plan gaps (the approval check of plan-lint.py and the G1-B hook; docs/specs/gates.md, "Plan gaps") ---
+# --- plan gaps (the approval check of plan-lint.py and the G1-B hook; docs/specs/my-agent/gates.md, "Plan gaps") ---
 
 CHECK_TAGS = ('command', 'file', 'URL', 'person')
 COVERS = re.compile(r'\(criteri(?:on|a)\s+(\d+(?:\s*(?:,|and)\s*\d+)*)\)')   # `(criterion 2)`, `(criteria 2, 3)`

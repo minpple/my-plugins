@@ -34,7 +34,7 @@ Sources the my-agent design draws on. Local copies live in `docs/ref/`, which is
 
 ## Codex
 
-Observed on the installed Codex CLI (codex-cli 0.166.0), not copied: the hook inputs and outputs, the main-session tool list, the skill listing (`codex debug prompt-input`), the `codex plugin` commands and Codex's own session records. The probe and the end-to-end run read these where Codex keeps them and keep no copy of a session record in git. The findings behind `l1-orchestration/hosts.md` and the design (`docs/specs/hosts.md`, "Host layer (Codex)") come from that probing; no Codex document is stored under `docs/ref/`.
+Observed on the installed Codex CLI (codex-cli 0.166.0), not copied: the hook inputs and outputs, the main-session tool list, the skill listing (`codex debug prompt-input`), the `codex plugin` commands and Codex's own session records. The probe and the end-to-end run read these where Codex keeps them and keep no copy of a session record in git. The findings behind `l1-orchestration/hosts.md` and the design (`docs/specs/my-agent/hosts.md`, "Host layer (Codex)") come from that probing; no Codex document is stored under `docs/ref/`.
 
 ## Articles
 

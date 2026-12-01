@@ -1,4 +1,4 @@
-"""scope-guard.py: per-agent read/write scope for my-agent:* agents (docs/specs/agents.md, "read and write path limits"; docs/specs/security.md)."""
+"""scope-guard.py: per-agent read/write scope for my-agent:* agents (docs/specs/my-agent/agents.md, "read and write path limits"; docs/specs/my-agent/security.md)."""
 import json
 import os
 import shutil
@@ -238,7 +238,7 @@ class ScopeGuardTest(unittest.TestCase):
             self.assertTrue(w(f), f)
 
     def test_blueprint_folder_is_the_writers(self):
-        """docs/specs/blueprint-and-coder-notes.md, "Project blueprint": only the writer writes `docs/blueprint/`; the coder, whose scope is the location, does not."""
+        """docs/specs/my-agent/blueprint-and-coder-notes.md, "Project blueprint": only the writer writes `docs/blueprint/`; the coder, whose scope is the location, does not."""
         page = self.L / 'docs' / 'blueprint' / 'features.md'
         self.assertFalse(self.denied('my-agent:writer', 'Write', {'file_path': str(page)}))
         self.assertFalse(self.denied('my-agent:writer', 'Edit', {'file_path': str(page), 'old_string': 'a',
@@ -1099,7 +1099,7 @@ class UnitCopyTest(unittest.TestCase):
 
 
 class RecordDenyTest(unittest.TestCase):
-    """No role writes the check record `T/checks.md` or `T/checks/` (docs/specs/gates-guards.md, "Record deny")."""
+    """No role writes the check record `T/checks.md` or `T/checks/` (docs/specs/my-agent/gates-guards.md, "Record deny")."""
     setUp, tearDown = ScopeGuardTest.setUp, ScopeGuardTest.tearDown
     hook, denied, guard_lines = ScopeGuardTest.hook, ScopeGuardTest.denied, ScopeGuardTest.guard_lines
 
@@ -1159,7 +1159,7 @@ class RecordDenyTest(unittest.TestCase):
 
 
 class G3RecordDenyTest(unittest.TestCase):
-    """The G3 record `T/g3-answer.json` (docs/specs/gates-g3.md, "Record deny for the G3 answer"; Q49): no my-agent role writes
+    """The G3 record `T/g3-answer.json` (docs/specs/my-agent/gates-g3.md, "Record deny for the G3 answer"; Q49): no my-agent role writes
     it or runs the hook `g3-answer.py`; a Bash command whose write targets cannot be told is denied while the person's
     G3 answer is unused. The check follows the secret-path check and the check-record deny."""
     setUp, tearDown = ScopeGuardTest.setUp, ScopeGuardTest.tearDown

@@ -1,4 +1,4 @@
-"""The project blueprint (docs/specs/blueprint-and-coder-notes.md): ma_blueprint and scripts/blueprint.py."""
+"""The project blueprint (docs/specs/my-agent/blueprint-and-coder-notes.md): ma_blueprint and scripts/blueprint.py."""
 import os
 import re
 import tempfile
@@ -159,7 +159,7 @@ class BlueprintTest(unittest.TestCase):
 
 
 class BlueprintRulesTest(unittest.TestCase):
-    """The rule texts that read and update the blueprint (docs/specs/blueprint-and-coder-notes.md) agree with the code."""
+    """The rule texts that read and update the blueprint (docs/specs/my-agent/blueprint-and-coder-notes.md) agree with the code."""
 
     def text(self, *parts):
         return REPO.joinpath(*parts).read_text(encoding='utf-8')
@@ -185,7 +185,7 @@ class BlueprintRulesTest(unittest.TestCase):
                       'A code name or a screen string quoted inside backticks stays as written.\n', fmt)
         self.assertIn('Keep the title lines, the `## ` section names, the line labels', fmt)
         self.assertIn('the tags in English as written here.', fmt)
-        arch = (REPO.parent.parent / 'docs' / 'specs' / 'blueprint-and-coder-notes.md').read_text(encoding='utf-8')
+        arch = (REPO.parent.parent / 'docs' / 'specs' / 'my-agent' / 'blueprint-and-coder-notes.md').read_text(encoding='utf-8')
         language = arch[arch.index('**Language:**'):]
         language = language[:language.index('\n')]
         self.assertIn('English in every project', language)
@@ -271,10 +271,10 @@ class BlueprintRulesTest(unittest.TestCase):
 
 
 class CoderNotesDesignTest(unittest.TestCase):
-    """docs/specs/blueprint-and-coder-notes.md, "Coder notes": the dropped-approach line in the coder notes."""
+    """docs/specs/my-agent/blueprint-and-coder-notes.md, "Coder notes": the dropped-approach line in the coder notes."""
 
     def section(self):
-        arch = (REPO.parent.parent / 'docs' / 'specs' / 'blueprint-and-coder-notes.md').read_text(encoding='utf-8')
+        arch = (REPO.parent.parent / 'docs' / 'specs' / 'my-agent' / 'blueprint-and-coder-notes.md').read_text(encoding='utf-8')
         self.assertIn('### Coder notes', arch)
         part = arch[arch.index('### Coder notes'):]
         return part[:part.index('\nDetail (under')]

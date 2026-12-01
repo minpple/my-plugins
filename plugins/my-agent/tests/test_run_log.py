@@ -1,4 +1,4 @@
-"""run-log.py: the L1 Recorder's CLI (docs/specs/run-log.md, "who records what"; P9)."""
+"""run-log.py: the L1 Recorder's CLI (docs/specs/my-agent/run-log.md, "who records what"; P9)."""
 import json
 import subprocess
 import tempfile

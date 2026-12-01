@@ -1,5 +1,5 @@
-"""permissions/permissions.json: the G2 ask/deny list permission-guard.py applies during a task (docs/specs/gates.md,
-"actions G2 asks about"; docs/specs/security.md, "Secret blocking rules").
+"""permissions/permissions.json: the G2 ask/deny list permission-guard.py applies during a task (docs/specs/my-agent/gates.md,
+"actions G2 asks about"; docs/specs/my-agent/security.md, "Secret blocking rules").
 
 Live run: `git -C <repo> commit` did not match `Bash(git commit:*)` and committed without the G2 ask.
 Deny list 2026-11-22: `.env` templates are no longer denied. Plugin 0.26.0: the list holds no Bash deny pattern; the

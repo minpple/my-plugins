@@ -12,7 +12,7 @@ def text(*parts):
 
 class ProjectRulesTest(unittest.TestCase):
     def test_design_file_states_the_standard(self):
-        design = (REPO / 'docs' / 'specs' / 'steps-and-profiles.md').read_text(encoding='utf-8')
+        design = (REPO / 'docs' / 'specs' / 'my-agent' / 'steps-and-profiles.md').read_text(encoding='utf-8')
         line = next(l for l in design.splitlines() if l.startswith('- **Project rules:**'))
         for token in ('`CLAUDE.md`', '`.claude/rules/`', '`## Project rules`', 'as written', '`path:line`', 'BLOCKER'):
             self.assertIn(token, line)

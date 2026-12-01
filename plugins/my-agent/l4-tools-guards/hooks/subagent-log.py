@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Plugin hook: record my-agent subagent calls in the active task's run-log (docs/specs/run-log.md).
+"""Plugin hook: record my-agent subagent calls in the active task's run-log (docs/specs/my-agent/run-log.md).
 
 usage: subagent-log.py call|start|stop   (hook input JSON on stdin)
 
 call   PreToolUse(Agent): `call:` line with the call's model, effort, isolation, background, and the work unit
-       (`unit=u1`) when the prompt has a `Work unit: u1` line, or `unit=b2` for a `Background question: b2` line (docs/specs/resume-and-task-location.md)
+       (`unit=u1`) when the prompt has a `Work unit: u1` line, or `unit=b2` for a `Background question: b2` line (docs/specs/my-agent/resume-and-task-location.md)
 start  SubagentStart: `start:` line with the expected model and effort (call → definition file) and session
 stop   SubagentStop: `stop:` line with the work unit, answering model, tokens, time, result, end (from the
        transcript), permission mode and effort; once per agent id

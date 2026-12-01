@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Open a local HTML file in the person's browser, the way the monitor opens itself (docs/specs/monitor.md).
+"""Open a local HTML file in the person's browser, the way the monitor opens itself (docs/specs/my-agent/monitor.md).
 
 usage: open-html.py <file> [--data-dir DIR]
        open-html.py --report <task folder> [--url | --pointer] [--ports A-B] [--data-dir DIR]

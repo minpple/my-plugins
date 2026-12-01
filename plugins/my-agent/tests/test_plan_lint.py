@@ -1,4 +1,4 @@
-"""Plan gaps (docs/specs/gates.md, "Plan gaps"; Q33): `ma_schema.plan_gaps`, `plan-lint.py` and the G1-B hook on the approval write."""
+"""Plan gaps (docs/specs/my-agent/gates.md, "Plan gaps"; Q33): `ma_schema.plan_gaps`, `plan-lint.py` and the G1-B hook on the approval write."""
 import json
 import subprocess
 import sys

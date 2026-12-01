@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Plan gaps before G1-B (docs/specs/gates.md, "Plan gaps"): the format checks a plan must pass to be approved.
+"""Plan gaps before G1-B (docs/specs/my-agent/gates.md, "Plan gaps"): the format checks a plan must pass to be approved.
 
 usage: plan-lint.py --task TASK_FOLDER
 

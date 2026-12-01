@@ -1,4 +1,4 @@
-"""gate-report.py: the decision tally and the report copy (docs/specs/maintenance.md, "Retrospective")."""
+"""gate-report.py: the decision tally and the report copy (docs/specs/my-agent/maintenance.md, "Retrospective")."""
 import json
 import os
 import tempfile

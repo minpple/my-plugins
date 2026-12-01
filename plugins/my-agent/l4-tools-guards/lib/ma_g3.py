@@ -1,5 +1,5 @@
-"""The person's G3 answer as a hook-written record, and the checks built on it (docs/specs/gates-guards.md, "Permission guard", and
-docs/specs/gates-g3.md, Q49). Standard library only.
+"""The person's G3 answer as a hook-written record, and the checks built on it (docs/specs/my-agent/gates-guards.md, "Permission guard", and
+docs/specs/my-agent/gates-g3.md, Q49). Standard library only.
 
 `<task folder>/g3-answer.json` is written by the hook `g3-answer.py` (the popup's question before it is shown, the
 answer after) and by the permission guard's use-up step, always through a temporary file and a rename. Shared by
@@ -69,7 +69,7 @@ def _str(v) -> bool:
 
 
 def _well_formed(rec) -> bool:
-    """The record's fields and types (docs/specs/gates-g3.md). A list as `answer` or a string as `used` is malformed."""
+    """The record's fields and types (docs/specs/my-agent/gates-g3.md). A list as `answer` or a string as `used` is malformed."""
     if not isinstance(rec, dict) or type(rec.get('format')) is not int or rec['format'] != FORMAT:
         return False
     if not all(_str(rec.get(k)) for k in ('task', 'session', 'tool_use_id', 'question', 'asked')):
@@ -652,7 +652,7 @@ def _questions(block) -> list:
 
 
 def transcript_confirms(transcript_path, rec, current_id) -> bool:
-    """The session transcript agrees with the record (docs/specs/gates-g3.md, "The transcript check"). True only when the
+    """The session transcript agrees with the record (docs/specs/my-agent/gates-g3.md, "The transcript check"). True only when the
     call entry of `rec['tool_use_id']` (main session, the record's session, an AskUserQuestion `tool_use` whose input
     holds the record's question and no non-empty `answers`) exists, a later result entry for that id gives the same
     answer after `bare_label`, no later main-session AskUserQuestion holds a G3 question, and after the result no

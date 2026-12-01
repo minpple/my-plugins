@@ -1,4 +1,4 @@
-"""popup-log.py and lib/ma_popup.py: the popup `ask` and `answer` lines a hook writes on Claude Code (docs/specs/run-log.md).
+"""popup-log.py and lib/ma_popup.py: the popup `ask` and `answer` lines a hook writes on Claude Code (docs/specs/my-agent/run-log.md).
 
 The hook inputs follow the structure of real popup entries of a session (`tool_input.questions[]` with `question`,
 `header`, `multiSelect` and `options[].label`, a popup with several questions, `tool_response.answers` as question text

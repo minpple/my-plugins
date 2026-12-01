@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The work branch and the task worktree of a dev task (docs/specs/gates-g3.md, "Task branch cleanup after the commit").
+"""The work branch and the task worktree of a dev task (docs/specs/my-agent/gates-g3.md, "Task branch cleanup after the commit").
 
 usage: task-branch.py worktree --location TASK_LOCATION --task-id ID
        task-branch.py cleanup  --location TASK_LOCATION --task TASK_FOLDER

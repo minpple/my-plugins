@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Plugin hook (hooks.json, PreToolUse: Bash, Read, Grep, Glob and MCP tools; every tool on Antigravity): apply the
-`ask` and `deny` rules of `permissions/permissions.json` while a task is active (docs/specs/gates-guards.md, "Permission guard").
+`ask` and `deny` rules of `permissions/permissions.json` while a task is active (docs/specs/my-agent/gates-guards.md, "Permission guard").
 
 A plugin cannot ship permission rules, and rules merged into the user settings would act in every session. This hook
 reads the list and gives the verdict itself, so the rules act only during a my-agent task: for a call of the session
@@ -23,7 +23,7 @@ Verdicts: a `deny` rule is a deny and wins over any ask; an `ask` rule is a G2 a
 On Codex and Antigravity a subagent's ask (a call with `agent_id`) is a deny, as nobody can answer it there (the text
 says L1 handles the action); a main-session ask is exit 2 with a G2 `ask` line on Codex and `force_ask` on Antigravity.
 
-The one exception to "every `git commit` asks" (docs/specs/gates-g3.md, "Commit after G3"; Q49), on Claude Code only (the G3
+The one exception to "every `git commit` asks" (docs/specs/my-agent/gates-g3.md, "Commit after G3"; Q49), on Claude Code only (the G3
 record is neither read nor used on another host): after the deny rules and in front of the ask rules, a commit-shaped
 Bash command while the G3 record `g3-answer.json` is live (the person's counted popup answer, written by the hook
 `g3-answer.py`) gets `allow` when `ma_g3.evidence` holds (a qualifying `git commit -m '…'`, this task and session, no
@@ -163,7 +163,7 @@ def output(decision: str, reason: str) -> dict:
 
 
 def g3_commit(inp: dict, active):
-    """The person's G3 answer approves one commit (docs/specs/gates-g3.md, Q49): for a commit-shaped Bash command while the
+    """The person's G3 answer approves one commit (docs/specs/my-agent/gates-g3.md, Q49): for a commit-shaped Bash command while the
     record `g3-answer.json` is live, test the evidence (`ma_g3.evidence`) and use the record up (`allowed` when it held,
     else `asked`: the first commit attempt after the answer uses it up, and the reason the evidence gave is kept as
     `used.why`). Returns an `allow` output only when the evidence held and the record was marked used; None otherwise, so

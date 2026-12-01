@@ -1,8 +1,8 @@
-"""What a Bash command line writes, reads, or copies from (docs/specs/gates-guards.md, docs/specs/agents.md, "Bash for L2 judges",
-docs/specs/security.md, "limiting read paths too", "Inline interpreter code"). Best effort by design: the forms it knows are pinned case
+"""What a Bash command line writes, reads, or copies from (docs/specs/my-agent/gates-guards.md, docs/specs/my-agent/agents.md, "Bash for L2 judges",
+docs/specs/my-agent/security.md, "limiting read paths too", "Inline interpreter code"). Best effort by design: the forms it knows are pinned case
 by case in tests/test_bash.py. `write_targets` does not read inline interpreter code (`python3 -c`, a heredoc fed to
 `node`); `interpreter_writes` reads it, for scope-guard only (the other hooks keep `write_targets` as it is). The
-contents of a script file (`python3 tool.py`, `-m mod`) stay outside both: the accepted risk of docs/specs/security.md, "remaining risk".
+contents of a script file (`python3 tool.py`, `-m mod`) stay outside both: the accepted risk of docs/specs/my-agent/security.md, "remaining risk".
 What it cannot follow
 (command substitution outside single quotes, a heredoc left open, a `cd` to a variable, a symlink made and written
 through in one command) fails closed: None. A variable is followed only when `NAME=<literal>` is a bare assignment that
@@ -512,7 +512,7 @@ def _git_sub(args: List[str]):
 
 
 def _git_mutating(args: List[str]) -> bool:
-    """True unless the git command is a known read (an allowlist, docs/specs/agents.md, "Bash for L2 judges"): `-c` and `--exec-path`
+    """True unless the git command is a known read (an allowlist, docs/specs/my-agent/agents.md, "Bash for L2 judges"): `-c` and `--exec-path`
     can run code, `--output` writes a file."""
     sub, rest, opts = _git_sub(args)
     if any(o in ('-c', '--config-env') or o.startswith(('--exec-path', '--config-env=')) for o in opts):
@@ -819,7 +819,7 @@ def write_targets(cmd: str, cwd: Path, read_git_only: bool = False) -> Optional[
     return out
 
 
-# Inline interpreter code (docs/specs/security.md, "Inline interpreter code"). Only scope-guard calls `interpreter_writes`;
+# Inline interpreter code (docs/specs/my-agent/security.md, "Inline interpreter code"). Only scope-guard calls `interpreter_writes`;
 # nothing above this line knows of it.
 INTERPRETER = re.compile(r'python|node|ruby|perl')
 HEREDOC_MARK = '__MAHEREDOC%d__'
@@ -2447,7 +2447,7 @@ def _written(raw: List[str]) -> str:
 
 
 def git_forms(cmd: str) -> List[GitForm]:
-    """The dangerous `git push` and `git commit` forms in `cmd` (the check of docs/specs/gates-guards.md, "Git guard"), every one
+    """The dangerous `git push` and `git commit` forms in `cmd` (the check of docs/specs/my-agent/gates-guards.md, "Git guard"), every one
     found, in order; [] when there is none (also for an empty command and one with no git). Deny: a force option in
     any position or cluster, a `+` refspec, `--mirror`, the forms that delete remote refs, `commit -n`, the long
     hook-skipping option on any subcommand, a hooks-path override (a config option, or `GIT_CONFIG_KEY_<n>` /

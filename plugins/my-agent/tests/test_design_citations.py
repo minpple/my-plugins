@@ -1,6 +1,7 @@
 """The design files carry no section numbers, and a citation of a design file or section names what exists.
 
-Two checks over the design files (`docs/specs/`) and every other tracked file except the record folders:
+Two checks over the design files (`docs/specs/<plugin>/`, and the index `docs/specs/README.md`) and every other tracked
+file except the record folders:
 - the number scanner flags a design section number standing as a reference (`architecture 4.5`, `(4.4)`, `§6`);
 - the citation check flags a cited design file that does not exist and a quoted title that is not a section title
   of the cited file. A section title is a heading, or a bold label that opens a paragraph, list item or table row.
@@ -15,15 +16,17 @@ from pathlib import Path
 from helpers import REPO
 
 ROOT = REPO.parent.parent                        # the repository root
-SPECS = REPO.parent.parent / 'docs' / 'specs'    # the design files
-README = SPECS / 'README.md'
+SPECS = REPO.parent.parent / 'docs' / 'specs'    # the design files: one folder per plugin, and the index
+MY_AGENT = SPECS / 'my-agent'                    # the my-agent design files
+INDEX = SPECS / 'README.md'                      # the index of the plugin folders
+README = MY_AGENT / 'README.md'                  # the file table of my-agent
 DESIGN_FILES = [
     'overview.md', 'platform-facts.md', 'steps-and-profiles.md', 'gates.md', 'gates-guards.md', 'gates-g3.md',
     'agents.md', 'delegation.md', 'file-layout.md', 'skill-layout.md', 'run-log.md', 'monitor.md',
     'blueprint-and-coder-notes.md', 'failure-handling.md', 'change-requests.md', 'resume-and-task-location.md',
     'maintenance.md', 'security.md', 'testing.md', 'hosts.md', 'out-of-scope.md',
 ]
-SKIPPED_FOLDERS = ('docs/decisions/', 'docs/backlog/', 'docs/archive/', 'docs/specs/')
+SKIPPED_FOLDERS = ('docs/decisions/', 'docs/backlog/', 'docs/archive/')     # and the plugin folders of docs/specs/
 FOREIGN_SPECS = ('plugins/my-scaffold/',)          # names the `docs/specs/` of another project
 THIS_FILE = 'plugins/my-agent/tests/test_design_citations.py'     # holds the old forms as planted data
 
@@ -65,7 +68,7 @@ LIST_OR_ROW_MARK = re.compile(r'^\s*(?:[-*+]\s+|\d+[.)]\s+|\|\s*)*')
 SVG_TAG = re.compile(r'<(?:svg|path|rect|circle|line|polyline|polygon|ellipse|g|use)\b[^>]*>')
 SECTION_NUMBER = re.compile(r'(?<![\d.vV$A-Za-z])4\.(?:1[0-5]|[1-9])(?:\.[1-9])*(?![\d%])(?!\.\d)')
 ANCHORED_NUMBER = re.compile(r'(?i:architecture(?:\s+doc(?:ument)?)?\s*|§\s*|\b(?:section|chapter)\s+)(?:0|2|5|6)(?!\d|\.\d)')
-OUTSIDE_CITATION = re.compile(r'docs/specs/([A-Za-z0-9_-]+)\.md`?((?:,\s*"[^"\n]+")*)')
+OUTSIDE_CITATION = re.compile(r'docs/specs/((?:[A-Za-z0-9_-]+/)?[A-Za-z0-9_-]+)\.md`?((?:,\s*"[^"\n]+")*)')
 INSIDE_CITATION = re.compile(r'(?<![/\w-])([A-Za-z0-9_-]+)\.md`?((?:,\s*"[^"\n]+")+)')
 QUOTED = re.compile(r'"([^"]+)"')
 
@@ -124,28 +127,36 @@ def number_problems(label, text):
             for n, line in enumerate(text.splitlines(), 1) if number_hits(line)]
 
 
-def citation_problems(label, text, specs_dir):
-    """The cited design files and quoted titles in `text` that do not exist in `specs_dir`.
+def in_plugin_folder(rel):
+    """A file under `docs/specs/<plugin>/`; the index `docs/specs/README.md` sits in no plugin folder."""
+    return rel.startswith('docs/specs/') and rel.count('/') > 2
 
-    Outside `docs/specs/` the form is `docs/specs/<file>.md[, "<title>"...]`; inside, a bare `<file>.md, "<title>"`.
+
+def citation_problems(label, text, specs_dir):
+    """The cited design files and quoted titles in `text` that do not exist under `specs_dir` (the `docs/specs` root).
+
+    Outside a plugin folder the form is `docs/specs/<plugin>/<file>.md[, "<title>"...]` (the index is
+    `docs/specs/README.md`); inside a plugin folder, a bare `<file>.md, "<title>"` of the file's own folder.
     """
-    inside = label.startswith('docs/specs/')
+    inside = in_plugin_folder(label)
     pattern = INSIDE_CITATION if inside else OUTSIDE_CITATION
+    folder = label.split('/')[2] if inside else ''
     found = []
     for m in pattern.finditer(text):
         name, chain = m.group(1), m.group(2)
         where = '%s:%d' % (label, text.count('\n', 0, m.start()) + 1)
-        path = os.path.join(str(specs_dir), name + '.md')
+        path = os.path.join(str(specs_dir), folder, name + '.md')
         if not os.path.isfile(path):
             found.append('%s: %s%s.md: no such design file' % (where, '' if inside else 'docs/specs/', name))
             continue
+        shown = '%s%s.md' % ('' if inside else 'docs/specs/', name)
         titles = None
         for title in QUOTED.findall(chain):
             if titles is None:
                 with open(path, encoding='utf-8') as f:
                     titles = section_titles(f.read())
             if title not in titles:
-                found.append('%s: %s.md, "%s": no such title in %s.md' % (where, name, title, name))
+                found.append('%s: %s, "%s": no such title in %s' % (where, shown, title, shown))
     return found
 
 
@@ -155,12 +166,12 @@ def normalised(text):
 
 
 def problems_in(rel, text, specs_dir):
-    """Number and citation problems of one file; inside `docs/specs/` the bare `<file>.md, "<title>"` form counts."""
+    """Number and citation problems of one file; inside a plugin folder the bare `<file>.md, "<title>"` form counts."""
     return number_problems(rel, text) + citation_problems(rel, text, specs_dir)
 
 
 def spec_texts():
-    return {name: (SPECS / name).read_text(encoding='utf-8') for name in DESIGN_FILES}
+    return {name: (MY_AGENT / name).read_text(encoding='utf-8') for name in DESIGN_FILES}
 
 
 def spec_texts_with_readme():
@@ -170,11 +181,13 @@ def spec_texts_with_readme():
 
 
 def outside_texts():
-    """(repo-relative path, text) of every tracked file outside the skipped folders that decodes as UTF-8."""
+    """(repo-relative path, text) of every tracked file outside the skipped folders that decodes as UTF-8.
+
+    The index `docs/specs/README.md` is read here; the plugin folders of `docs/specs/` are skipped."""
     raw = subprocess.run(['git', 'ls-files', '-z'], cwd=str(ROOT), check=True, stdout=subprocess.PIPE).stdout
     out = []
     for rel in raw.decode('utf-8').split('\0'):
-        if not rel or rel.startswith(SKIPPED_FOLDERS) or rel == THIS_FILE:
+        if not rel or rel.startswith(SKIPPED_FOLDERS) or in_plugin_folder(rel) or rel == THIS_FILE:
             continue
         path = os.path.join(str(ROOT), rel)
         if not os.path.isfile(path):
@@ -189,7 +202,7 @@ def outside_texts():
 
 class HeadingTest(unittest.TestCase):
     def test_no_design_heading_starts_with_a_number(self):
-        hits = ['docs/specs/%s:%d: %s' % (name, n, '#' * level + ' ' + title)
+        hits = ['docs/specs/my-agent/%s:%d: %s' % (name, n, '#' * level + ' ' + title)
                 for name, text in spec_texts_with_readme().items()
                 for n, level, title in headings(text) if title[:1].isdigit()]
         self.assertEqual(hits, [], '\n' + '\n'.join(hits))
@@ -204,7 +217,7 @@ class HeadingTest(unittest.TestCase):
 class DesignFilesTest(unittest.TestCase):
     def test_no_section_number_in_design_files(self):
         hits = [p for name, text in spec_texts_with_readme().items()
-                for p in problems_in('docs/specs/' + name, text, SPECS) if ': no such' not in p]
+                for p in problems_in('docs/specs/my-agent/' + name, text, SPECS) if ': no such' not in p]
         self.assertEqual(hits, [], '\n' + '\n'.join(hits))
 
     def test_part_of_names_gates_md(self):
@@ -218,6 +231,11 @@ class OutsideTest(unittest.TestCase):
         hits = [p for rel, text in outside_texts() for p in number_problems(rel, text)]
         self.assertEqual(hits, [], '\n' + '\n'.join(hits))
 
+    def test_the_index_is_read_with_the_outside_form(self):
+        rels = [rel for rel, _text in outside_texts()]
+        self.assertIn('docs/specs/README.md', rels)
+        self.assertEqual([r for r in rels if in_plugin_folder(r)], [])
+
 
 class ScannerTest(unittest.TestCase):
     def test_scanner_flags_every_old_form(self):
@@ -226,7 +244,7 @@ class ScannerTest(unittest.TestCase):
             '"""4.7.5:', '# 4.12:', 'Named in 4.4 as', '4.12 secret blocking', 'the 4.3 table', '4.5.1 / 4.7.2',
             "'arch 4.2'", 'design section 4.13', '의 4.14절', '| 4.8.1 |', 'Part of 4.4', '(4.5, 4.12)',
             'architecture 4.5', 'architecture doc 4.7.4', '§6', 'section 4.14', 'in the 4.7.2 format',
-            'docs/specs/run-log.md (4.7.2)', 'docs/specs/ (4.15)', '(design v0.18, 4.5)',
+            'docs/specs/my-agent/run-log.md (4.7.2)', 'docs/specs/ (4.15)', '(design v0.18, 4.5)',
             'architecture 4.5 "read and write path limits", 4.12 "limiting read paths too"',
             'architecture 0', 'architecture 2', 'section 5', 'Section 6', '§0', '(architecture 4.4 G3, P11)',
             '(chapter 5)', 'Chapter 2',
@@ -259,39 +277,53 @@ class CitationTest(unittest.TestCase):
         hits = [p for rel, text in citing_files() for p in citation_problems(rel, normalised(text), SPECS)
                 if ': no such title' in p]
         hits += [p for name, text in spec_texts_with_readme().items()
-                 for p in citation_problems('docs/specs/' + name, text, SPECS) if ': no such' in p]
+                 for p in citation_problems('docs/specs/my-agent/' + name, text, SPECS) if ': no such' in p]
         self.assertEqual(hits, [], '\n' + '\n'.join(hits))
 
     def test_check_flags_planted_mistakes(self):
         with tempfile.TemporaryDirectory() as tmp:
             specs = os.path.join(tmp, 'docs', 'specs')
-            os.makedirs(specs)
-            with open(os.path.join(specs, 'a.md'), 'w', encoding='utf-8') as f:
+            os.makedirs(os.path.join(specs, 'my-agent'))
+            with open(os.path.join(specs, 'my-agent', 'a.md'), 'w', encoding='utf-8') as f:
                 f.write('# Title A\n\n### Agent definitions (`agents/` in the level folders)\n\n'
                         '**Permission guard:** the rule\n\n- **Plan gaps** and more\n\n| **Row label** | x |\n')
-            with open(os.path.join(specs, 'README.md'), 'w', encoding='utf-8') as f:
+            with open(os.path.join(specs, 'my-agent', 'README.md'), 'w', encoding='utf-8') as f:
                 f.write('# Readme\n')
+            with open(os.path.join(specs, 'README.md'), 'w', encoding='utf-8') as f:
+                f.write('# Index\n')
 
             def check(rel, text):
                 return citation_problems(rel, normalised(text), Path(specs))
 
             outside = 'note.py'
-            wrong_file = check(outside, 'x = "docs/specs/no-such.md"\n')
+            wrong_file = check(outside, 'x = "docs/specs/my-agent/no-such.md"\n')
             self.assertEqual(len(wrong_file), 1, wrong_file)
-            self.assertIn('note.py:1: docs/specs/no-such.md: no such design file', wrong_file[0])
-            wrong_title = check(outside, '# docs/specs/a.md, "Not a title"\n')
+            self.assertIn('note.py:1: docs/specs/my-agent/no-such.md: no such design file', wrong_file[0])
+            old_path = check(outside, 'x = "docs/specs/a.md"\n')       # a.md exists only in the plugin folder
+            self.assertEqual(len(old_path), 1, old_path)
+            self.assertIn('note.py:1: docs/specs/a.md: no such design file', old_path[0])
+            other_folder = check(outside, 'x = "docs/specs/other/a.md"\n')
+            self.assertEqual(len(other_folder), 1, other_folder)
+            self.assertIn('note.py:1: docs/specs/other/a.md: no such design file', other_folder[0])
+            wrong_title = check(outside, '# docs/specs/my-agent/a.md, "Not a title"\n')
             self.assertEqual(len(wrong_title), 1, wrong_title)
-            self.assertIn('no such title in a.md', wrong_title[0])
-            self.assertEqual(len(check(outside, 'docs/specs/a.md, "Agent"\n')), 1)         # a title start alone
-            self.assertEqual(len(check(outside, 'docs/specs/a.md, "agent definitions"\n')), 1)   # case-sensitive
-            for ok in ('docs/specs/a.md, "Agent definitions (`agents/` in the level folders)"',
-                       'docs/specs/a.md, "Agent definitions"', 'docs/specs/a.md, "Permission guard"',
-                       '`docs/specs/a.md`, "Plan gaps"', 'docs/specs/a.md, "Title A", "Row label"',
-                       'docs/specs/a.md and docs/specs/README.md', 'docs/specs/*.md and docs/specs/<file>.md',
-                       'docs/specs/a.md, \\"Permission guard\\"', 'docs/specs/a.md, &quot;Plan gaps&quot;'):
+            self.assertIn('docs/specs/my-agent/a.md, "Not a title": no such title in docs/specs/my-agent/a.md',
+                          wrong_title[0])
+            self.assertEqual(len(check(outside, 'docs/specs/my-agent/a.md, "Agent"\n')), 1)         # a title start alone
+            self.assertEqual(len(check(outside, 'docs/specs/my-agent/a.md, "agent definitions"\n')), 1)   # case-sensitive
+            self.assertEqual(len(check(outside, 'docs/specs/my-agent/a.md, "Nope"\n')), 1)
+            for ok in ('docs/specs/my-agent/a.md, "Agent definitions (`agents/` in the level folders)"',
+                       'docs/specs/my-agent/a.md, "Agent definitions"', 'docs/specs/my-agent/a.md, "Permission guard"',
+                       '`docs/specs/my-agent/a.md`, "Plan gaps"', 'docs/specs/my-agent/a.md, "Title A", "Row label"',
+                       'docs/specs/my-agent/a.md and docs/specs/README.md and docs/specs/my-agent/README.md',
+                       'docs/specs/*.md and docs/specs/my-agent/*.md and docs/specs/<file>.md', '"docs/specs/**"',
+                       'docs/specs/my-agent/a.md, \\"Permission guard\\"',
+                       'docs/specs/my-agent/a.md, &quot;Plan gaps&quot;'):
                 self.assertEqual(check(outside, ok + '\n'), [], ok)
-            self.assertEqual(len(check(outside, 'docs/specs/a.md, "Title A", "Nope"\n')), 1)
-            inside = 'docs/specs/b.md'
+            self.assertEqual(len(check(outside, 'docs/specs/my-agent/a.md, "Title A", "Nope"\n')), 1)
+            self.assertEqual(len(check('docs/specs/README.md', 'See docs/specs/my-agent/no-such.md.\n')), 1)
+            self.assertEqual(check('docs/specs/README.md', 'See docs/specs/my-agent/a.md, "Plan gaps".\n'), [])
+            inside = 'docs/specs/my-agent/b.md'
             wrong_inside = check(inside, 'See a.md, "Wrong" for it.\n')
             self.assertEqual(len(wrong_inside), 1, wrong_inside)
             self.assertIn('a.md, "Wrong": no such title in a.md', wrong_inside[0])
@@ -304,7 +336,7 @@ class CitationTest(unittest.TestCase):
 class ReaderListTest(unittest.TestCase):
     def test_claude_md_names_this_reader(self):
         with open(os.path.join(str(ROOT), 'CLAUDE.md'), encoding='utf-8') as f:
-            rows = [line for line in f.read().splitlines() if line.startswith('| `docs/specs/*.md`')]
+            rows = [line for line in f.read().splitlines() if line.startswith('| `docs/specs/my-agent/*.md`')]
         self.assertEqual(len(rows), 1, rows)
         self.assertIn('test_design_citations', rows[0])
 

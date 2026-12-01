@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Plugin hook (hooks.json, PreToolUse: Bash|Edit|Write|NotebookEdit): commit or deliver only on fresh verdicts
-(docs/specs/gates-g3.md, "Verdict freshness"; P11); also the main session's write guard for the check record (docs/specs/gates-guards.md, "Record deny").
+(docs/specs/my-agent/gates-g3.md, "Verdict freshness"; P11); also the main session's write guard for the check record (docs/specs/my-agent/gates-guards.md, "Record deny").
 
 Runs in every session where the plugin is on, so it first narrows down: no task found passes (a `.active` without
 `task:` warns, before the session check); a `.active` whose `session:` differs from the input `session_id` (both set)
 passes. Then the G3 record deny below, for the main session and for subagents alike; only then a call from inside a
 subagent (`agent_id` in the input) passes.
 
-G3 record deny (docs/specs/gates-g3.md, "Record deny for the G3 answer"; Q49): a call that writes `<task folder>/g3-answer.json`
+G3 record deny (docs/specs/my-agent/gates-g3.md, "Record deny for the G3 answer"; Q49): a call that writes `<task folder>/g3-answer.json`
 or runs the hook `g3-answer.py` is denied (`ma_g3.RECORD_DENY`); so is a Bash command whose write targets cannot be told
 while the person's G3 answer is unused (`ma_g3.UNKNOWN_DENY`, `ma_g3.deny_reason`). Each deny writes one `guard:` line
 (`agent=main`, or the subagent's type and id); a failed write never changes the decision. The `checks.md` deny and the
@@ -35,7 +35,7 @@ Applies while a task is active, to a `git commit` and to the G3 deliver: any wri
 `Verdict: ALL PASS` and `review.md` starting
 `BLOCKER 0`, both no older than the newest changed file: git changes outside `<task_dir>/`, plus the task folder's
 `work/` (and `deliverable/` when the deliver leaves the task folder; a copy into `deliverable/` does not count the
-copies made just before it). The project blueprint folder (`docs/blueprint/`, docs/specs/blueprint-and-coder-notes.md, "Project blueprint") does not count: the writer updates
+copies made just before it). The project blueprint folder (`docs/blueprint/`, docs/specs/my-agent/blueprint-and-coder-notes.md, "Project blueprint") does not count: the writer updates
 it after G3 from the judged files. A `verify.md` older than a change is accepted when `review.md` is newer than every change
 and has `## Applied after review`. No `.active`, or another command → exit 0 at once (a `.active` without `task:`
 prints a warning, C9). Any error → exit 2 (blocked).

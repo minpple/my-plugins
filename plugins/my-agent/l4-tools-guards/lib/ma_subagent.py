@@ -1,5 +1,5 @@
 """Subagent `stop:` lines: transcript sums, the line's fields, and the sweep for agents that end without
-SubagentStop (docs/specs/run-log.md).
+SubagentStop (docs/specs/my-agent/run-log.md).
 
 An agent that ends at maxTurns gets no SubagentStop (probe r4/r7). Its meta file
 `<claude projects>/<project>/<session>/subagents/agent-<id>.meta.json` then says `"finished": true` and
@@ -69,7 +69,7 @@ def _entries(path, since=None):
 
 def unit_of(path) -> str:
     """The work unit (`u1`) named on a `Work unit:` line of the run's first prompt, or the background question
-    (`b2`) of a `Background question:` line, or None (docs/specs/resume-and-task-location.md)."""
+    (`b2`) of a `Background question:` line, or None (docs/specs/my-agent/resume-and-task-location.md)."""
     for e in _entries(path):
         msg = e.get('message') if e.get('type') == 'user' else None
         if not isinstance(msg, dict):

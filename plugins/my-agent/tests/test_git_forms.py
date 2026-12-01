@@ -1,4 +1,4 @@
-"""ma_bash.git_forms: the git push and commit forms the git guard judges (docs/specs/gates-guards.md, "Git guard"). The hook-skipping
+"""ma_bash.git_forms: the git push and commit forms the git guard judges (docs/specs/my-agent/gates-guards.md, "Git guard"). The hook-skipping
 option is built from two halves: a Bash command line that carries the literal is denied by the old user patterns."""
 import shlex
 import unittest
@@ -684,7 +684,7 @@ class CommandPositionTest(unittest.TestCase):
         self.assertEqual(verdicts('git push origin { ' + FORCE), ['deny'])      # the word after `{` is judged
 
     def test_the_remaining_limits(self):
-        """Named in docs/specs/gates-guards.md as not judged: the string is no word of a command the tokenizer can see, or the program that
+        """Named in docs/specs/my-agent/gates-guards.md as not judged: the string is no word of a command the tokenizer can see, or the program that
         runs it is not on its list. Each gives no verdict; a change that reads one must change the limits sentence."""
         quoted = shlex.quote(GIT_F)
         for cmd in ['stdbuf -oL ' + GIT_F, 'ionice -c 3 ' + GIT_F, 'caffeinate ' + GIT_F, 'watch ' + GIT_F,
@@ -784,7 +784,7 @@ class LoneBraceTest(unittest.TestCase):
         self.assertNone(['echo x } always { ' + GIT_F + ' }', 'echo } ' + GIT_F, 'git push origin } main'])
 
     def test_the_false_denies_that_remain_are_these(self):
-        """Named in docs/specs/gates-guards.md. The zsh short forms are read where bash reads an argument, and a lone `}` after a command in an
+        """Named in docs/specs/my-agent/gates-guards.md. The zsh short forms are read where bash reads an argument, and a lone `}` after a command in an
         open group is read as its closer as well: a line of these shapes that only prints text is denied."""
         for cmd in ['if echo { ' + GIT_F + ' }; then true; fi', 'for x in a { ' + GIT_F, 'while echo { ' + GIT_F,
                     '{ echo } ' + GIT_F + '; }']:

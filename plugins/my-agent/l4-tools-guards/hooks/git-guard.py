@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Plugin hook (hooks.json, PreToolUse: Bash): judge `git push` and `git commit` forms from the parsed command
-(docs/specs/gates-guards.md, "Git guard").
+(docs/specs/my-agent/gates-guards.md, "Git guard").
 
 The pattern deny rules match text and act on Claude Code only after a hand merge. This hook reads the command as the
 `ma_bash` tokenizer does (`git_forms`: prefix words, git global options, `sh -c` bodies, command substitutions), so a

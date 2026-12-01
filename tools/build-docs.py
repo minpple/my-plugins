@@ -7,7 +7,7 @@ usage: build-docs.py            write docs/architecture.html (and docs/.nojekyll
 Everything on the page is read from the plugin's own files: plugin.json, the agent definitions, SKILL.md, the phase
 and profile files, hooks.json, permissions.json, the L4 scripts and lib docstrings, `ma_schema` (formats),
 scope-guard's `rules()` (read and write scopes) and, for what has no runtime form (the level table, L1's four
-components, the 8-step table, the gate table), the design files in docs/specs/ (DESIGN_FILES, read in that
+components, the 8-step table, the gate table), the design files in docs/specs/my-agent/ (DESIGN_FILES, read in that
 order as one text). ARTIFACTS, STEP_RULES and L1_SOURCES below
 only say where to look; a heading that cannot be found stops the build, so a renamed heading shows up at once.
 The page itself (tools/docs-template.html) is static: no server, no network.
@@ -27,8 +27,8 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 PLUGIN = REPO / 'plugins' / 'my-agent'
 L4 = PLUGIN / 'l4-tools-guards'
-DESIGN = REPO / 'docs' / 'specs'
-# The design files in reading order (the table in docs/specs/README.md).
+DESIGN = REPO / 'docs' / 'specs' / 'my-agent'
+# The design files in reading order (the table in docs/specs/my-agent/README.md).
 DESIGN_FILES = ('overview.md', 'platform-facts.md', 'steps-and-profiles.md', 'gates.md', 'gates-guards.md', 'gates-g3.md',
                 'agents.md', 'delegation.md', 'file-layout.md', 'skill-layout.md', 'run-log.md',
                 'monitor.md', 'blueprint-and-coder-notes.md',
@@ -47,7 +47,7 @@ NEW_TASK = 'l1-orchestration/new-task.md'   # Flags and Intake: the procedure fi
 PROFILES = ('general', 'research', 'dev')
 LOC, TASK = Path('/LOC'), Path('/LOC/.my-agent/TASK')   # stand-ins for scope-guard's rules()
 
-# Task-folder files (the tree in docs/specs/file-layout.md) → steps, who writes, where the format is written down.
+# Task-folder files (the tree in docs/specs/my-agent/file-layout.md) → steps, who writes, where the format is written down.
 # A source is (file relative to the plugin, kind, key): kind 'h' = heading, 'b' = bold paragraph title,
 # 'fence' = the fenced block holding `key`, 'item' = numbered list item under heading key[0] starting with key[1],
 # 'doc' = a Python file's docstring.
@@ -106,7 +106,7 @@ STEP_RULES = {
     'R': [('l1-orchestration/retro.md', 'Retrospective')],
 }
 
-# Where each L1 component's rules are written (besides the steps it leads in the table of docs/specs/steps-and-profiles.md).
+# Where each L1 component's rules are written (besides the steps it leads in the table of docs/specs/my-agent/steps-and-profiles.md).
 L1_SOURCES = {
     'Router': [(SKILL, 'h', 'Arguments'), (NEW_TASK, 'h', 'Flags')],
     'Orchestrator': [(SKILL, 'h', 'Phase files'), (SKILL, 'h', 'Procedure files'), (SKILL, 'h', 'Change requests'),
@@ -443,7 +443,7 @@ def agents(sg) -> list:
 
 
 def mermaid_levels(arch_42: str) -> dict:
-    """{L1: {title, comps: [(name, sub)]}} from the flowchart in docs/specs/overview.md."""
+    """{L1: {title, comps: [(name, sub)]}} from the flowchart in docs/specs/my-agent/overview.md."""
     block = re.search(r'```mermaid\n(.*?)```', arch_42, re.S).group(1)
     out, cur = {}, None
     for line in block.splitlines():
@@ -565,7 +565,7 @@ def profiles() -> dict:
         out[p] = {'title': title, 'intro': md(intro), 'file': rel(f),
                   'rules': [[inline(a), inline(b)] for a, b in rules[1:]],
                   'agents': [[inline(c) for c in r] for r in used[1:]],
-                  # the page finds an agent's steps by the step number of docs/specs/steps-and-profiles.md, so the step IDs (1A-4B) become 1-8 here
+                  # the page finds an agent's steps by the step number of docs/specs/my-agent/steps-and-profiles.md, so the step IDs (1A-4B) become 1-8 here
                   'used': {re.search(r'my-agent:([\w-]+)', r[0]).group(1):
                            [inline(re.sub(r'\b[1-4][AB]\b', lambda m: str(ma_schema.step_index(m.group(0))), r[1])),
                             inline(r[2])]
@@ -574,7 +574,7 @@ def profiles() -> dict:
 
 
 def tree_files(arch: str) -> list:
-    """(name, comment) of the task-folder entries in the file layout of docs/specs/file-layout.md."""
+    """(name, comment) of the task-folder entries in the file layout of docs/specs/my-agent/file-layout.md."""
     block = re.search(r'```text\n(~/dev/my-plugins.*?)```', cut(arch, 'File layout', 'file-layout.md', 3), re.S).group(1)
     lines = block.splitlines()
     start = next(i for i, l in enumerate(lines) if l.startswith('<task project>/<task_dir>/'))

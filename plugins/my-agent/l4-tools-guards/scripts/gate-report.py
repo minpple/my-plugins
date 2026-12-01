@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Gate decision tally and report copy for the retrospective (docs/specs/maintenance.md).
+"""Gate decision tally and report copy for the retrospective (docs/specs/my-agent/maintenance.md).
 
 usage: gate-report.py tally [--cwd DIR] [--data-dir DIR] [--task-dir DIR]   print the decision table, counters and cost/tokens per stretch of the
                                           active task's run-log, and save them to <task>/gate-tally.md

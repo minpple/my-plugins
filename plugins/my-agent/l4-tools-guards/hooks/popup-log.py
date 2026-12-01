@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Plugin hook (hooks.json, PreToolUse and PostToolUse: AskUserQuestion): write the run-log `ask` and `answer` lines of
-a popup the task's main session shows (docs/specs/run-log.md).
+a popup the task's main session shows (docs/specs/my-agent/run-log.md).
 
 usage: popup-log.py pre|post   (hook input JSON on stdin)
 

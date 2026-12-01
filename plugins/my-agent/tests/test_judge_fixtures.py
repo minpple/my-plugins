@@ -1,4 +1,4 @@
-"""Judge fixtures for the check record (docs/specs/testing.md, "Judge checks"): a stale record and a record that
+"""Judge fixtures for the check record (docs/specs/my-agent/testing.md, "Judge checks"): a stale record and a record that
 disagrees with its log, both with an expected verifier FAIL (scope criterion 11), and three fixtures on a project
 with a document (docs-only round: PASS from carried lines; document and code together: FAIL; README only: FAIL).
 Free: no paid run here."""

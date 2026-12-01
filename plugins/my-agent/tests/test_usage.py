@@ -1,4 +1,4 @@
-"""ma_usage, usage-snapshot.py and archive-tasks.py (docs/specs/resume-and-task-location.md, "Task records over time")."""
+"""ma_usage, usage-snapshot.py and archive-tasks.py (docs/specs/my-agent/resume-and-task-location.md, "Task records over time")."""
 import json
 import tempfile
 import unittest
