@@ -1,7 +1,7 @@
 """The G3 commit flow end to end: every PreToolUse hook that hooks.json selects for a call runs as a subprocess on a
 scratch dev task (approved plan, fresh verify.md and review.md, a live counted G3 record, a matching session
-transcript), in the order of the dev rules (docs/specs/my-agent/gates-guards.md, "Permission guard"; Q49; dev.md, accept.md "Blueprint
-update", gates.md "Check before anything leaves").
+transcript), in the order of the dev rules (docs/specs/my-agent/gates-guards.md, "Permission guard"; Q49; dev.md, retro.md "Project
+records", gates.md "Check before anything leaves").
 
 The honest flow must not use the record up: no command between the G3 answer and the commit is denied or asked by any
 hook, none counts as an earlier commit attempt, and then the commit gets `allow` from permission-guard alone."""
@@ -20,6 +20,8 @@ from test_g3_answer import SID, TASK, bash_entry, flow_commands, good_entries, r
 
 PLUGIN = L4.parent
 COMMIT = "git commit -m 'x' -m 'criteria: 1'"
+RECORD = ('# 001: x\n- Date: 2026-12-02\n- Status: accepted\n\n## Context\n\nc\n\n## Decision\n\nd\n\n'
+          '## Alternatives considered\n\na\n\n## Consequences\n\nq\n')
 
 
 def selected(tool) -> list:
@@ -46,8 +48,8 @@ class FlowTest(unittest.TestCase):
         self.t0 = time.time() - 1000
         for name in ('a', 'b'):
             self.file(self.L / name, 'x', 0)
-        (self.L / 'docs' / 'blueprint').mkdir(parents=True)
-        self.file(self.L / 'docs' / 'blueprint' / 'decisions.md', '# Decisions\n', 0)
+        (self.L / 'docs' / 'decisions').mkdir(parents=True)
+        (self.L / 'docs' / 'backlog').mkdir(parents=True)
         (self.T / 'plan.md').write_text('# Plan\n\n## Approval\n\n- Approved 2026-10-25 10:00 G1b\n', encoding='utf-8')
         self.file(self.T / 'verify.md', 'Verdict: ALL PASS\nRun: 1\n', 10)
         self.file(self.T / 'review.md', 'BLOCKER 0\n', 10)
@@ -100,10 +102,22 @@ class FlowTest(unittest.TestCase):
             for cmd in flow_commands(root, self.data, self.T, self.L):
                 with self.subTest(cmd=cmd):
                     self.step('Bash', {'command': cmd})
+        # the records step (docs/specs/my-agent/records-and-coder-notes.md, "Project records"): before, the writer's
+        # write through the guard, after
+        scripts = f'{PLUGIN}/l4-tools-guards/scripts'
+        args = f'--loc "{self.L}" --task "{self.T}" --data-dir "{self.data}"'
+        self.step('Bash', {'command': f'python3 "{scripts}/records.py" before {args}'})
+        records = lambda mode: run_script(L4 / 'scripts' / 'records.py', mode, '--loc', str(self.L), '--task', str(self.T),  # noqa: E731
+                                          '--data-dir', str(self.data), cwd=self.L, env=self.env)
+        self.assertEqual(records('before').returncode, 0)
+        self.assertTrue((self.T / 'records-before.json').is_file())
         writer = {'agent_id': 'a1', 'agent_type': 'my-agent:writer'}
-        blueprint = str(self.L / 'docs' / 'blueprint' / 'decisions.md')
-        self.step('Edit', {'file_path': blueprint, 'old_string': '# Decisions', 'new_string': '# Decisions\n- x'}, **writer)
-        self.step('Write', {'file_path': blueprint, 'content': '# Decisions\n- x\n'}, **writer)
+        record = self.L / 'docs' / 'decisions' / '001-x.md'
+        self.step('Write', {'file_path': str(record), 'content': RECORD}, **writer)
+        self.file(record, RECORD, 30)   # the write, after verify.md and review.md
+        self.step('Bash', {'command': f'python3 "{scripts}/records.py" after {args}'})
+        self.assertEqual(records('after').returncode, 0)
+        self.assertIn('docs/decisions/001-x.md', json.loads((self.T / 'records-step.json').read_text())['files'])
         self.assertIsNone(self.used())
         self.assertTrue(ma_g3.live(self.T))
         results = self.run_hooks('Bash', {'command': COMMIT}, tool_use_id='toolu_commit')

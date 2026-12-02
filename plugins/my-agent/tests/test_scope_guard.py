@@ -237,26 +237,64 @@ class ScopeGuardTest(unittest.TestCase):
         for f in ('scope.md', 'report-ko.json.bak', 'verify.md'):
             self.assertTrue(w(f), f)
 
-    def test_blueprint_folder_is_the_writers(self):
-        """docs/specs/my-agent/blueprint-and-coder-notes.md, "Project blueprint": only the writer writes `docs/blueprint/`; the coder, whose scope is the location, does not."""
-        page = self.L / 'docs' / 'blueprint' / 'features.md'
-        self.assertFalse(self.denied('my-agent:writer', 'Write', {'file_path': str(page)}))
-        self.assertFalse(self.denied('my-agent:writer', 'Edit', {'file_path': str(page), 'old_string': 'a',
-                                                                 'new_string': 'b'}))
-        self.assertTrue(self.denied('my-agent:writer', 'Write', {'file_path': str(self.L / 'docs' / 'other.md')}))
-        self.assertTrue(self.denied('my-agent:coder', 'Write', {'file_path': str(page)}))
-        self.assertFalse(self.denied('my-agent:coder', 'Write', {'file_path': str(self.L / 'docs' / 'other.md')}))
-        for agent in ('researcher', 'explorer', 'verifier', 'reviewer'):
-            self.assertTrue(self.denied(f'my-agent:{agent}', 'Write', {'file_path': str(page)}), agent)
-            self.assertFalse(self.denied(f'my-agent:{agent}', 'Read', {'file_path': str(page)}), agent)
+    def snapshot(self, T=None):
+        ((T or self.T) / 'records-before.json').write_text('{"dirs": [], "files": {}}', encoding='utf-8')
 
-    def test_no_blueprint_when_the_location_is_the_data_folder(self):
-        """A task outside any project (location = data folder) keeps no blueprint: the writer gets no extra root."""
+    def record_folders(self, *names):
+        for n in names:
+            (self.L / 'docs' / n).mkdir(parents=True, exist_ok=True)
+
+    def test_writer_writes_records_during_the_step(self):
+        """With the snapshot, the writer writes the two record folders and nothing else under docs/ (criterion 7)."""
+        self.record_folders('decisions', 'backlog')
+        self.snapshot()
+        for f in ('decisions/028-x.md', 'backlog/058-x.md'):
+            self.assertFalse(self.denied('my-agent:writer', 'Write', {'file_path': str(self.L / 'docs' / f)}), f)
+        self.assertFalse(self.denied('my-agent:writer', 'Edit', {'file_path': str(self.L / 'docs/backlog/README.md'),
+                                                                 'old_string': 'a', 'new_string': 'b'}))
+        self.assertTrue(self.denied('my-agent:writer', 'Write', {'file_path': str(self.L / 'docs' / 'other.md')}))
+        for agent in ('researcher', 'explorer', 'verifier', 'reviewer'):
+            self.assertTrue(self.denied(f'my-agent:{agent}', 'Write',
+                                        {'file_path': str(self.L / 'docs/decisions/028-x.md')}), agent)
+
+    def test_writer_has_no_records_before_the_step(self):
+        """Without the snapshot, both writes are denied (criterion 7)."""
+        self.record_folders('decisions', 'backlog')
+        for f in ('decisions/028-x.md', 'backlog/058-x.md'):
+            self.assertTrue(self.denied('my-agent:writer', 'Write', {'file_path': str(self.L / 'docs' / f)}), f)
+
+    def test_writer_does_not_create_a_missing_folder(self):
+        """A folder that does not exist is no write root (criterion 5)."""
+        self.record_folders('decisions')
+        self.snapshot()
+        self.assertFalse(self.denied('my-agent:writer', 'Write', {'file_path': str(self.L / 'docs/decisions/028-x.md')}))
+        self.assertTrue(self.denied('my-agent:writer', 'Write', {'file_path': str(self.L / 'docs/backlog/058-x.md')}))
+
+    def test_no_records_when_the_location_is_the_data_folder(self):
+        """A task outside any project (location = data folder) keeps no records: no extra root (criterion 5)."""
         data = self.root / 'agent-tasks'
         T = make_task(data, task=TASK, git=False)
-        page = data / 'docs' / 'blueprint' / 'features.md'
+        (data / 'docs' / 'decisions').mkdir(parents=True)
+        self.snapshot(T)
+        page = data / 'docs' / 'decisions' / '001-x.md'
         self.assertTrue(self.denied('my-agent:writer', 'Write', {'file_path': str(page)}, cwd=data))
         self.assertFalse(self.denied('my-agent:writer', 'Write', {'file_path': str(T / 'work' / 'n.md')}, cwd=data))
+
+    def test_writer_cannot_write_the_old_blueprint(self):
+        """`docs/blueprint/` is no write root any more, also during the step (criterion 6)."""
+        self.record_folders('decisions', 'backlog', 'blueprint')
+        page = self.L / 'docs' / 'blueprint' / 'decisions.md'
+        self.assertTrue(self.denied('my-agent:writer', 'Write', {'file_path': str(page)}))
+        self.snapshot()
+        self.assertTrue(self.denied('my-agent:writer', 'Write', {'file_path': str(page)}))
+
+    def test_coder_may_edit_records_as_planned_work(self):
+        """The coder in the main tree has no denial on the record folders, before or during the step (criterion 7)."""
+        self.record_folders('decisions', 'backlog')
+        for f in ('decisions/007-x.md', 'backlog/007-x.md'):
+            self.assertFalse(self.denied('my-agent:coder', 'Write', {'file_path': str(self.L / 'docs' / f)}), f)
+        self.snapshot()
+        self.assertFalse(self.denied('my-agent:coder', 'Write', {'file_path': str(self.L / 'docs/decisions/007-x.md')}))
 
     def scratch(self, sid='sess-1', slug='x-slug'):
         return Path('/tmp').resolve() / f'claude-{os.getuid()}' / slug / sid / 'scratchpad' / 'n.txt'
@@ -386,6 +424,7 @@ class ScopeGuardTest(unittest.TestCase):
         (W / 'src').mkdir(parents=True)
         (W / '.git').write_text(f"gitdir: {self.L / '.git' / 'worktrees' / 'agent-x'}\n")
         self.assertFalse(self.denied('my-agent:coder', 'Write', {'file_path': str(W / 'src/a.py')}, cwd=W))
+        self.assertFalse(self.denied('my-agent:coder', 'Write', {'file_path': str(W / 'docs/decisions/007-x.md')}, cwd=W))   # records: planned work (criterion 7)
         self.assertFalse(self.denied('my-agent:coder', 'Bash', {'command': 'touch src/b.py'}, cwd=W))
         self.assertTrue(self.denied('my-agent:coder', 'Write', {'file_path': str(self.L / 'src/a.py')}, cwd=W))
         self.assertTrue(self.denied('my-agent:coder', 'Write', {'file_path': str(records(self.L) / 'x/y')}, cwd=W))
@@ -635,7 +674,7 @@ class ScopeGuardTest(unittest.TestCase):
         with clean_task_env():
             make_task(loc, task=TASK, sub='notes/agent')
         r = self.rules_of({'CLAUDE_PLUGIN_OPTION_TASK_DIR': 'notes/agent'}, loc)
-        self.assertEqual(r.deny_write, [loc / 'notes/agent', loc / '.git', loc / '.claude', loc / 'docs/blueprint'])
+        self.assertEqual(r.deny_write, [loc / 'notes/agent', loc / '.git', loc / '.claude'])
         loc2 = self.root / 'third'
         with clean_task_env():
             make_task(loc2, task=TASK, sub='.my-agent')
@@ -794,7 +833,7 @@ class UnitCopyTest(unittest.TestCase):
             (common / 'worktrees' / 'task-x' / 'commondir').write_text('../..\n')
             (L / '.git').write_text(f'gitdir: {common / "worktrees" / "task-x"}\n')
         (L / 'src').mkdir(exist_ok=True)
-        (L / 'docs' / 'blueprint').mkdir(parents=True, exist_ok=True)
+        (L / 'docs' / 'decisions').mkdir(parents=True, exist_ok=True)
         self.L, self.T, self.common = L, T, common
         return L, T, common
 
@@ -861,14 +900,15 @@ class UnitCopyTest(unittest.TestCase):
                     with self.subTest(cwd=str(cwd)):
                         for tool, ti in (('Write', {'file_path': str(W1 / 'src/a.py'), 'content': 'x'}),
                                          ('Edit', {'file_path': str(W1 / 'src/a.py')}),
+                                         ('Write', {'file_path': str(W1 / 'docs/decisions/007-x.md'), 'content': 'x'}),
                                          ('Bash', {'command': f'touch {W1}/src/b.py'}),
                                          ('Bash', {'command': f'cd {W1} && touch src/c.py'}),
                                          ('Read', {'file_path': str(W1 / 'src/a.py')}),
                                          ('Read', {'file_path': str(T / 'plan.md')})):
                             self.assertFalse(self.coder(p, tool, ti, cwd=cwd), (tool, ti))
                         for path in (L / 'src/a.py', W2 / 'src/a.py', W1 / '.git/x', W1 / '.claude/settings.local.json',
-                                     W1 / '.claude/hooks/x', W1 / 'docs/blueprint/decisions.md',
-                                     L / 'docs/blueprint/decisions.md', records(L) / 'x/y', T / 'work/a.md',
+                                     W1 / '.claude/hooks/x',
+                                     L / 'docs/decisions/007-x.md', records(L) / 'x/y', T / 'work/a.md',
                                      common / 'worktrees' / W1.name / 'index', T / 'copy-store/HEAD'):
                             self.assertTrue(self.coder(p, 'Write', {'file_path': str(path), 'content': 'x'}, cwd=cwd), path)
                         self.assertTrue(self.coder(p, 'Bash', {'command': f'touch {L}/src/a.py'}, cwd=cwd))

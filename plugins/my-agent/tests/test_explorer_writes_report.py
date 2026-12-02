@@ -90,7 +90,7 @@ class ExplorerDefinitionTest(unittest.TestCase):
         part = text.split('## Report format', 1)[1].split('\n## Final message', 1)[0]
         self.assertIn('DONE | PARTIAL <reason>', part)
         for heading in ('## Related files', '## Current behavior', '## Constraints', '## Project rules',
-                        '## Blueprint', '## Check commands', '## Uncommitted changes', '## Unverified'):
+                        '## Records', '## Check commands', '## Uncommitted changes', '## Unverified'):
             self.assertIn(heading, part)
 
     def test_final_message_part(self):
@@ -101,7 +101,7 @@ class ExplorerDefinitionTest(unittest.TestCase):
         self.assertIn('the file path', part)
         self.assertIn('at most 10 lines', part)
         for item in ('number of files the request is likely to change', 'each check command that fails or cannot run',
-                     'each project-rule or blueprint line the request goes against', 'what is unverified'):
+                     'each project-rule line or settled record the request goes against', 'what is unverified'):
             self.assertIn(item, part)
         self.assertIn('the one place where you name lines the request goes against', part)
 

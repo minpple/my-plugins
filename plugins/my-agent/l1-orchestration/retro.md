@@ -1,6 +1,6 @@
-# After G3: remote update · retrospective · task branch
+# After G3: remote update · project records · retrospective · task branch
 
-L1 reads this file after G3 `Accept` (dev profile: `Commit`), before the retrospective, and in the dev profile before the G3 popup for "Remote update" (SKILL.md "Procedure files"). "Task branch" is the last step of a dev task, also on the `continue` path (`resume.md`).
+L1 reads this file after G3 `Accept` (dev profile: `Commit`), before the records step and the retrospective, and in the dev profile before the G3 popup for "Remote update" (SKILL.md "Procedure files"). "Task branch" is the last step of a dev task, also on the `continue` path (`resume.md`).
 
 ## Remote update
 
@@ -9,13 +9,28 @@ Dev profile only. A remote take is a G3 answer that commits like `Commit` and th
 - **Offer (before the G3 popup):** `git symbolic-ref --short refs/remotes/origin/HEAD` prints `origin/<default branch>`; with no `origin` or no such ref, offer no remote take. In a remote (cloud) session (`printenv CLAUDE_CODE_REMOTE` prints `true`) offer no remote take either: such a session may push only to its own branch, so a push to `origin/<default branch>` would be refused, and G3 shows `Commit` / `Rework` / `Abort`, with open items `Rework: fix all open items (Recommended)` / `Commit` / `Rework` / `Abort`. When the variable is unset or has any other value, the offer below applies. Its label is `Commit and push` when the current branch (`git branch --show-current`) is that branch, otherwise `Commit and merge into <default branch>`.
   - It is the second choice, after `Commit`; `Commit` is the recommended take only with no open review item (with open items the recommended choice follows gates.md), the remote take is never recommended, and under delegated approval L1 never answers with a remote take.
   - With open review items a popup would hold five choices, so the remote take stands in place of plain `Rework`: `Rework: fix all open items (Recommended)` / `Commit` / `<remote take>` / `Abort`. Shortfalls typed in the Other field are the `Rework` answer (`choice=Rework other=1`).
-  - The question says what is sent and where (`origin/<default branch>`). When the project's instructions or blueprint say a push to that branch deploys, say that too.
+  - The question says what is sent and where (`origin/<default branch>`). When the project's instructions or decision records say a push to that branch deploys, say that too.
 - **Update (after the commit, dev.md "G3 in the dev profile" item 4):** one git command per call.
   1. `git fetch origin <default branch>`, then `git rev-list --count HEAD..origin/<default branch>`.
   2. Count 0: `git push origin HEAD:<default branch>`. It is a fast-forward to the commit Verify and Review judged, also from another branch, where it is the merge. The G2 permission dialog asks; that is intended. On another branch, then run `git fetch origin <default branch>:<default branch>` so the local branch follows; if git refuses, say so in one line.
   3. Count above 0: do not push. The default branch has commits this commit lacks, and merging them now would put unjudged code on it. Say the count, that the commit stays local, and that bringing them in is a follow-up task (or the person's own merge).
   4. Never force a push, and never push to another branch or remote. A denied dialog, a rejected push or a fetch error is reported in one line with its cause; it does not undo the commit.
   5. Record: `python3 "${CLAUDE_PLUGIN_ROOT}/l4-tools-guards/scripts/run-log.py" merge unit=remote files="<short sha> to origin/<default branch>" how="<pushed | not pushed: reason>" by=L1 --data-dir "<data folder>" --task-dir "<task_dir>"`, and say the same in one chat line.
+
+## Project records
+
+Once per task, in every profile, after the G3 `Accept` (dev: `Commit`) answer, at the point accept.md item 6 (dev: "G3 in the dev profile" item 4) gives. The task's decisions and open work go into the project's `docs/decisions/` and `docs/backlog/` (docs/specs/my-agent/records-and-coder-notes.md, "Project records").
+
+1. Run `python3 "${CLAUDE_PLUGIN_ROOT}/l4-tools-guards/scripts/records.py" before --loc "<task location>" --task "<absolute task folder>" --data-dir "<data folder>"`. On `records: off …` (the task location is the data folder), skip the section. Show each `missing:` line and the `problem:` lines in the chat, one chat line each, and go on. With both folders missing, skip the writer.
+2. Hand the job to `my-agent:writer`, with no `Work unit:` line. Pass:
+   - the job name `Project records` and `${CLAUDE_PLUGIN_ROOT}/l3-workers/records-format.md`;
+   - the folder lines, the task ID and the date of the G3 `answer` line;
+   - the kept-snapshot lines (`wrote:` / `changed:`), if any;
+   - the task folder files `intake.md`, `explore.md`, `scope.md`, `scope-review.md`, `plan.md`, `plan-review.md`, `verify.md`, `review.md` and `changed-files.md`, each when it exists;
+   - the deliverable (the save path; dev: the changed files). No explanations. Model and effort: recorder.md "Model and effort per call".
+3. Run `python3 "${CLAUDE_PLUGIN_ROOT}/l4-tools-guards/scripts/records.py" after --loc "<task location>" --task "<absolute task folder>" --data-dir "<data folder>"`. On `problem:` lines or a `PARTIAL` report, make one new writer call with them, then run `after` again. Show what remains; the step never undoes the take. `old problem:` lines were there before the step: show them and go on.
+4. Show the `ok:` line and the `wrote:` / `changed:` lines, or the writer's reason none was written. Outside the dev profile, in a git location, the files stay uncommitted: say so in one chat line.
+5. Close the writer's window: after item 4 run `rm "<absolute task folder>/records-before.json"` (also when the writer wrote nothing). In the dev profile this comes after the commit, not here: dev.md "G3 in the dev profile" item 4 gives the point, because the commit hook still needs the snapshot.
 
 ## Retrospective
 

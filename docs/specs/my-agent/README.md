@@ -18,7 +18,7 @@ A change to my-agent's behavior changes the design file here first, then the run
 | `skill-layout.md` | Skill layout (`SKILL.md`) | `SKILL.md`, arguments, profile flags |
 | `run-log.md` | run-log records: hooks record subagent calls automatically, Task ID rules | Run-log records, task IDs |
 | `monitor.md` | Running the monitor | Running the monitor |
-| `blueprint-and-coder-notes.md` | Project blueprint, Coder notes | The project blueprint, coder notes |
+| `records-and-coder-notes.md` | Project records, Coder notes | The project records, coder notes |
 | `failure-handling.md` | Failure handling | Failure handling |
 | `change-requests.md` | Change requests during a task | Change requests during a task |
 | `resume-and-task-location.md` | Resume · concurrent tasks · abort · task location, Asynchronous HITL, Example run | Resume, concurrent tasks, abort, task location, asynchronous HITL, an example run |

@@ -25,7 +25,7 @@ class ProjectRulesTest(unittest.TestCase):
         report = explorer[explorer.index('## Report format'):]
         self.assertIn('## Project rules\n- <the rule line as written> (<path>:<line>)\n', report)
         self.assertLess(report.index('## Constraints'), report.index('## Project rules'))
-        self.assertLess(report.index('## Project rules'), report.index('## Blueprint'))
+        self.assertLess(report.index('## Project rules'), report.index('## Records'))
         note = next(l for l in report.splitlines() if l.startswith('- `## Project rules` lists'))
         self.assertIn('do not judge', note)
         self.assertIn('`- none`', note)
@@ -38,15 +38,15 @@ class ProjectRulesTest(unittest.TestCase):
         self.assertIn('`.claude/rules/`', passed)
         skip = next(l for l in define.splitlines() if 'Skipped: <reason>' in l)
         self.assertIn('If the request alone is enough, do not delegate', skip)
-        blueprint = next(l for l in define.splitlines() if '**Blueprint:**' in l)
-        self.assertIn('`## Project rules`', blueprint)
+        records = next(l for l in define.splitlines() if '**Records:**' in l)
+        self.assertIn('`## Project rules`', records)
 
     def test_planner_and_judges_keep_them(self):
         architect = text('l2-design-judge', 'agents', 'architect.md')
         self.assertIn('Keep the lines under `## Project rules` in `explore.md`', architect)
         for name in ('scope-reviewer.md', 'plan-reviewer.md'):
             judge = text('l2-design-judge', 'agents', name)
-            item = next(l for l in judge.splitlines() if '**Blueprint:**' in l)
+            item = next(l for l in judge.splitlines() if '**Records:**' in l)
             self.assertIn('`## Project rules`', item, name)
             self.assertIn('BLOCKER', item, name)
 

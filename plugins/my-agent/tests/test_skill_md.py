@@ -500,12 +500,12 @@ class SkillMdTest(unittest.TestCase):
             self.assertIn(word, bullet, word)
         self.assertTrue(bullet.startswith('  - After `Give direction`'))   # a new last bullet of "E escalation"
 
-    def test_blueprint_update_shows_deleted_lines(self):
-        """Criterion 6: after the writer's update L1 shows the lines it deleted (or says none)."""
-        sec = self.section('## Blueprint update', None, self.phase('accept'))
+    def test_records_step_shows_the_written_files(self):
+        """Criterion 6: after the writer's call L1 shows the `ok:` line and the files written or changed (or the reason none)."""
+        retro = (L1 / 'retro.md').read_text(encoding='utf-8')
+        sec = self.section('## Project records', '## Retrospective', retro)
         item = next(l for l in sec.splitlines() if l.startswith('4. '))
-        for word in ('`ok:` line', 'per-file lines', '`git diff -U0 -- docs/blueprint/`', 'shows as deleted',
-                     '(none: say so)'):
+        for word in ('`ok:` line', '`wrote:` / `changed:` lines', 'none was written'):
             self.assertIn(word, item, word)
 
     def test_no_verify_while_adjustment_is_built(self):
@@ -792,7 +792,7 @@ class SkillMdTest(unittest.TestCase):
         for s in ('`Current folder (Recommended)`', '`<data folder>` /', 'Other path', 'Popup every time'):
             self.assertNotIn(s, two)
         self.assertNotIn('`<data folder> (Recommended)`', self.new_task)
-        self.assertIn('"Commit the task log? The essential information goes into docs/blueprint, so committing it is not recommended."',
+        self.assertIn('"Commit the task log? What is worth keeping goes into the project\'s decision records and backlog, so committing it is not recommended."',
                       self.intake_item(5))
 
     def test_intake_location_first_named_target(self):
@@ -2198,7 +2198,7 @@ class CheckScriptAndTogetherRulesTest(unittest.TestCase):
         cls.copies = read('unit-copies.md')
         cls.merge = cls.build[cls.build.index('## 3B Merge'):]
         cls.v4a = cls.accept[cls.accept.index('## 4A Verify'):cls.accept.index('## Back to Execute')]
-        cls.v4b = cls.accept[cls.accept.index('## 4B Review'):cls.accept.index('## Blueprint update')]
+        cls.v4b = cls.accept[cls.accept.index('## 4B Review'):]
 
     def has(self, text, *words):
         for word in words:
@@ -2233,7 +2233,7 @@ class CheckScriptAndTogetherRulesTest(unittest.TestCase):
         """Criterion 7: changes.md, gates.md and dev.md point at 4B items by number."""
         heads = [l for l in self.accept.splitlines() if l.startswith('#')]
         self.assertEqual(heads[:5], ['# ④ Accept: 4A Verify · 4B Review → G3', '## 4A Verify', '## Back to Execute',
-                                     '## 4B Review → Deliver', '## Blueprint update'])
+                                     '## 4B Review → Deliver'])
         for n, word in ((1, 'Record'), (2, 'Hand it to `my-agent:reviewer`'), (3, 'With 1 BLOCKER or more'), (4, '**G3 report (chat):**'),
                         (5, '**G3 popup:**'), (6, '**Accept:**'), (7, '**Rework:**'), (8, '**Abort:**')):
             self.assertIn(f'\n{n}. {word}', self.v4b, n)
@@ -2423,7 +2423,7 @@ class G3CommitAndTaskBranchRulesTest(unittest.TestCase):
         self.assertLess(retro.index('## Remote update'), retro.index('## Retrospective'))
         # a `###` part of the retrospective file: SKILL.md's `retro.md` row names only the two `##` sections (decision 8)
         self.assertLess(retro.index('## Retrospective'), retro.index('### Task branch'))
-        self.assertEqual(re.findall(r'^## (.+)$', retro, re.M), ['Remote update', 'Retrospective'])
+        self.assertEqual(re.findall(r'^## (.+)$', retro, re.M), ['Remote update', 'Project records', 'Retrospective'])
         self.assertIn('Task branch', retro[:retro.index('## Remote update')])
         section = retro[retro.index('### Task branch'):]
         for text in (self.CLEANUP, 'last of all', "after `.active` and this task's index line are deleted", '`continue`',

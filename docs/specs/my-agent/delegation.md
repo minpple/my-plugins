@@ -68,6 +68,6 @@ The architect arranges the groups in the plan and plan-reviewer checks them.
   - Parallel subagents without a workflow stay at 4 or fewer at a time.
   - The settings value `workflowSizeGuideline` is advice, not a cap, so settings are not changed.
 - **Protection conditions for workflow agents:** every `agent()` names a plugin agent with `agentType: 'my-agent:<name>'` (F29), so scope-guard, the definition's tool limits and run-log recording apply. A script with any `agent()` call that does not name one is not run (security.md).
-  - A coder unit run in a workflow gets its `Worktree:` line and the notes file path like any coder call (blueprint-and-coder-notes.md, "Coder notes").
+  - A coder unit run in a workflow gets its `Worktree:` line and the notes file path like any coder call (records-and-coder-notes.md, "Coder notes").
 
 Detail (under `plugins/my-agent/`): `l1-orchestration/unit-copies.md`, `l1-orchestration/phases/build.md`, `l1-orchestration/resume.md`, `l1-orchestration/changes.md`, `l1-orchestration/retro.md`, `l4-tools-guards/scripts/worktree.py`, `l4-tools-guards/scripts/cd-guard.py`, `l4-tools-guards/scripts/task-branch.py`, `l4-tools-guards/scripts/task-log-copy.py`, `l4-tools-guards/hooks/scope-guard.py`

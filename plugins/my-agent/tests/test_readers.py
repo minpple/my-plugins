@@ -17,7 +17,7 @@ MONITOR = 'cd plugins/my-agent/monitor && python3 -m unittest discover tests'
 ROOTSUITE = 'python3 -m unittest discover -s tests'
 TRAY = 'cd plugins/my-agent-tray && python3 -m unittest discover -s tests'
 ARCH = 'docs/specs/my-agent/agents.md'                      # a design file several test files read by name
-BLUEPRINT_DESIGN = 'docs/specs/my-agent/blueprint-and-coder-notes.md'
+RECORDS_DESIGN = 'docs/specs/my-agent/records-and-coder-notes.md'
 
 
 def readers(command, documents):
@@ -263,7 +263,7 @@ class RealSources(unittest.TestCase):
 
     def test_design_files(self):
         self.assertEqual(readers(SUITE, [ARCH]), ['test_agents.py', 'test_arch_doc.py', 'test_design_citations.py', 'test_explorer_writes_report.py'])
-        self.assertEqual(readers(SUITE, [BLUEPRINT_DESIGN]), ['test_arch_doc.py', 'test_blueprint.py', 'test_design_citations.py', 'test_explorer_writes_report.py'])
+        self.assertEqual(readers(SUITE, [RECORDS_DESIGN]), ['test_arch_doc.py', 'test_design_citations.py', 'test_explorer_writes_report.py', 'test_records.py'])
         self.assertEqual(readers(SUITE, ['docs/specs/my-agent/gates.md']), ['test_arch_doc.py', 'test_design_citations.py', 'test_explorer_writes_report.py'])
         self.assertEqual(readers(SUITE, ['docs/specs/my-agent/README.md']), ['test_arch_doc.py', 'test_design_citations.py'])
         self.assertEqual(readers(SUITE, ['docs/policy/memory-and-records.md']), [])
@@ -284,8 +284,9 @@ class RealSources(unittest.TestCase):
     def test_plugin_suite_halves(self):
         first = SUITE + " -p 'test_[a-h]*.py'"
         second = SUITE + " -p 'test_[i-z]*.py'"
-        self.assertEqual(readers(first, [ARCH, BLUEPRINT_DESIGN]), ['test_agents.py', 'test_arch_doc.py', 'test_blueprint.py', 'test_design_citations.py', 'test_explorer_writes_report.py'])
+        self.assertEqual(readers(first, [ARCH, RECORDS_DESIGN]), ['test_agents.py', 'test_arch_doc.py', 'test_design_citations.py', 'test_explorer_writes_report.py'])
         self.assertEqual(readers(second, [ARCH]), [])
+        self.assertEqual(readers(second, [RECORDS_DESIGN]), ['test_records.py'])
 
     def test_this_file_is_not_selected(self):
         docs = [ARCH, 'docs/index.html', 'docs/index-ko.html', 'docs/decisions/001-gates-and-popups.md', 'docs/architecture.html']

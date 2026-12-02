@@ -14,9 +14,12 @@ roots, writes in its write roots. The rules start from the agent's level (ma_sch
 its own file and its Bash only reads; an L3 agent writes nothing. Roles then widen or narrow that: the explorer
 writes `explore.md` in the task folder only (its Bash still only reads), the verifier and
 researcher may use the web, the researcher writes `background/` before plan approval and also `work/` after it, the
-writer writes `work/` (also `prototype/`, the task folder's `report/` and its file `report-ko.json`, and the project blueprint folder, docs/specs/my-agent/blueprint-and-coder-notes.md, "Project blueprint"), the coder writes the location or its worktree (also one inside a linked-worktree location)
-but not `<task_dir>/`, `.git/`, `.claude/` (hooks and settings run in L1's context) or the blueprint folder (only the
-writer writes it), and the gate-analyst reads only gate-tally.md and gate-report.md. A worktree is the coder's own
+writer writes `work/` (also `prototype/`, the task folder's `report/` and its file `report-ko.json`, and the record folders
+`docs/decisions/` and `docs/backlog/` of the location that exist, only while the snapshot `records-before.json` is in the
+task folder; docs/specs/my-agent/records-and-coder-notes.md, "Project records"; never `docs/blueprint/`), the coder
+writes the location or its worktree (also one inside a linked-worktree location) but not `<task_dir>/`, `.git/` or
+`.claude/` (hooks and settings run in L1's context); the record folders are planned work for it, with no denial. The
+gate-analyst reads only gate-tally.md and gate-report.md. A worktree is the coder's own
 when its folder is `agent-<the input's agent_id>` (F19); with a `cwd` in any other worktree of the location (a
 session moved into another coder's worktree) the coder has the main-tree rules, and relative paths still resolve
 against that `cwd`. Unit copies (`worktree.py`, state file `<task folder>/unit-copies.json` with `running`): the coder's
@@ -24,7 +27,7 @@ first prompt is read from its transcript (`ma_subagent.first_prompt`, waiting up
 line is `Work unit: u<n>` and the line directly under it may be `Worktree: <copy path of u<n>>`,
 `<location>/.claude/worktrees/my-agent-<task id>-u<n>`. A coder whose unit is running and whose `Worktree:` line names
 that copy, a linked worktree of the location's repository or of the store, writes only there (not into its task
-folder, `.git`, `.claude`, `docs/blueprint`, the records folder or the main tree) and runs only read forms of git. A
+folder, `.git`, `.claude`, the records folder or the main tree) and runs only read forms of git. A
 coder with no `Worktree:` line and no running unit of its own has the main-tree rules (a rerun of a unit whose copy was
 kept). A coder whose unit cannot be told (no readable prompt, no `Work unit:` first line, a running unit with no
 copy line, another path, a copy that is missing, not linked or not running) writes nothing while any copy runs; reads
@@ -58,12 +61,12 @@ from typing import List, NamedTuple, Optional
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'lib'))
 import ma_active  # noqa: E402
 import ma_bash  # noqa: E402
-import ma_blueprint  # noqa: E402
 import ma_data  # noqa: E402
 import ma_g3  # noqa: E402
 import ma_host  # noqa: E402
 import ma_logline  # noqa: E402
 import ma_plan  # noqa: E402
+import ma_records  # noqa: E402
 import ma_schema  # noqa: E402
 import ma_subagent  # noqa: E402
 from ma_path import same, under  # noqa: E402
@@ -212,10 +215,8 @@ def coder_unit_rules(r: Rules, active, agent_id, session_id) -> Rules:
     """The coder of a task that may have unit copies (the guard state model of the plan; F19 `agent-<id>` worktrees
     are handled before). The unit and the copy come from the first two lines of the coder's first prompt."""
     L, T = active.location, active.task_dir
-    blueprint = ma_blueprint.root(L)
     records = T.parent
-    main = r._replace(write=[L], bash_writes=True,
-                      deny_write=[records, L / '.git', L / '.claude'] + ([L / ma_blueprint.DIR] if blueprint else []))
+    main = r._replace(write=[L], bash_writes=True, deny_write=[records, L / '.git', L / '.claude'])
     running = running_units(T)
 
     def refuse(cause: str) -> Rules:
@@ -242,8 +243,7 @@ def coder_unit_rules(r: Rules, active, agent_id, session_id) -> Rules:
         return refuse(f'the copy of {unit} is missing, is not a linked worktree of this repository, or {unit} '
                       'is not running')                                                                  # row 8
     return r._replace(read=r.read + [W], write=[W], bash_writes=True, read_git_only=True,
-                      deny_write=[W / ma_data.task_dir(), W / '.git', W / '.claude', W / ma_blueprint.DIR, records,
-                                  L / ma_blueprint.DIR])                                                 # row 7
+                      deny_write=[W / ma_data.task_dir(), W / '.git', W / '.claude', records])           # row 7
 
 
 def level_rules(level: str, role: str, active) -> Rules:
@@ -269,16 +269,17 @@ def rules(role: str, active, cwd: Path, agent_id=None, session_id=None) -> Optio
     if role == 'researcher':
         roots = [T / 'background'] if not ma_plan.approved(T / 'plan.md') else [T / 'work', T / 'background']
         return r._replace(write=roots, web=True)
-    blueprint = ma_blueprint.root(L)   # None: the location is the data folder, which keeps no blueprint
     if role == 'writer':
-        return r._replace(write=[T / 'work', T / 'prototype', T / 'report', T / 'report-ko.json']
-                          + ([blueprint] if blueprint else []))
+        # the record folders that exist, only while the records step runs (its snapshot is in the task folder); None: the
+        # location is the data folder, which keeps no records
+        step = (ma_records.folders(L) or []) if (T / ma_records.SNAPSHOT).is_file() else []
+        return r._replace(write=[T / 'work', T / 'prototype', T / 'report', T / 'report-ko.json'] + step)
     if role == 'coder':
         W = worktree(cwd, L, agent_id)
         if W is None:   # a main-tree coder, or one that works in a unit copy of the task
             return coder_unit_rules(r, active, agent_id, session_id)
         return r._replace(read=r.read + [W], write=[W], bash_writes=True,   # F19: its own `agent-<id>` worktree
-                          deny_write=[W / ma_data.task_dir(), W / '.git'] + ([W / ma_blueprint.DIR] if blueprint else []))
+                          deny_write=[W / ma_data.task_dir(), W / '.git'])
     return r
 
 

@@ -37,7 +37,7 @@ The 8 steps run in pairs as 4 phases. Each phase ends at a gate. The three profi
   | Dev | Confirmed separately | Always (skipped with G1-A for a small task: fewer than 3 files to change, and the request states purpose and users, criteria and non-goals) | Always (not for a small task) | Always (not for a small task) | **Not skipped** |
 - **Small task:** it starts at G1-B. L1 passes a 5-line scope summary to architect, `plan-review.md` holds `SKIPPED small task`, and L1 states the decision and its reason in one line after the Intake report. The research profile has no small task.
 - **Background research:** web research before the plan, for facts a plan choice depends on.
-  - A question qualifies only when its answer changes a plan choice, the task location, blueprint and reference files cannot answer it, and it is not the deliverable's own content.
+  - A question qualifies only when its answer changes a plan choice, the task location, its records too, and the reference files cannot answer it, and it is not the deliverable's own content.
   - Cap: 4 questions, `b1`–`b4`, each ID used once, under `## Background research` in `scope.md`. Past 4, L1 keeps the 4 that change the plan most and passes the rest to architect as `To confirm` items. With no question there is no section.
   - The person confirms the questions with the scope at G1-A; they have no popup of their own.
   - Right after G1-A `Confirm`, before `.active` moves to phase 2, L1 calls one `my-agent:researcher` per question. Each writes one note `background/<slug>.md` in the claim · source URL · quote form, and L1 checks the form.

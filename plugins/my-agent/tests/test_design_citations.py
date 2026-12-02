@@ -23,7 +23,7 @@ README = MY_AGENT / 'README.md'                  # the file table of my-agent
 DESIGN_FILES = [
     'overview.md', 'platform-facts.md', 'steps-and-profiles.md', 'gates.md', 'gates-guards.md', 'gates-g3.md',
     'agents.md', 'delegation.md', 'file-layout.md', 'skill-layout.md', 'run-log.md', 'monitor.md',
-    'blueprint-and-coder-notes.md', 'failure-handling.md', 'change-requests.md', 'resume-and-task-location.md',
+    'records-and-coder-notes.md', 'failure-handling.md', 'change-requests.md', 'resume-and-task-location.md',
     'maintenance.md', 'security.md', 'testing.md', 'hosts.md', 'out-of-scope.md',
 ]
 SKIPPED_FOLDERS = ('docs/decisions/', 'docs/backlog/', 'docs/archive/')     # and the plugin folders of docs/specs/
@@ -47,8 +47,8 @@ FORMER_NUMBERED = [
     ('run-log.md', 3, 'run-log records: hooks record subagent calls automatically'),
     ('run-log.md', 3, 'Task ID rules'),
     ('monitor.md', 3, 'Running the monitor'),
-    ('blueprint-and-coder-notes.md', 3, 'Project blueprint'),
-    ('blueprint-and-coder-notes.md', 3, 'Coder notes'),
+    ('records-and-coder-notes.md', 3, 'Project records'),
+    ('records-and-coder-notes.md', 3, 'Coder notes'),
     ('failure-handling.md', 3, 'Failure handling'),
     ('change-requests.md', 3, 'Change requests during a task'),
     ('resume-and-task-location.md', 3, 'Resume · concurrent tasks · abort · task location'),

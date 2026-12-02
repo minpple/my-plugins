@@ -84,7 +84,7 @@ The return to ③ Build on Verify FAIL, on a Review BLOCKER that a small fix by 
 - The current verdict is archived first (`run<n>`), because the next verdict overwrites it.
 - Only the work units tied to the failed criteria, or to the shortfalls named at G3, go back to `pending`. The last writer unit that assembles a document does too when an earlier unit is `pending`.
 - The Execute `step:` line carries `back=` (the reason) and `archive=`. For a G3 `Rework` the reason holds the shortfalls with their criterion numbers and the picked SHOULD-FIX locations, so they survive a context reset and reach the tally.
-- Each rerun of a unit is a new worker, never a resume. It gets the archived verdict paths and the failed criteria, and a coder also `coder-notes.md` (blueprint-and-coder-notes.md, "Coder notes").
+- Each rerun of a unit is a new worker, never a resume. It gets the archived verdict paths and the failed criteria, and a coder also `coder-notes.md` (records-and-coder-notes.md, "Coder notes").
 - The repeated Execute does not redo the base point or the uncommitted-changes popup.
 - SHOULD-FIX and NITPICK items are fixed only after the person picks them at G3.
 

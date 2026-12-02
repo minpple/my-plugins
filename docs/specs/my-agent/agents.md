@@ -14,7 +14,7 @@ L2: 6, L3: 4, 10 in all. The definition files sit in `l2-design-judge/agents/` (
 | L2 | `my-agent:gate-analyst` | sonnet | high | Read (`gate-tally.md` · `gate-report.md` only), Write (`gate-report.md` only) | no `maxTurns` (L2) | In the retrospective, interprets the gate decision tally and writes a tendency report |
 | L3 | `my-agent:explorer` | sonnet | low | Read, Grep, Glob, Bash (reading), Write (`explore.md` only) | `maxTurns` set | Gathers locations and facts |
 | L3 | `my-agent:researcher` | sonnet | medium | Read (chiefly its own task folder), WebSearch, WebFetch, Write (`background/` before plan approval; `work/` and `background/` after it) | `maxTurns` set | One sub-question into one note with sources: a research unit in 3A (`work/`), or a confirmed `b<n>` question after G1-A (`background/`) |
-| L3 | `my-agent:writer` | sonnet | medium | Read, Grep, Write, Edit | `maxTurns` set | Writes document drafts, the prototype page and the gate reports; updates the project blueprint after G3 |
+| L3 | `my-agent:writer` | sonnet | medium | Read, Grep, Write, Edit | `maxTurns` set | Writes document drafts, the prototype page and the gate reports; writes the project records after G3 |
 | L3 | `my-agent:coder` | sonnet (opus on retry) | medium | Read, Edit, Write, Bash | `maxTurns` set; no worktree fixed in the definition | Implements one work unit |
 
 - **Frontmatter:** every definition has `name` (the role only, no `:`), `description`, `model`, `effort`, `level` (`L2` or `L3`, matching the folder and `ma_schema.AGENTS`) and `tools`. No agent has the `Agent` tool. No definition sets `hooks`, `permissionMode`, `mcpServers` or `isolation`.
@@ -42,18 +42,18 @@ L2: 6, L3: 4, 10 in all. The definition files sit in `l2-design-judge/agents/` (
 - **Marks that several parts read:**
   - reviewer: each NITPICK line ends with `(new)` or `(carried)`. A finding whose fix needs a change to the plan's approach, work units or target files carries `[plan]` (change-requests.md).
   - architect: each test to add carries `(criterion <n>)` or `(exception: <case>)`. A unit that adds or renames an agent, skill or hook carries `- Plugin reload: needed (<what>)`.
-  - coder: the report has a `Test first` line and may end with `Notes for later units:` and at most 10 lines (blueprint-and-coder-notes.md). After a write-guard deny it reports `PARTIAL` and never retries the write another way.
+  - coder: the report has a `Test first` line and may end with `Notes for later units:` and at most 10 lines (records-and-coder-notes.md). After a write-guard deny it reports `PARTIAL` and never retries the write another way.
   - writer: a call with `Gate report: G1-B` or `Gate report: G3` and no `Work unit:` line writes `report/G1-B.md` or `report/G3.md` (gates.md).
 - **Tests kept:** the coder fixes the implementation, never deletes, skips or loosens a test to make a check pass, and names each existing test it changes on a `Tests changed` line. For the reviewer, a test the diff deletes, skips or loosens is a BLOCKER unless the plan changes what it asserts or it contradicts a criterion.
-- **Criteria only L1 can meet after G3** (the final save path, the blueprint update) are not Verify criteria; scope-reviewer and plan-reviewer flag one as a SHOULD-FIX.
+- **Criteria only L1 can meet after G3** (the records step, the final save path) are not Verify criteria; scope-reviewer and plan-reviewer flag one as a SHOULD-FIX.
 - **read and write path limits:** `tools` cannot limit paths, so the plugin hook `scope-guard.py` limits them per `agent_type` (F9). It applies only to `my-agent:` agents of an active task (F18) and has `onFailure: block`.
   - L2 default: reads the task location, writes only its own result file, Bash that only reads and checks, no web.
   - L3 default: reads the task location, writes nothing.
   - explorer writes only `explore.md` in the task folder, and its Bash only reads.
   - Read scope of every agent except gate-analyst (security.md): also the data folder, the plugin folder, the session's scratchpad and the plan's reference files.
   - verifier and researcher may use the web.
-  - writer writes `work/`, `prototype/`, `report/`, `report-ko.json` and the project blueprint folder (blueprint-and-coder-notes.md).
-  - coder writes the task location or its own copy, never `<task_dir>/`, `.git/`, `.claude/` (files there run in L1's context) or the blueprint folder.
+  - writer writes `work/`, `prototype/`, `report/`, `report-ko.json`, and the record folders during the records step (records-and-coder-notes.md).
+  - coder writes the task location or its own copy, never `<task_dir>/`, `.git/`, `.claude/` (files there run in L1's context).
   - gate-analyst reads only `gate-tally.md` and `gate-report.md` and writes only `gate-report.md`, so it sees the L4 tally and no source record.
   - **Bash for L2 judges:** only read and check commands pass (tests, lint, `grep`, git subcommands on the read list).
 - **coder's copy:** the definition fixes no worktree and L1 passes no `isolation`. In a parallel group of 2 or more coder units each coder gets `Worktree: <copy path>` as the second prompt line, under `Work unit:` (delegation.md). A coder in the main tree has no `Worktree:` line.

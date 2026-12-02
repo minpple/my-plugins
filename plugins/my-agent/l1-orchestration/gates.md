@@ -53,7 +53,7 @@ At G1-A, G1-B and G3 the chat report is the full gate report; the Report tab add
   - BLOCKER · 0 / SHOULD-FIX · 0 / NITPICK · 1
   - Rework: fix all open items: every open item is a NITPICK, so L1 fixes them, runs the checks and returns to G3 without Verify or Review.
   - NITPICK gates.md:36 the cap is not named
-  - Next: Commit → blueprint update, one commit, retrospective.
+  - Next: Commit → records step, one commit, retrospective.
   ```
 - **G3 with open review items.** Open items are the SHOULD-FIX and NITPICK lines of `review.md` that `## Applied after review` does not list. They set the G3 choices and the recommended one in every profile (dev also: retro.md "Remote update").
   - No open items: `<Take> (Recommended)` / `Rework` / `Abort`, `rec="<Take>"`.

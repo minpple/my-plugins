@@ -35,8 +35,10 @@ Applies while a task is active, to a `git commit` and to the G3 deliver: any wri
 `Verdict: ALL PASS` and `review.md` starting
 `BLOCKER 0`, both no older than the newest changed file: git changes outside `<task_dir>/`, plus the task folder's
 `work/` (and `deliverable/` when the deliver leaves the task folder; a copy into `deliverable/` does not count the
-copies made just before it). The project blueprint folder (`docs/blueprint/`, docs/specs/my-agent/blueprint-and-coder-notes.md, "Project blueprint") does not count: the writer updates
-it after G3 from the judged files. A `verify.md` older than a change is accepted when `review.md` is newer than every change
+copies made just before it). The files of the records step (docs/specs/my-agent/records-and-coder-notes.md, "Project records";
+`ma_records.exempt`, listed with their sha256 in `records-step.json`) do not count as the step wrote them: a file the
+step added is left out, a file whose status line the step changed counts with its mtime from `records-before.json`, and
+a file whose hash no longer matches counts as any other change. A `verify.md` older than a change is accepted when `review.md` is newer than every change
 and has `## Applied after review`, unless that exception is voided (next paragraph). No `.active`, or another command →
 exit 0 at once (a `.active` without `task:` prints a warning, C9). Any error → exit 2 (blocked).
 
@@ -59,10 +61,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'lib'))
 import ma_active  # noqa: E402
 import ma_bash  # noqa: E402
-import ma_blueprint  # noqa: E402
 import ma_g3  # noqa: E402
 import ma_host  # noqa: E402
 import ma_logline  # noqa: E402
+import ma_records  # noqa: E402
 import ma_schema  # noqa: E402
 from ma_path import under  # noqa: E402
 
@@ -88,11 +90,18 @@ def files_in(d: Path):
     return [p for p in d.rglob('*') if p.is_file()] if d.is_dir() else []
 
 
+def mtime(p: Path) -> float:
+    return p.stat().st_mtime
+
+
 def changed_files(active, with_deliverable: bool = True) -> list:
-    """Files the verdicts must be newer than (see module docstring)."""
+    """`(path, mtime)` of the files the verdicts must be newer than (see module docstring). The files of the records
+    step (`ma_records.exempt`) are left out when the step added them and count with their mtime before the step when it
+    changed them."""
     L, agent = active.location, active.task_dir.parent   # agent: the records folder, resolved by the reader
-    blueprint = ma_blueprint.root(L)
-    out = files_in(active.task_dir / 'work') + (files_in(active.task_dir / 'deliverable') if with_deliverable else [])
+    step = {p.resolve(): before for p, before in ma_records.exempt(L, active.task_dir).items()}
+    out = [(p, mtime(p)) for p in files_in(active.task_dir / 'work')
+           + (files_in(active.task_dir / 'deliverable') if with_deliverable else [])]
     if (L / '.git').exists():
         r = subprocess.run(['git', '-C', str(L), 'status', '--porcelain', '-uall', '-z'],
                            capture_output=True, text=True, timeout=20)
@@ -108,8 +117,13 @@ def changed_files(active, with_deliverable: bool = True) -> list:
             if e[0] in 'RC':
                 i += 1          # -z: the rename source follows as its own entry
             p = (L / e[3:]).resolve()
-            if not under(p, agent) and not (blueprint and under(p, blueprint.resolve())) and p.is_file():
-                out.append(p)
+            if under(p, agent) or not p.is_file():
+                continue
+            if p in step:
+                if step[p] is not None:
+                    out.append((p, step[p]))
+                continue
+            out.append((p, mtime(p)))
     return out
 
 
@@ -137,8 +151,7 @@ def stale_result(active, changed: list):
         return 'not-pass', 'verify.md', ma_schema.VERIFY_PASS
     if first_line(review) != ma_schema.REVIEW_PASS:
         return 'not-pass', 'review.md', ma_schema.REVIEW_PASS
-    newest_file = max(changed, key=lambda p: p.stat().st_mtime, default=None)
-    newest = newest_file.stat().st_mtime if newest_file else 0
+    newest_file, newest = max(changed, key=lambda c: c[1], default=(None, 0))
     if review.stat().st_mtime < newest:
         return 'older', 'review.md', newest_file
     if verify.stat().st_mtime < newest:

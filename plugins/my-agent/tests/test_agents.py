@@ -667,14 +667,14 @@ class AgentsTest(unittest.TestCase):
         self.assertRuleLine(REPO / 'l2-design-judge' / 'agents' / 'verifier.md', rule)
         self.assertRuleLine(REPO / 'l3-workers' / 'agents' / 'explorer.md', rule)
 
-    def test_blueprint_paths_relative_to_repository_root(self):
+    def test_records_paths_relative_to_repository_root(self):
         """#82 (criterion 5)."""
-        self.assertRuleLine(REPO / 'l3-workers' / 'blueprint-format.md',
-                            'Paths are relative to the repository root, never absolute or `~` paths.')
+        self.assertRuleLine(REPO / 'l3-workers' / 'records-format.md',
+                            'Write every path relative to the repository root, never an absolute or `~` path.')
 
     def test_after_g3_criterion_not_a_verify_criterion(self):
         """#101, #113 (criterion 5): architect, scope-reviewer, plan-reviewer and L1 in define.md."""
-        what = 'criterion only L1 can meet after G3 (the final save path, the blueprint update)'
+        what = 'criterion only L1 can meet after G3 (the final save path, the records step)'
         judges = REPO / 'l2-design-judge' / 'agents'
         self.assertRuleLine(judges / 'architect.md', f'Write no {what}.')
         self.assertRuleLine(judges / 'scope-reviewer.md', f'Flag a {what} as SHOULD-FIX.')

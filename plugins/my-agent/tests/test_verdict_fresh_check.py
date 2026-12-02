@@ -1,4 +1,5 @@
 """verdict-fresh-check.py: commit / deliver only on fresh ALL PASS + BLOCKER 0 (docs/specs/my-agent/gates-g3.md; P11)."""
+import hashlib
 import json
 import os
 import subprocess
@@ -105,14 +106,60 @@ class VerdictFreshCheckTest(unittest.TestCase):
         self.verdicts(verify_at=10, review_at=30)
         self.assertAsked(self.bash('git commit -m x'), self.PREFIX + 'verify.md is older than src/a.py' + self.TAIL)
 
-    def test_blueprint_changes_do_not_count(self):
-        """docs/specs/my-agent/blueprint-and-coder-notes.md, "Project blueprint": the writer updates `docs/blueprint/` after G3, so those files never make the verdicts stale."""
+    def records_step(self, written, before=None, sha=None):
+        """The files of the records step: `written` {rel: text now}, `before` {rel: (old text, mtime offset)} of the
+        snapshot; `sha` {rel: text} overrides the text the step file hashes."""
+        before = before or {}
+        snap = {'dirs': ['docs/decisions'], 'files': {r: {'text': t, 'mtime': self.t0 + at} for r, (t, at) in before.items()}}
+        (self.T / 'records-before.json').write_text(json.dumps(snap), encoding='utf-8')
+        hashed = {r: hashlib.sha256((sha or {}).get(r, t).encode('utf-8')).hexdigest() for r, t in written.items()}
+        (self.T / 'records-step.json').write_text(json.dumps({'files': hashed}), encoding='utf-8')
+
+    def test_step_files_do_not_count(self):
+        """A new record listed in the step file with an unchanged hash does not block the commit (criterion 7)."""
         self.file(self.L / 'src/a.py', 'x', 0)
         self.verdicts()
-        self.file(self.L / 'docs/blueprint/features.md', '# Features\n', 30)
+        text = '# 028: x\n'
+        self.file(self.L / 'docs/decisions/028-x.md', text, 30)
+        self.records_step({'docs/decisions/028-x.md': text})
         self.assertPassed(self.bash('git commit -m x'))
         self.file(self.L / 'docs/other.md', 'x', 30)
         self.assertAsked(self.bash('git commit -m x'), self.PREFIX + 'review.md is older than docs/other.md' + self.TAIL)
+
+    def test_status_line_change_counts_with_its_before_time(self):
+        """An old record whose status line the step set counts with its mtime from the snapshot (criterion 7)."""
+        rel = 'docs/decisions/001-a.md'
+        self.file(self.L / 'src/a.py', 'x', 0)
+        self.verdicts()
+        self.file(self.L / rel, '# 001: a\n- Status: superseded (→ 002)\n', 30)
+        self.records_step({rel: '# 001: a\n- Status: superseded (→ 002)\n'}, before={rel: ('# 001: a\n- Status: accepted\n', 5)})
+        self.assertPassed(self.bash('git commit -m x'))
+
+    def test_coder_record_after_the_verdicts_counts(self):
+        """A record a coder changed after the verdicts counts, also after the step changed its status line (criterion 7)."""
+        rel = 'docs/decisions/001-a.md'
+        self.file(self.L / 'src/a.py', 'x', 0)
+        self.verdicts()
+        self.file(self.L / rel, '# 001: a\n- Status: superseded (→ 002)\n', 40)
+        self.records_step({rel: '# 001: a\n- Status: superseded (→ 002)\n'}, before={rel: ('# 001: a\n- Status: accepted\n', 20)})
+        self.assertAsked(self.bash('git commit -m x'), self.PREFIX + f'review.md is older than {rel}' + self.TAIL)
+
+    def test_step_file_edited_afterwards_counts(self):
+        """A hash that no longer matches counts as a change (criterion 7)."""
+        rel = 'docs/decisions/028-x.md'
+        self.file(self.L / 'src/a.py', 'x', 0)
+        self.verdicts()
+        self.file(self.L / rel, '# 028: x\nedited later\n', 30)
+        self.records_step({rel: '# 028: x\n'})
+        self.assertAsked(self.bash('git commit -m x'), self.PREFIX + f'review.md is older than {rel}' + self.TAIL)
+
+    def test_old_blueprint_folder_is_an_ordinary_change(self):
+        """`docs/blueprint/` has no exemption any more."""
+        self.file(self.L / 'src/a.py', 'x', 0)
+        self.verdicts()
+        self.file(self.L / 'docs/blueprint/features.md', '# Features\n', 30)
+        self.assertAsked(self.bash('git commit -m x'),
+                         self.PREFIX + 'review.md is older than docs/blueprint/features.md' + self.TAIL)
 
     def test_task_folder_changes_do_not_count_for_commit(self):
         self.file(self.L / 'src/a.py', 'x', 0)

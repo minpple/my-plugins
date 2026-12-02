@@ -4,7 +4,7 @@
 
 - The plugin folder has one folder per level. Deciding which level a problem is in settles where the file to fix is.
 - `tests/` checks every level and `monitor/` only reads records, so both are outside the levels.
-- Task records go into the task folder, the project blueprint into the task project, and what spans tasks into the data folder. Nothing my-agent writes goes into the plugin folder, which changes with every update.
+- Task records go into the task folder, the project records into the task project, and what spans tasks into the data folder. Nothing my-agent writes goes into the plugin folder, which changes with every update.
 
 ```text
 ~/dev/my-plugins/plugins/my-agent/   # plugin folder, inside the marketplace ~/dev/my-plugins (agents.md, "Loading as a plugin")
@@ -20,17 +20,17 @@
 │   ├── phases/                     #   4 phase files: define · plan · build · accept
 │   └── profiles/                   #   3 profile files: general · research · dev
 ├── l2-design-judge/agents/         # L2: scope-reviewer · architect · plan-reviewer · verifier · reviewer · gate-analyst
-├── l3-workers/                     # L3: agents/ (explorer · researcher · writer · coder) and blueprint-format.md (blueprint-and-coder-notes.md, "Project blueprint")
+├── l3-workers/                     # L3: agents/ (explorer · researcher · writer · coder) and records-format.md (records-and-coder-notes.md, "Project records")
 ├── l4-tools-guards/                # L4
 │   ├── hooks/                      #   hooks.json and the hook scripts: gates, guards, records, session notice
 │   ├── permissions/                #   the ask and deny list the permission guard applies during a task (gates-guards.md)
-│   ├── lib/                        #   modules shared by hooks, scripts and the monitor; ma_schema is the single source of formats
-│   └── scripts/                    #   the scripts L1 runs, and the generators of the host copies
+│   ├── lib/                        #   modules shared by hooks, scripts and the monitor; ma_schema is the single source of formats; ma_records (the records check)
+│   └── scripts/                    #   the scripts L1 runs (records.py among them), and the generators of the host copies
 ├── tests/                          # tests for L1–L4: unit tests, scenarios/, judge-fixtures/, probe/ (testing.md)
 ├── monitor/                        # the monitor: server, web page, its own tests (monitor.md)
 └── docs/                           # reference.md, agent-models.example.json; ref/ holds local copies and is not committed
 
-<task project>/docs/blueprint/         # the project blueprint: features.md · decisions.md · backlog.md, committed (blueprint-and-coder-notes.md, "Project blueprint")
+<task project>/docs/decisions/  docs/backlog/  # the project records, written by the records step only when the folder exists, committed (records-and-coder-notes.md, "Project records")
 <task project>/.claude/my-agent/checks.json  # (optional) paths that count as documents for the check run (gates-g3.md, "Check run")
 
 <task project>/<task_dir>/             # the setting `task_dir`, default `.my-agent`
@@ -45,7 +45,8 @@
     ├── copy-store/                 # (non-git location) the bare repository the unit copies are made from (delegation.md)
     ├── g3-answer.json              # (dev, Claude Code) the person's latest G3 popup answer; written only by hooks (gates-g3.md)
     ├── popup-prefill.json          # (Claude Code) `tool_use_id`s of prefilled popup calls between `pre` and `post`; written only by popup-log.py (run-log.md)
-    ├── coder-notes.md              # what earlier coder units learned; L1 writes it, later coders read it (blueprint-and-coder-notes.md, "Coder notes")
+    ├── coder-notes.md              # what earlier coder units learned; L1 writes it, later coders read it (records-and-coder-notes.md, "Coder notes")
+    ├── records-before.json  records-step.json  # the records step's snapshot and its allowed files; written only by records.py (records-and-coder-notes.md, "Project records")
     ├── prototype/                  # (optional) single-HTML prototype for a G1 popup
     ├── report/                     # the writer's gate report prose G1-B.md and G3.md (gates.md)
     ├── verify.md  review.md  run-log.md

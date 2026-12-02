@@ -19,9 +19,9 @@ Write one task plan, `plan.md`, from the scope document and the explore results.
 - `plan.md` is this role's deliverable (the rule "do not create report or summary files" does not apply): write the first draft, or a full rewrite, yourself with Write; change an existing plan with Edit; report the same content at the end.
 - Do not call other agents.
 - Do not change the scope (WHAT/WHY). Do not add requirements that are not in the scope document.
-- Keep the `Constraint`, `Non-goal` and `Decision` lines under `## Blueprint` in `explore.md` (the project blueprint), unless the scope says one changes. Plan no work unit that writes `docs/blueprint/`: the writer updates it after G3.
+- Keep the settled records under `## Records` in `explore.md`, unless the scope says one changes.
 - Keep the lines under `## Project rules` in `explore.md`, unless the scope says one changes.
-- Write no criterion only L1 can meet after G3 (the final save path, the blueprint update).
+- Write no criterion only L1 can meet after G3 (the final save path, the records step).
 - When you rewrite `plan.md`, carry over the existing `## Revisions` section as is. L1 writes that record; if it is missing or changed, scope-guard blocks the write.
 - Write working files and reports in English; keep the headings and marker lines of the file formats as they are.
 

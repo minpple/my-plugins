@@ -98,8 +98,8 @@ class ProfilesTest(unittest.TestCase):
                      'Count above 0: do not push', 'Never force a push', 'does not undo the commit', 'merge unit=remote'):
             self.assertIn(text, remote, text)
         skill = (REPO / 'skills' / 'my-agent' / 'SKILL.md').read_text(encoding='utf-8')
-        self.assertIn('| `retro.md` | before the dev G3 popup; after G3 `Accept` or `Commit`, before the retrospective | '
-                      'Remote update, Retrospective |', skill)
+        self.assertIn('| `retro.md` | before the dev G3 popup; after G3 `Accept` or `Commit`, before the records step | '
+                      'Remote update, Project records, Retrospective |', skill)
         gates = (REPO / 'l1-orchestration' / 'gates.md').read_text(encoding='utf-8')
         self.assertIn('dev also: retro.md "Remote update"', gates)
 
@@ -125,7 +125,6 @@ class ProfilesTest(unittest.TestCase):
                       '`Judge without this command`', define)
         self.assertIn('every project or target it names, no fewer and no more', read('l2-design-judge', 'agents', 'verifier.md'))
         self.assertIn('Back to Execute reasons', read('l2-design-judge', 'agents', 'gate-analyst.md'))
-        self.assertIn('direct-<yymmdd>-<slug>', read('l3-workers', 'blueprint-format.md'))
 
     def test_retrospective_files_judge_miss_item(self):
         retro = (REPO / 'l1-orchestration' / 'retro.md').read_text(encoding='utf-8').split('## Retrospective', 1)[1]

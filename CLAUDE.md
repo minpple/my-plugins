@@ -44,8 +44,8 @@ cd plugins/my-agent-tray && python3 -m unittest discover -s tests            # m
 | Changed | Run |
 |---|---|
 | `docs/specs/README.md` (the index of the plugin folders) | the plugin suite (`test_design_citations` reads it) |
-| `docs/specs/my-agent/*.md` | `python3 tools/build-docs.py`, then the plugin suite (`test_arch_doc`, `test_design_citations` and `test_explorer_writes_report` read every design file, `test_agents` and `test_blueprint` some) and the root suite. A new, renamed or removed design file: also the table in `docs/specs/my-agent/README.md`, `DESIGN_FILES` in `tools/build-docs.py` and `FILES` in `test_arch_doc.py` |
-| `docs/specs/my-scaffold/*.md` | the root suite (`test_scaffold_design`) and the plugin suite (`test_design_citations` checks citations of these files made from other files, such as `CLAUDE.md`; the citations inside the folder are checked by `test_scaffold_design`). A new, renamed or removed file: also the table in `docs/specs/my-scaffold/README.md` |
+| `docs/specs/my-agent/*.md` | `python3 tools/build-docs.py`, then the plugin suite (`test_arch_doc`, `test_design_citations` and `test_explorer_writes_report` read every design file, `test_agents` and `test_records` some) and the root suite. A new, renamed or removed design file: also the table in `docs/specs/my-agent/README.md`, `DESIGN_FILES` in `tools/build-docs.py` and `FILES` in `test_arch_doc.py` |
+| `docs/specs/my-scaffold/*.md` | the root suite (`test_scaffold_design`) and the plugin suite (`test_records_check` reads the layout contract, `project-layout.md`; `test_design_citations` checks citations of these files made from other files, such as `CLAUDE.md`; the citations inside the folder are checked by `test_scaffold_design`). A new, renamed or removed file: also the table in `docs/specs/my-scaffold/README.md` |
 | `docs/policy/*.md`, `docs/archive/` | nothing |
 | other files under `plugins/my-agent/docs/` (`reference.md`, `agent-models.example.json`) | the plugin suite (`test_arch_doc`, `test_agent_models`) |
 | `plugins/my-agent-tray/macos/menubar/README.md` | the tray suite (`test_menubar`) and the root suite |
@@ -113,7 +113,6 @@ Tag that commit `<plugin>-v<version>` (for example `git tag my-agent-v0.5.1`) an
 - `docs/decisions/` holds the decision records, one topic or decision per file, `NNN-slug.md`, started from `docs/decisions/_TEMPLATE.md`; numbers are never reused. Write one when a choice is costly to reverse or binds later work: a dependence on external behavior, a point to watch, an accepted limit, a non-goal. An accepted record is not rewritten: a changed decision is a new record, and the old one only gets the status `superseded (→ NNN)`, or a `Superseded in part by NNN` line when the rest of it still holds. Alternatives are written only with the reason each was rejected.
 - `docs/backlog/` holds the open work, one item per file, `NNN-slug.md` with `Kind:` (`next` or `review`) and `From:` (the task ID, or `direct-<yymmdd>-<slug>` for a change made in a normal session). Delete the file when the item is settled; the next item takes the number after the highest one ever used (`docs/backlog/README.md`).
 - What the plugins do now is in `docs/specs/` and the code; there is no feature list.
-- A my-agent task still writes `docs/blueprint/` after G3 (the plugin's blueprint feature): move what it wrote into a decision record or backlog items and delete the folder before the commit, until the plugin is changed (`docs/backlog/055-blueprint-feature-of-the-plugin.md`).
 - There is no separate change log and no design version: what changed and when is in git. The one exception is the changelog line per version in the my-scaffold skill document (`docs/specs/my-scaffold/overview.md, "Versioning"`).
 
 ## Don't

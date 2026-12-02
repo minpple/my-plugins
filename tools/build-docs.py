@@ -31,7 +31,7 @@ DESIGN = REPO / 'docs' / 'specs' / 'my-agent'
 # The design files in reading order (the table in docs/specs/my-agent/README.md).
 DESIGN_FILES = ('overview.md', 'platform-facts.md', 'steps-and-profiles.md', 'gates.md', 'gates-guards.md', 'gates-g3.md',
                 'agents.md', 'delegation.md', 'file-layout.md', 'skill-layout.md', 'run-log.md',
-                'monitor.md', 'blueprint-and-coder-notes.md',
+                'monitor.md', 'records-and-coder-notes.md',
                 'failure-handling.md', 'change-requests.md', 'resume-and-task-location.md', 'maintenance.md',
                 'security.md', 'testing.md', 'hosts.md', 'out-of-scope.md')
 RUN_LOG, GATES = DESIGN / 'run-log.md', DESIGN / 'gates.md'
@@ -73,7 +73,9 @@ ARTIFACTS = [
      [('l3-workers/agents/researcher.md', 'h', 'Note format'), ('l3-workers/agents/writer.md', 'h', 'Rules per job')]),
     ('unit-copies.json', ['5', '6'], 'L4 worktree.py', [('l4-tools-guards/scripts/worktree.py', 'doc', None)]),
     ('copy-store/', ['5', '6'], 'L4 worktree.py', [('l4-tools-guards/scripts/worktree.py', 'doc', None)]),
-    ('coder-notes.md', ['5', '6'], 'L1 (from coder final reports)', [(DESIGN / 'blueprint-and-coder-notes.md', 'h', 'Coder notes')]),
+    ('coder-notes.md', ['5', '6'], 'L1 (from coder final reports)', [(DESIGN / 'records-and-coder-notes.md', 'h', 'Coder notes')]),
+    ('records-before.json', ['8'], 'L4 records.py before', [(DESIGN / 'records-and-coder-notes.md', 'h', 'Project records')]),
+    ('records-step.json', ['8'], 'L4 records.py after', [(DESIGN / 'records-and-coder-notes.md', 'h', 'Project records')]),
     ('verify.md', ['7'], 'my-agent:verifier', [('l2-design-judge/agents/verifier.md', 'h', '`verify.md` format')]),
     ('review.md', ['8'], 'my-agent:reviewer', [('l2-design-judge/agents/reviewer.md', 'h', '`review.md` format')]),
     ('deliverable/', ['8'], 'L1', [(GATES, 'b', 'Storing the deliverable after G3')]),

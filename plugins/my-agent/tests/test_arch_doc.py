@@ -11,7 +11,7 @@ DESIGN = REPO.parent.parent / 'docs' / 'specs' / 'my-agent'
 # The design files in reading order (the table in docs/specs/my-agent/README.md).
 FILES = ('overview.md', 'platform-facts.md', 'steps-and-profiles.md', 'gates.md', 'gates-guards.md', 'gates-g3.md',
          'agents.md', 'delegation.md',
-         'file-layout.md', 'skill-layout.md', 'run-log.md', 'monitor.md', 'blueprint-and-coder-notes.md',
+         'file-layout.md', 'skill-layout.md', 'run-log.md', 'monitor.md', 'records-and-coder-notes.md',
          'failure-handling.md', 'change-requests.md', 'resume-and-task-location.md', 'maintenance.md',
          'security.md', 'testing.md', 'hosts.md', 'out-of-scope.md')
 PROFILES = REPO / 'l1-orchestration' / 'profiles'

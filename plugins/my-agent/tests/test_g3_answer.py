@@ -78,8 +78,8 @@ def flow_commands(root, d, t, loc) -> list:
     files write them; `root` is `${CLAUDE_PLUGIN_ROOT}` or the plugin folder."""
     scripts = f'{root}/l4-tools-guards/scripts'
     return [f'python3 "{scripts}/run-log.py" answer gate=G3 choice="Commit" --data-dir "{d}" --task-dir "{t}"',
-            f'python3 "{scripts}/blueprint.py" check --loc "{loc}" --data-dir "{d}"',
-            'git diff -U0 -- docs/blueprint/',
+            f'python3 "{scripts}/records.py" before --loc "{loc}" --task "{t}" --data-dir "{d}"',
+            f'python3 "{scripts}/records.py" after --loc "{loc}" --task "{t}" --data-dir "{d}"',
             f'python3 "{scripts}/secret-scan.py" a.py b.py',
             'git status --porcelain', 'git diff --stat', 'git add a b']
 
@@ -670,15 +670,15 @@ class CommandFormsTest(unittest.TestCase):
 
     def test_honest_flow_commands_that_name_no_code_of_the_writer_are_not_runs(self):
         rl, tid = '"${CLAUDE_PLUGIN_ROOT}/l4-tools-guards/scripts/run-log.py"', '.my-agent/261201-g3-answer-foo'
-        sc, bp = '${CLAUDE_PLUGIN_ROOT}/l4-tools-guards/scripts/secret-scan.py', '${CLAUDE_PLUGIN_ROOT}/l4-tools-guards/scripts/blueprint.py'
+        sc, bp = '${CLAUDE_PLUGIN_ROOT}/l4-tools-guards/scripts/secret-scan.py', '${CLAUDE_PLUGIN_ROOT}/l4-tools-guards/scripts/records.py'
         for cmd in (f'python3 {rl} answer gate=G3 choice="Commit" --data-dir "d" --task-dir "{tid}"',
                     f'env A=1 python3 -B {rl} note text="g3-answer.py (hook)" --task-dir {tid}',
                     f'uv run python3 {rl} fix what="g3-answer hook text" files=hooks/g3-answer.py --task-dir {tid}',
-                    f'python3 "{sc}" a.py b.py', f'python3 "{bp}" check --loc . --data-dir d',
+                    f'python3 "{sc}" a.py b.py', f'python3 "{bp}" before --loc . --task /t --data-dir d',
                     'python3 -m unittest discover -s tests -p test_g3_answer.py',
                     'cd plugins/my-agent && python3 -m unittest discover -s tests -p test_g3_commit_flow.py',
                     'git add a b', 'git commit -m "g3-answer.py: the record"', "git commit -m 'x'",
-                    'git diff -- hooks/g3-answer.py', 'git diff -U0 -- docs/blueprint/', 'git status --porcelain',
+                    'git diff -- hooks/g3-answer.py', 'git diff -U0 -- docs/decisions/', 'git status --porcelain',
                     'bash x.sh note text="g3-answer (hook)"', 'perl -ne "print" /x/other.pl'):
             with self.subTest(cmd=cmd):
                 self.assertFalse(ma_g3.runs_writer(cmd))
