@@ -75,9 +75,7 @@ class ReadmePagesTest(unittest.TestCase):
 
     def test_monitor_autostart_is_off_by_default(self):
         """Every README that describes the monitor start names the setting that turns it on."""
-        docs = READMES + [REPO / 'plugins' / 'my-agent' / 'monitor' / 'README.md',
-                          REPO / 'plugins' / 'my-agent-tray' / 'README.md',
-                          REPO / 'plugins' / 'my-agent-tray' / 'macos' / 'menubar' / 'README.md']
+        docs = READMES + [REPO / 'plugins' / 'my-agent' / 'monitor' / 'README.md']
         for path in docs:
             self.assertIn('"autostart": true', read(path), str(path))
         self.assertNotIn('default true', read(docs[2]))

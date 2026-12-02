@@ -1,11 +1,10 @@
 # my-plugins
 
-Claude Code plugin marketplace: `my-agent`, `my-agent-tray` and `my-scaffold`.
+Claude Code plugin marketplace: `my-agent` and `my-scaffold`.
 
 ## Layout
 
 - `plugins/my-agent/`: `skills/` (`my-agent/SKILL.md` core rules, `monitor`, `mock-up`), `l1-orchestration/` (procedures, phases, profiles, host notes), `l2-design-judge/agents/` (planner and judges), `l3-workers/agents/` (explorer, researcher, writer, coder), `l4-tools-guards/` (hooks, scripts, shared `lib/`), `codex/` and `antigravity/` (generated host copies), `monitor/` (read-only web monitor), `tests/`, `docs/` (`agent-models.example.json`, `reference.md`).
-- `plugins/my-agent-tray/`: the menu bar app (macOS Swift, Windows).
 - `plugins/my-scaffold/`: one skill, `skills/my-scaffold/SKILL.md`, that sets up a project's Claude Code working structure; no code or tests. Its design files are in `docs/specs/my-scaffold/`.
 - `docs/`: GitHub Pages (`architecture.html` generated, `index.html` and `index-ko.html` by hand), `specs/` (the design files, one folder per plugin; `my-agent/` holds how my-agent is designed to work, `my-scaffold/` how my-scaffold is), `policy/` (principles for working here), `decisions/` (decision records), `backlog/` (open work, one file per item) and `archive/` (earlier documents, kept as they were).
 - `.claude/rules/`: rules Claude Code loads by path; `direct-change.md` is the order for changing my-agent in a normal session, without a my-agent task.
@@ -28,13 +27,12 @@ Claude Code plugin marketplace: `my-agent`, `my-agent-tray` and `my-scaffold`.
 cd plugins/my-agent && python3 -m unittest discover -s tests                   # L1~L4 rules and hooks
 cd plugins/my-agent/monitor && python3 -m unittest discover tests            # monitor
 python3 -m unittest discover -s tests                                        # tools/ (architecture page, feature pages, READMEs), my-scaffold design files
-cd plugins/my-agent-tray && python3 -m unittest discover -s tests            # menu bar app (skips without swiftc)
 ```
 
 - One test file: `cd plugins/my-agent && python3 -m unittest discover -s tests -p test_skill_md.py` (`python3 -m unittest tests.test_x` fails: `helpers` is not on the path). The full plugin suite takes over 180 s; in a tool call with that limit, run it as two halves, `-p 'test_[a-h]*.py'` and `-p 'test_[i-z]*.py'`.
 - The root suite prints many tool-output lines from tests of failure cases, on stdout and stderr (for example `Outcome: problem`, `refusing to run inside the repository …`, `plugin-list.txt shows version …`); they are expected. The exit code, or the `OK` or `FAILED` line after `Ran <n> tests`, decides.
 - Generators: `python3 tools/build-docs.py` (`docs/architecture.html`), `python3 plugins/my-agent/l4-tools-guards/scripts/build-codex.py --write` and `python3 plugins/my-agent/l4-tools-guards/scripts/build-antigravity.py --write` (the Codex and Antigravity copies). Each takes `--check` to report a stale output.
-- There is no build step (Python and static HTML). Exception: the Swift app in `plugins/my-agent-tray/macos/menubar/` is built with `sh plugins/my-agent-tray/macos/menubar/build.sh` (optional).
+- There is no build step (Python and static HTML).
 - Environment: the tool versions are under "Requirements" in `README.md`; do not copy them here.
 
 ## After a change
@@ -48,9 +46,8 @@ cd plugins/my-agent-tray && python3 -m unittest discover -s tests            # m
 | `docs/specs/my-scaffold/*.md` | the root suite (`test_scaffold_design`) and the plugin suite (`test_records_check` reads the layout contract, `project-layout.md`; `test_design_citations` checks citations of these files made from other files, such as `CLAUDE.md`; the citations inside the folder are checked by `test_scaffold_design`). A new, renamed or removed file: also the table in `docs/specs/my-scaffold/README.md` |
 | `docs/policy/*.md`, `docs/archive/` | nothing |
 | other files under `plugins/my-agent/docs/` (`reference.md`, `agent-models.example.json`) | the plugin suite (`test_arch_doc`, `test_agent_models`) |
-| `plugins/my-agent-tray/macos/menubar/README.md` | the tray suite (`test_menubar`) and the root suite |
-| `plugins/my-agent-tray/README.md`, `plugins/my-agent/monitor/README.md` | the root suite |
-| `plugins/my-agent/monitor/web/index.html` | the monitor, tray and root suites |
+| `plugins/my-agent/monitor/README.md` | the root suite |
+| `plugins/my-agent/monitor/web/index.html` | the monitor and root suites |
 | `plugins/my-agent/l2-design-judge/agents/verifier.md` or `reviewer.md` | also `plugins/my-agent/tests/judge-fixtures/run-judge-check.sh` (it calls a real model), besides the suites and generators |
 | `docs/index.html`, `docs/index-ko.html`, `README.md`, `README-ko.md` | the root suite; a README version row also `test_version_sync` in the plugin suite |
 | `CLAUDE.md` | `test_skill_md` (it pins the size line) |
@@ -95,14 +92,13 @@ cd plugins/my-agent-tray && python3 -m unittest discover -s tests            # m
 Each plugin has its own version. When you raise one, change all these places of that plugin together, in the same commit. All these values must always match.
 
 - my-agent: `"version"` in `plugins/my-agent/.claude-plugin/plugin.json`, in `plugins/my-agent/.codex-plugin/plugin.json` and in `plugins/my-agent/.antigravity-plugin/plugin.json` (`build-codex.py --write` and `build-antigravity.py --write` generate the Codex and Antigravity ones from the Claude one, so run both after raising the version, and after a merge that raised it), and the `my-agent` rows of the plugin tables in `README.md` and `README-ko.md`
-- my-agent-tray: `"version"` in `plugins/my-agent-tray/.claude-plugin/plugin.json`, and the `my-agent-tray` rows of the plugin tables in `README.md` and `README-ko.md`
 - my-scaffold: `"version"` in `plugins/my-scaffold/.claude-plugin/plugin.json`, and the `my-scaffold` rows of the plugin tables in `README.md` and `README-ko.md`; its `SKILL.md` carries no version, only one changelog line per version, added in the commit that raises it
 - Not shown by the `grep` below, also in the same commit: the version literals in `plugins/my-agent/tests/test_version_sync.py` (`test_every_version_place_shows_…`); then `python3 tools/build-docs.py`.
 
 Check that the values show the same version for each plugin:
 
 ```sh
-grep -n '"version"' plugins/my-agent/.claude-plugin/plugin.json plugins/my-agent/.codex-plugin/plugin.json plugins/my-agent/.antigravity-plugin/plugin.json plugins/my-agent-tray/.claude-plugin/plugin.json plugins/my-scaffold/.claude-plugin/plugin.json
+grep -n '"version"' plugins/my-agent/.claude-plugin/plugin.json plugins/my-agent/.codex-plugin/plugin.json plugins/my-agent/.antigravity-plugin/plugin.json plugins/my-scaffold/.claude-plugin/plugin.json
 grep -n '^| `my-' README.md README-ko.md
 ```
 

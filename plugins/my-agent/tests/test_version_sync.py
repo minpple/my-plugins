@@ -27,11 +27,6 @@ class VersionSyncTest(unittest.TestCase):
         self.assertEqual(readme_version('my-agent', 'README.md'), claude)
         self.assertEqual(readme_version('my-agent', 'README-ko.md'), claude)
 
-    def test_my_agent_tray_manifest_and_readme_rows_match(self):
-        tray = manifest_version(ROOT / 'plugins' / 'my-agent-tray' / '.claude-plugin' / 'plugin.json')
-        self.assertEqual(readme_version('my-agent-tray', 'README.md'), tray)
-        self.assertEqual(readme_version('my-agent-tray', 'README-ko.md'), tray)
-
     def test_every_version_place_shows_0_38_3(self):
         for path in (REPO / '.claude-plugin' / 'plugin.json', REPO / '.codex-plugin' / 'plugin.json',
                      REPO / '.antigravity-plugin' / 'plugin.json'):

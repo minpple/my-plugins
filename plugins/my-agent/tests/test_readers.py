@@ -15,7 +15,7 @@ LOC = Path(__file__).resolve().parents[3]       # the repository root (the task 
 SUITE = 'cd plugins/my-agent && python3 -m unittest discover -s tests'
 MONITOR = 'cd plugins/my-agent/monitor && python3 -m unittest discover tests'
 ROOTSUITE = 'python3 -m unittest discover -s tests'
-TRAY = 'cd plugins/my-agent-tray && python3 -m unittest discover -s tests'
+MONITOR_S = 'cd plugins/my-agent/monitor && python3 -m unittest discover -s tests'
 ARCH = 'docs/specs/my-agent/agents.md'                      # a design file several test files read by name
 RECORDS_DESIGN = 'docs/specs/my-agent/records-and-coder-notes.md'
 
@@ -187,8 +187,8 @@ class ParseDiscover(unittest.TestCase):
         self.assertEqual((p['cd'], p['start'], p['pattern']), ('plugins/my-agent/monitor', 'tests', 'test*.py'))
         p = mr.parse_discover(ROOTSUITE)
         self.assertEqual((p['cd'], p['start'], p['pattern']), (None, 'tests', 'test*.py'))
-        p = mr.parse_discover(TRAY)
-        self.assertEqual((p['cd'], p['start']), ('plugins/my-agent-tray', 'tests'))
+        p = mr.parse_discover(MONITOR_S)
+        self.assertEqual((p['cd'], p['start']), ('plugins/my-agent/monitor', 'tests'))
 
     def test_halves_and_options(self):
         p = mr.parse_discover(SUITE + " -p 'test_[a-h]*.py'")
@@ -258,7 +258,7 @@ class RealSources(unittest.TestCase):
 
     def test_record_documents_have_no_reader(self):
         docs = ['docs/decisions/001-gates-and-popups.md', 'docs/decisions/_TEMPLATE.md', 'docs/backlog/README.md']
-        for c in (SUITE, MONITOR, ROOTSUITE, TRAY):
+        for c in (SUITE, MONITOR, ROOTSUITE, MONITOR_S):
             self.assertEqual(readers(c, docs), [], c)
 
     def test_design_files(self):
@@ -269,13 +269,13 @@ class RealSources(unittest.TestCase):
         self.assertEqual(readers(SUITE, ['docs/policy/memory-and-records.md']), [])
         self.assertEqual(readers(ROOTSUITE, [ARCH]), ['test_build_docs.py'])
         self.assertEqual(readers(MONITOR, [ARCH]), [])
-        self.assertEqual(readers(TRAY, [ARCH]), [])
+        self.assertEqual(readers(MONITOR_S, [ARCH]), [])
 
     def test_feature_pages(self):
         for doc in ('docs/index.html', 'docs/index-ko.html'):
             self.assertEqual(readers(ROOTSUITE, [doc]),
                              ['test_feature_pages.py', 'test_readme_pages.py', 'test_step_labels.py'], doc)
-            for c in (SUITE, MONITOR, TRAY):
+            for c in (SUITE, MONITOR, MONITOR_S):
                 self.assertEqual(readers(c, [doc]), [], (c, doc))
 
     def test_fixture_documents_are_not_documents(self):

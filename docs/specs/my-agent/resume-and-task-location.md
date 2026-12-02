@@ -121,7 +121,7 @@ Runs on `Abort` in a popup, or when Intake aborts the previous task.
   - Without the transcript it writes nothing, and it never replaces an existing file with a partial one.
 - **The monitor reads it:** for a finished task with `main-usage.json` the monitor reads the file, not the transcript, at the current prices. The monitor writes nothing.
 - **Moving finished tasks out:** the person, not L1, runs `archive-tasks.py`. A `done` or `aborted` task whose last run-log line is N days old (default 30) moves to `<task_dir>/.archived/<task-id>/`, after a snapshot when it has none. The task in `.active` never moves.
-  - The monitor, the menu bar app and `status` read only `<task_dir>/*/intake.md`, so a moved task leaves their lists.
+  - The monitor and `status` read only `<task_dir>/*/intake.md`, so a moved task leaves their lists.
 
 Detail (under plugins/my-agent/): l1-orchestration/resume.md, l1-orchestration/new-task.md, l1-orchestration/changes.md, l1-orchestration/retro.md, l1-orchestration/unit-copies.md, l1-orchestration/profiles/dev.md, l4-tools-guards/scripts/intake.py, l4-tools-guards/scripts/task-branch.py, l4-tools-guards/scripts/worktree.py, l4-tools-guards/scripts/usage-snapshot.py, l4-tools-guards/scripts/archive-tasks.py, l4-tools-guards/lib/ma_active.py, l4-tools-guards/lib/ma_data.py, l4-tools-guards/hooks/session-notice.py, monitor/README.md
 

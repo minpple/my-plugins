@@ -7,7 +7,7 @@ For each project in the project list, a task folder `<project>/<task_dir>/<task-
 old or more (default 30), moves to `<project>/<task_dir>/.archived/<task-id>/` (`-b`, `-c` … when the name is taken).
 The task named in that project's `.active` never moves. Before a move, a task without `main-usage.json` gets one
 (usage-snapshot) while its transcript still exists; a task whose transcript is gone moves anyway.
-The monitor, the menu bar app and `/my-agent status` read only `<task_dir>/*/`, so moved tasks leave them without any
+The monitor and `/my-agent status` read only `<task_dir>/*/`, so moved tasks leave them without any
 change there. To bring a task back, move its folder back to `<task_dir>/`. --task-dir is the task subfolder (setting `task_dir`, default .my-agent).
 --dry-run prints what would move and changes nothing. The project list is $MA_PROJECTS_FILE, else
 <data folder>/projects.txt ($MA_DATA_DIR, else the setting (--data-dir or CLAUDE_PLUGIN_OPTION_DATA_DIR), else ~/.my-agent-data). Transcripts: $MA_CLAUDE_PROJECTS.

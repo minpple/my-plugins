@@ -608,7 +608,7 @@ footer li { margin-top: 4px; overflow-wrap: anywhere; }
     </div>
     <div class="close">
       <h3>명령 두 줄로 설치</h3>
-      <p>마켓플레이스를 추가한 뒤 플러그인을 설치합니다. 메뉴 막대 앱은 선택입니다.</p>
+      <p>마켓플레이스를 추가한 뒤 플러그인을 설치합니다.</p>
       <pre>claude plugin marketplace add minpple/my-plugins
 claude plugin install my-agent@my-plugins</pre>
       <div class="row"><a class="cta" href="https://github.com/minpple/my-plugins#readme">README 읽기</a><a class="cta tint" href="architecture.html">아키텍처 페이지</a></div>
@@ -966,13 +966,12 @@ claude plugin install my-agent@my-plugins</pre>
         'G2 권한 팝업도 hook이 묻기 직전과 허용 직후에 기록합니다(거부는 이벤트가 없어 기록되지 않음).',
         '설정된 모델과 실제 모델이 다르면 불일치로 알려 주고, 메인 세션이 opus가 아니면 한 번 알립니다. 기록 hook은 항상 성공으로 끝나 세션을 막지 않으며, 실패하면 기록 줄에 오류를 남기려 시도합니다.'],
        'plugins/my-agent/skills/my-agent/SKILL.md · plugins/my-agent/l4-tools-guards/scripts/run-log.py · plugins/my-agent/l4-tools-guards/hooks/subagent-log.py · plugins/my-agent/l4-tools-guards/hooks/permission-log.py · plugins/my-agent/l4-tools-guards/hooks/hooks.json'],
-      ['읽기 전용 모니터와 메뉴 막대 앱.',
+      ['읽기 전용 모니터.',
        '로컬 웹 페이지가 모든 my-agent 작업을 보여 주며, 읽기만 하고 아무것도 쓰지 않습니다.',
        ['화면은 Dashboard, Architecture, Deliverables, Log replay, Report(작업 하나를 한 페이지에)로 구성됩니다. 프로젝트의 작업 폴더(기본값 <code>.my-agent/</code>), 대화 기록, 데이터 폴더에 쓰지 않습니다.',
         '서버는 127.0.0.1에만 열리고, 페이지는 2초마다 갱신됩니다. 작업을 시작해도 모니터는 뜨지 않습니다. <code>monitor-config.json</code>에 <code>&quot;autostart&quot;: true</code>가 있을 때만 뜨고, <code>/my-agent:monitor</code>는 항상 띄웁니다.',
-        '메뉴 막대 앱은 실행 중 작업 수를 아이콘에 보여 주고, 작은 창에 작업별 상태·경과 시간·진행 막대를 나열합니다. 상태와 모니터 실행만 다루고 작업 데이터는 쓰지 않으며, 작업을 누르면 해당 작업이 선택된 상세 화면(웹 모니터)으로 넘어갑니다.',
         '완료된 작업의 메인 세션 토큰은 작업 끝에 저장한 파일(<code>main-usage.json</code>)에서 읽습니다. Claude Code가 일정 기간 뒤 대화 기록을 지우기 때문입니다. 오래된 완료 작업은 사람이 실행하는 스크립트로 <code>.archived/</code> 폴더로 옮겨 모니터 목록에서 뺄 수 있습니다(진행 중인 작업은 옮기지 않음).'],
-       'plugins/my-agent/monitor/README.md · plugins/my-agent-tray/macos/menubar/README.md · plugins/my-agent/l4-tools-guards/scripts/archive-tasks.py'],
+       'plugins/my-agent/monitor/README.md · plugins/my-agent/l4-tools-guards/scripts/archive-tasks.py'],
       ['회고의 게이트 집계(tally)와 게이트 보고서.',
        '작업이 끝나면 사람이 게이트에서 한 선택을 표로 집계하고, 별도 에이전트가 경향을 해석한 보고서를 남깁니다.',
        ['스크립트는 run-log에서 결정 표, 카운터, 구간별 비용·토큰을 집계해 <code>gate-tally.md</code>에 저장합니다. 숫자만 만들고 해석하지 않습니다.',
@@ -1088,7 +1087,7 @@ claude plugin install my-agent@my-plugins</pre>
     `plugins/my-agent/l4-tools-guards/hooks/plan-approved-check.py · plugins/my-agent/l4-tools-guards/hooks/verdict-fresh-check.py · plugins/my-agent/l4-tools-guards/hooks/scope-guard.py · plugins/my-agent/l4-tools-guards/permissions/permissions.json · plugins/my-agent/l4-tools-guards/hooks/hooks.json`,
     `plugins/my-agent/skills/my-agent/SKILL.md · plugins/my-agent/l2-design-judge/agents/plan-reviewer.md · plugins/my-agent/l2-design-judge/agents/verifier.md · plugins/my-agent/l2-design-judge/agents/reviewer.md · plugins/my-agent/l1-orchestration/phases/accept.md`,
     `plugins/my-agent/l1-orchestration/phases/build.md · plugins/my-agent/skills/my-agent/SKILL.md`,
-    `plugins/my-agent/skills/my-agent/SKILL.md · plugins/my-agent/l4-tools-guards/hooks/subagent-log.py · plugins/my-agent/monitor/README.md · plugins/my-agent-tray/macos/menubar/README.md · plugins/my-agent/l4-tools-guards/scripts/gate-report.py · plugins/my-agent/l4-tools-guards/scripts/feedback.py`,
+    `plugins/my-agent/skills/my-agent/SKILL.md · plugins/my-agent/l4-tools-guards/hooks/subagent-log.py · plugins/my-agent/monitor/README.md · plugins/my-agent/l4-tools-guards/scripts/gate-report.py · plugins/my-agent/l4-tools-guards/scripts/feedback.py`,
     `https://code.claude.com/docs/en/sub-agents · https://code.claude.com/docs/en/agent-teams`,
     `https://code.claude.com/docs/en/sub-agents · https://code.claude.com/docs/en/workflows`,
     `https://code.claude.com/docs/en/workflows · https://code.claude.com/docs/en/sub-agents`,
@@ -1168,7 +1167,7 @@ claude plugin install my-agent@my-plugins</pre>
       `hook이 계획 승인 전 위임·쓰기, 최신 판정 없는 커밋·전달, 에이전트별 경로 범위를 거부`,
       `plan-reviewer·verifier·reviewer가 별도 에이전트, 작성자 설명은 넘기지 않음`,
       `작업 폴더의 파일로 넘기고 <code>continue</code>로 이어 감`,
-      `run-log(L1 스크립트+hook), 읽기 전용 모니터·메뉴 막대 앱, 게이트 집계`] },
+      `run-log(L1 스크립트+hook), 읽기 전용 모니터, 게이트 집계`] },
     { name: 'Claude Code 내장 (서브에이전트 / Workflow)', kind: 'cc', kindLabel: 'Claude Code 내장 기능', base: 8, cells: [
       `서브에이전트는 기본 3단계까지 재위임 가능, 에이전트 팀은 리드가 조율하고 팀원은 재위임 불가`,
       `서브에이전트는 설명을 보고 Claude가 위임, 워크플로는 작업마다 Claude가 쓰는 스크립트`,
@@ -1315,7 +1314,7 @@ claude plugin install my-agent@my-plugins</pre>
     { tags: ['A1'], title: '메인 세션이 L2·L3에 직접 위임하고 그 아래로는 위임하지 못한다 (A1).',
       text: `my-agent는 레벨과 역할이 고정되어 있고 L2·L3는 재위임하지 못합니다. 내장 서브에이전트는 기본 3단계까지, CrewAI는 설정에 따라 재위임할 수 있으며, superpowers는 구현자가 재위임하지 않는 점이 같습니다. LangGraph는 고정 계층이 문서에 없고 개발자가 그래프로 구성합니다. 근거 칸: A1 열 ¹, ⁸, ¹⁵, ²⁹, ³⁶, ⁴³.` },
     { tags: ['A7'], title: '기록이 게이트 결정 집계와 레벨별 피드백까지 이어진다 (A7).',
-      text: `my-agent는 run-log를 L1 스크립트와 hook이 함께 채우고, 읽기 전용 모니터·메뉴 막대 앱으로 보여 주며, 게이트 집계가 남습니다. 트레이스·대시보드 자체는 OpenAI Agents SDK, LangGraph(LangSmith), 내장 <code>/workflows</code>에도 있습니다. 게이트 집계는 다른 시스템 칸에 적힌 것이 없습니다. 근거 칸: A7 열 ⁷, ¹⁴, ²¹, ²⁸, ³⁵, ⁴², ⁴⁹, ⁵⁶.` }
+      text: `my-agent는 run-log를 L1 스크립트와 hook이 함께 채우고, 읽기 전용 모니터로 보여 주며, 게이트 집계가 남습니다. 트레이스·대시보드 자체는 OpenAI Agents SDK, LangGraph(LangSmith), 내장 <code>/workflows</code>에도 있습니다. 게이트 집계는 다른 시스템 칸에 적힌 것이 없습니다. 근거 칸: A7 열 ⁷, ¹⁴, ²¹, ²⁸, ³⁵, ⁴², ⁴⁹, ⁵⁶.` }
   ];
   var dl = document.getElementById('diffs');
   diffs.forEach(function (d) {

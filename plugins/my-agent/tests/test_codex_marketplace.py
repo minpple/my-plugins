@@ -28,9 +28,9 @@ class CodexMarketplaceTest(unittest.TestCase):
 
     def test_claude_marketplace_lists_every_plugin(self):
         cm = json.loads((ROOT / '.claude-plugin' / 'marketplace.json').read_text())
-        self.assertEqual([p['name'] for p in cm['plugins']], ['my-agent', 'my-agent-tray', 'my-scaffold'])
+        self.assertEqual([p['name'] for p in cm['plugins']], ['my-agent', 'my-scaffold'])
         self.assertEqual(cm['plugins'][0]['source'], './plugins/my-agent')
-        self.assertEqual(cm['plugins'][2]['source'], './plugins/my-scaffold')
+        self.assertEqual(cm['plugins'][1]['source'], './plugins/my-scaffold')
 
 
 if __name__ == '__main__':

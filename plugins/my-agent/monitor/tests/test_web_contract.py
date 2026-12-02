@@ -1,5 +1,6 @@
-"""The menu bar app's Detail view selects a task through two things web/index.html already has.
-Renaming either breaks the app, so this test fails first. Runs without swiftc."""
+"""web/index.html keeps the entry points its openers use: the `#task=…&tab=…` hash (which
+monitor-up.py --task and open-html.py --report open) and the theme button. `selectTask` is an
+internal function the hash handler relies on. Renaming one breaks those openers, so this test fails first."""
 import re
 import unittest
 from pathlib import Path
@@ -15,18 +16,17 @@ class WebContractTest(unittest.TestCase):
     def test_select_task_is_a_global_async_function(self):
         self.assertIn('async function selectTask(', self.html)
 
-    def test_components_window_contract(self):
-        # the menu bar app hosts window.open('', 'ma-components') and tells the page when the window closes
+    def test_components_window(self):
         self.assertIn("window.open('', 'ma-components'", self.html)
         self.assertRegex(self.html, r'\$\(.p-log.\)\.innerHTML = head[^\n]*\n\s*syncCompWin\(\);')
-        self.assertRegex(self.html, r'(?m)^function compWinGone\(\) \{ compWin = null; \}$')
         m = re.search(r'function openCompWin\(\) \{\n([^\n]*)\n', self.html)
         self.assertIsNotNone(m)
-        self.assertIn("window.webkit?.messageHandlers?.compFocus?.postMessage('')", m.group(1))
         self.assertIn('compWin.focus()', m.group(1))
+        for gone in ('compWinGone', 'window.webkit', 'messageHandlers'):
+            self.assertNotIn(gone, self.html)
 
     def test_theme_button_contract(self):
-        # the menu bar app hides #theme-btn in Detail; the page's auto then follows the window (prefers-color-scheme)
+        # the page's auto follows the window (prefers-color-scheme)
         self.assertIn('id="theme-btn"', self.html)
         self.assertIn('@media (prefers-color-scheme: dark) { :root:not([data-theme="light"])', self.html)
 

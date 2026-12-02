@@ -18,7 +18,6 @@ The monitor is a local web page that shows every my-agent task. It lives in `mon
 |---|---|---|
 | The Intake create call (`intake.py create`) and `continue` | A task starts or resumes | Starts the monitor only with `"autostart": true` in `<data folder>/monitor-config.json`. Autostart is off by default: a missing or broken file, a missing key or any other value starts nothing and prints `monitor: not started (…)`. |
 | `/my-agent:monitor` | By hand; the person only (the model cannot invoke the skill) | Always starts and opens the monitor, whatever `autostart` says. `status` reports without starting. `stop` ends the server and deletes `monitor.json`. |
-| The menu bar app (`my-agent-tray` plugin, not part of the core) | By the person | Its own background launch follows `autostart`; opening one task always starts and opens. |
 
 - The starter prints one line and always exits 0. L1 shows it as `Monitor: <line>` in the Intake report (`continue`: in the chat), with any note the line carries.
 - A failed start never blocks the task: the line reads `Monitor: not started (<reason>)` and the task goes on.
@@ -27,7 +26,7 @@ The monitor is a local web page that shows every my-agent task. It lives in `mon
 - A running monitor is reused. The starter opens the browser only when it started the server just now; `--open` always opens and `--no-open` never does.
 - The data folder is `$MA_DATA_DIR`, else the setting `data_dir`, else `~/.my-agent-data` (file-layout.md). The server keeps the data folder and the `task_dir` it started with. When a running server lists another `task_dir` than the setting, the starter says so in its line and changes nothing; the person stops and starts the monitor.
 - `monitor-config.json` holds four keys: `autostart` (default off), `report_open` (default off), `open` (`window`, the default, or `tab`) and `browser` (`default`, `safari`, `chrome`). A missing or broken value means the default.
-- A shell (the menu bar app) finds the monitor through `port` in `monitor.json`, then the port range, and accepts only the health answer above. It launches the starter from the `root` of that answer, else from `root` in `monitor.json`.
+- A shell finds the monitor through `port` in `monitor.json`, then the port range, and accepts only the health answer above. It launches the starter from the `root` of that answer, else from `root` in `monitor.json`.
 
 **What it shows**
 
@@ -39,7 +38,7 @@ The monitor is a local web page that shows every my-agent task. It lives in `mon
 | Log | A replay of the run-log, step by step. |
 | Report | One page for the selected task, and the gate view (below). |
 
-- Status colors are the same on every tab and in the menu bar app: running, waiting for an answer, done, stopped.
+- Status colors are the same on every tab: running, waiting for an answer, done, stopped.
 - The page shows cost in USD only; token counts stay in the run-log and `main-usage.json`.
 - The page polls the server; a running task updates without a reload.
 
@@ -81,4 +80,4 @@ The monitor is a local web page that shows every my-agent task. It lives in `mon
 - After `stop` there is no `monitor.json`, so a shell cannot start the monitor until `/my-agent:monitor` runs once.
 - Tasks moved to `<task_dir>/.archived/` leave the list (resume-and-task-location.md).
 
-Detail (under `plugins/my-agent/`): `monitor/README.md`, `monitor/monitor-up.py`, `monitor/open-html.py`, `monitor/server.py`, `monitor/monitor/*.py`, `monitor/web/index.html`, `skills/monitor/SKILL.md`, `l1-orchestration/new-task.md`, `l1-orchestration/resume.md`, `l1-orchestration/gates.md`, `l4-tools-guards/scripts/intake.py`, `l4-tools-guards/scripts/pre-gate.py`, `l4-tools-guards/lib/ma_prices.py`. The menu bar app: `plugins/my-agent-tray/README.md`.
+Detail (under `plugins/my-agent/`): `monitor/README.md`, `monitor/monitor-up.py`, `monitor/open-html.py`, `monitor/server.py`, `monitor/monitor/*.py`, `monitor/web/index.html`, `skills/monitor/SKILL.md`, `l1-orchestration/new-task.md`, `l1-orchestration/resume.md`, `l1-orchestration/gates.md`, `l4-tools-guards/scripts/intake.py`, `l4-tools-guards/scripts/pre-gate.py`, `l4-tools-guards/lib/ma_prices.py`.

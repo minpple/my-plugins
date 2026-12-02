@@ -37,12 +37,8 @@ class StepLabelsTest(unittest.TestCase):
     def test_step_code_table(self):
         self.assertEqual(table(self.html, 'STEP_CODE'), CODES)
 
-    def test_step_name_table_and_comment(self):
+    def test_step_name_table(self):
         self.assertEqual(table(self.html, 'STEP_NAME'), NAMES)
-        lines = self.html.split('\n')
-        i = next(k for k, line in enumerate(lines) if line.startswith('const STEP_NAME = '))
-        self.assertIn('my-agent-tray/macos/menubar/Sources/MenuModel.swift', lines[i - 1])
-        self.assertIn('change both together', lines[i - 1])
 
     def test_no_old_gate_names_in_the_page(self):
         self.assertIsNone(re.search(r'G1[ab]', self.html))

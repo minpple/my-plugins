@@ -637,7 +637,6 @@ const PHASES = [
   { n: '③ Build', steps: [[5,'Execute'],[6,'Merge · Self-check']], gate: 'G2' },
   { n: '④ Accept', steps: [[7,'Verify'],[8,'Review → Deliver']], gate: 'G3' }
 ];
-/* Duplicate of stepNames and stepCodes in plugins/my-agent-tray/macos/menubar/Sources/MenuModel.swift; change both together. */
 const STEP_NAME = {1:'Intake',2:'Explore → Scope',3:'Plan',4:'Plan Review → G1-B',5:'Execute',6:'Merge · Self-check',7:'Verify',8:'Review → Deliver'};
 const STEP_CODE = {1:'1A',2:'1B',3:'2A',4:'2B',5:'3A',6:'3B',7:'4A',8:'4B'};
 /* a step shows as phase digit + step letter; outside 1-8 the raw number */
@@ -1062,11 +1061,9 @@ function compView() {
     <div class="rp-mini">${LEVELS.map(l => `<div class="lv ${l.cls}"><div class="lh"><b>${l.id}</b><span>${esc(l.name)}</span></div><div class="chips">
       ${l.comps.map(([id, nm]) => `<span class="chip ${used.has(id) ? 'used' : ''} ${id === e.a ? 'live' : ''}"><b>${esc(nm)}</b></span>`).join('')}</div></div>`).join('')}</div>`;
 }
-/* the menu bar app calls this when its Components window closes (it does not pass window.close() through) */
-function compWinGone() { compWin = null; }
 function syncCompWin() { if (!compWin || compWin.closed) return; const r = compWin.document.getElementById('root'); if (r) { compWin.document.documentElement.lang = LANG; r.innerHTML = compView(); } }
 function openCompWin() {
-  if (compWin && !compWin.closed) { compWin.focus(); window.webkit?.messageHandlers?.compFocus?.postMessage(''); syncCompWin(); return; }
+  if (compWin && !compWin.closed) { compWin.focus(); syncCompWin(); return; }
   /* reuse the size (and place) the window had last time; the first click also adopts an already open window of the same name */
   let sz = null; try { sz = JSON.parse(localStorage.getItem('ma-comp-size')); } catch (x) {}
   compWin = window.open('', 'ma-components', sz ? `width=${sz.w},height=${sz.h},left=${sz.x},top=${sz.y}` : 'width=560,height=640');
@@ -1472,7 +1469,7 @@ async function selectTask(key) {
   lastSig = JSON.stringify([TASKS, FULL[key], st.offline, RP[key]]);
   entering(); vt(() => renderAll()); setTimeout(() => scramble(document.querySelector('#task-head h2')), 30);
 }
-/* #task=<key>&tab=report: monitor-up.py --task, the tray and open-html.py --report open the page on that task and tab */
+/* #task=<key>&tab=report: monitor-up.py --task and open-html.py --report open the page on that task and tab */
 function applyHash(initial) {
   const q = new URLSearchParams(location.hash.replace(/^#/, '')), task = q.get('task'), tab = q.get('tab');
   if (tab === 'report') { st.tab = 'report'; rp.play = true; }

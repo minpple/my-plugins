@@ -7,7 +7,6 @@ minpple의 Claude Code 플러그인 마켓플레이스입니다.
 | 플러그인 | 버전 | 설명 |
 |---|---|---|
 | `my-agent` | 0.42.0 | 사람의 승인(HITL)을 끼운 멀티 에이전트 작업 스킬: 계획 → 실행 → 검증 → 리뷰 |
-| `my-agent-tray` | 0.1.8 | my-agent 모니터용 macOS 메뉴바 앱 (선택; my-agent 0.5.0 이상 필요) |
 | `my-scaffold` | 0.2.0 | 프로젝트의 Claude Code 작업 구조를 만드는 스킬: CLAUDE.md, `.claude/rules`, 스펙, 결정 기록, 백로그, 참고 자료, 라이브러리, 테스트 (`/my-scaffold`) |
 
 ## 요구 사항
@@ -16,7 +15,6 @@ minpple의 Claude Code 플러그인 마켓플레이스입니다.
 - Python 3.9 이상, `PATH`에서 `python3`로 실행 가능(표준 라이브러리만 씀). Python 3.13.7로 테스트했습니다. hook, 스크립트, 모니터 서버가 이것으로 돕니다.
 - git: `dev` 프로파일(기준 커밋, 병렬 coder의 작업 단위 복사본, 커밋)에 필요. git 2.50.1로 테스트했습니다.
 - macOS: 모니터의 창 열기에 필요. macOS 27.0.1에서 테스트했습니다. 다른 플랫폼에서는 모니터가 표준 브라우저 열기 도구로 탭을 열지만 시험하지 않았습니다. Linux와 Windows는 시험하지 않았습니다: hook이 `python3`를 부릅니다.
-- 선택, 메뉴바 앱(`my-agent-tray` 플러그인)에만: macOS 12 이상의 Command Line Tools(`swiftc`). Xcode는 필요 없습니다. Swift 6.3.3으로 테스트했고, 더 낮은 Swift 버전은 시험하지 않았습니다.
 - 선택, Codex에서 my-agent를 쓰려면: 플러그인을 지원하는 Codex CLI. codex-cli 0.166.0으로 테스트했고, 다른 버전은 시험하지 않았습니다.
 - 선택, Antigravity에서 my-agent를 쓰려면: 플러그인을 지원하는 Antigravity CLI(`agy`).
 
@@ -27,7 +25,6 @@ minpple의 Claude Code 플러그인 마켓플레이스입니다.
 ```bash
 claude plugin marketplace add minpple/my-plugins
 claude plugin install my-agent@my-plugins
-claude plugin install my-agent-tray@my-plugins   # 선택: macOS 메뉴바 앱
 claude plugin install my-scaffold@my-plugins     # 선택: 프로젝트 구조 스킬
 ```
 
@@ -113,8 +110,6 @@ python3 ~/dev/my-plugins/plugins/my-agent/l4-tools-guards/scripts/archive-tasks.
 claude plugin marketplace update my-plugins
 claude plugin update my-agent@my-plugins
 claude plugin uninstall my-agent@my-plugins
-claude plugin update my-agent-tray@my-plugins      # 설치했다면
-claude plugin uninstall my-agent-tray@my-plugins   # 설치했다면
 claude plugin update my-scaffold@my-plugins        # 설치했다면
 claude plugin uninstall my-scaffold@my-plugins     # 설치했다면
 ```

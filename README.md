@@ -7,7 +7,6 @@ A Claude Code plugin marketplace by minpple.
 | Plugin | Version | Description |
 |---|---|---|
 | `my-agent` | 0.42.0 | Multi-agent task skill with human approval (HITL): plan → execute → verify → review |
-| `my-agent-tray` | 0.1.8 | macOS menu bar app for the my-agent monitor (optional; needs my-agent 0.5.0 or later) |
 | `my-scaffold` | 0.2.0 | Skill that sets up a project's Claude Code working structure: CLAUDE.md, `.claude/rules`, specs, decisions, backlog, ref sources, library and tests (`/my-scaffold`) |
 
 ## Requirements
@@ -16,7 +15,6 @@ A Claude Code plugin marketplace by minpple.
 - Python 3.9 or later, available as `python3` in `PATH` (standard library only). Tested with Python 3.13.7. Hooks, scripts and the monitor server run on it.
 - git, for the `dev` profile (base commit, unit copies of parallel coders, commit). Tested with git 2.50.1.
 - macOS, for the monitor's window opening. Tested on macOS 27.0.1. On other platforms the monitor opens a tab through the standard browser opener; this was not tried. Linux and Windows were not tried: the hooks call `python3`.
-- Optional, for the menu bar app (the `my-agent-tray` plugin) only: Command Line Tools (`swiftc`) on macOS 12 or later; Xcode is not required. Tested with Swift 6.3.3; older Swift versions were not tried.
 - Optional, to use my-agent in Codex: Codex CLI with plugin support. Tested with codex-cli 0.166.0; other versions were not tried.
 - Optional, to use my-agent in Antigravity: Antigravity CLI (`agy`) with plugin support.
 
@@ -27,7 +25,6 @@ Nothing else is installed.
 ```bash
 claude plugin marketplace add minpple/my-plugins
 claude plugin install my-agent@my-plugins
-claude plugin install my-agent-tray@my-plugins   # optional: macOS menu bar app
 claude plugin install my-scaffold@my-plugins     # optional: project structure skill
 ```
 
@@ -113,8 +110,6 @@ While a task runs, what one coder unit learned reaches the later ones through th
 claude plugin marketplace update my-plugins
 claude plugin update my-agent@my-plugins
 claude plugin uninstall my-agent@my-plugins
-claude plugin update my-agent-tray@my-plugins      # if installed
-claude plugin uninstall my-agent-tray@my-plugins   # if installed
 claude plugin update my-scaffold@my-plugins        # if installed
 claude plugin uninstall my-scaffold@my-plugins     # if installed
 ```

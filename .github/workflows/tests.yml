@@ -25,9 +25,6 @@ jobs:
         run: python3 -m unittest discover tests
       - name: tools (architecture page)
         run: python3 -m unittest discover -s tests
-      - name: my-agent-tray (skips without swiftc)
-        working-directory: plugins/my-agent-tray
-        run: python3 -m unittest discover -s tests
       - name: Generated files are up to date
         run: |
           python3 tools/build-docs.py --check
