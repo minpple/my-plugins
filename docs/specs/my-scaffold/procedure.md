@@ -13,8 +13,8 @@ Everything below is decided before a file is created.
 
 - **Test layout:** it follows the convention of the stack. An existing test layout is kept.
 - **Test data location:** where fixtures live in that layout.
-- **Areas:** the list of areas and the real path of each. A project with no distinct areas has none.
-- **Spec naming scheme:** exactly one. The default is a number and a slug; when the git history shows several contributors, a year, month and slug, which avoids number clashes between branches.
+- **Areas:** the list of areas and the real path of each. They are written as the unit list file `.claude/rules/project-units.md` (`project-layout.md`, "Units"). A project with no distinct areas has none, and no unit list.
+- **Spec naming:** `yyyy-mm-dd-<slug>.md`, the one form of the layout contract (`project-layout.md`, "Names").
 - **Existing source material:** when the project already keeps external documents in a folder, they are not moved. The library rule file and the Layout of `CLAUDE.md` point at that folder instead of a new raw-sources folder, and the report says so.
 - **Monorepo:** only the repository root is scaffolded. No per-package `CLAUDE.md` is created; the packages are listed in the final report so the person can decide.
 
@@ -30,7 +30,7 @@ Everything below is decided before a file is created.
 - Files are created from the templates, with the real commands, paths and stack found in the first two steps.
 - The created `CLAUDE.md` carries the version stamp; see `created-files.md`, "CLAUDE.md".
 - An angle-bracket placeholder never remains in a created file; see `created-files.md`, "Placeholders".
-- Each decided area gets its own rule file, scoped to its real path.
+- The decided areas are written as the unit list file, and each gets its own rule file in its unit folder, scoped to its real path. The four common rule files go in `.claude/rules/common/`.
 - A folder that would otherwise be empty gets an empty keep file that keeps it in version control.
 - Files already in the raw-sources folder are listed in its index as not refined yet, and the report mentions them.
 

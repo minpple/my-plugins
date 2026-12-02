@@ -47,12 +47,13 @@ class RecordsStepTest(unittest.TestCase):
                  'my-agent:writer', 'no `Work unit:` line', '`Project records`',
                  '${CLAUDE_PLUGIN_ROOT}/l3-workers/records-format.md')
         files = item(self.sec, 2)
-        self.has(files, '`intake.md`', '`explore.md`', '`scope.md`', '`scope-review.md`', '`plan.md`', '`plan-review.md`',
+        self.has(files, '`.claude/rules/project-units.md`', '`intake.md`', '`explore.md`', '`scope.md`', '`scope-review.md`', '`plan.md`', '`plan-review.md`',
                  '`verify.md`', '`review.md`', '`changed-files.md`', 'date of the G3 `answer` line', 'kept-snapshot lines')
         self.assertLess(self.sec.index('records.py" before'), self.sec.index('my-agent:writer'))
         self.assertLess(self.sec.index('my-agent:writer'), self.sec.index('records.py" after'))
         self.assertIn('project records', self.retro.splitlines()[0])
         self.assertIn('decision records', self.retro)
+        self.assertIn('unit folders', self.sec)
 
     def test_records_step_missing_and_off(self):
         """Criterion 5 (exceptions: task location is the data folder; a record folder is missing)."""
@@ -71,7 +72,7 @@ class RecordsStepTest(unittest.TestCase):
         """Criterion 1 (exception: nothing in the task qualifies)."""
         four = item(self.sec, 4)
         self.has(four, '`ok:` line', '`wrote:` / `changed:` lines', "writer's reason none was written",
-                 'Outside the dev profile', 'uncommitted', 'one chat line')
+                 'Outside the dev profile', 'uncommitted', 'one chat line', '`other unit:` lines')
 
     def test_accept_order(self):
         """Criterion 9."""
@@ -120,6 +121,17 @@ class RecordsStepTest(unittest.TestCase):
             self.assertNotIn('docs/blueprint', read(*rel))
 
 
+class RecordsFormatTest(unittest.TestCase):
+    def test_format_names_unit_folders_names_and_report(self):
+        t = read('l3-workers', 'records-format.md')
+        for phrase in ('`common/`', 'unit folder', '.claude/rules/project-units.md', 'flat', '`yyyy-mm-dd-<slug>.md`',
+                       'whole repository', '`-b`', '`-c`', 'Cite a record by its file name', 'other unit: <path> (unit <name>)',
+                       'may create'):
+            self.assertIn(phrase, t, phrase)
+        for gone in ('NNN', 'numbering', 'highest number'):
+            self.assertNotIn(gone, t, gone)
+
+
 class WriterAndCoderTest(unittest.TestCase):
     def test_writer_and_coder_know_their_part(self):
         """Criterion 7."""
@@ -129,6 +141,8 @@ class WriterAndCoderTest(unittest.TestCase):
         self.assertIn('records-format.md', writer)
         self.assertIn('`docs/decisions/` and `docs/backlog/`', writer)
         self.assertNotIn('lueprint', writer)
+        self.assertIn('unit folders', writer)
+        self.assertIn('`common/`', writer)
         self.assertNotIn('docs/blueprint', coder)
         self.assertIn('records', coder.split('## Input')[0])
         self.assertIn('planned work of its unit', coder)

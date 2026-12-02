@@ -19,17 +19,17 @@ Dev profile only. A remote take is a G3 answer that commits like `Commit` and th
 
 ## Project records
 
-Once per task, in every profile, after the G3 `Accept` (dev: `Commit`) answer, at the point accept.md item 6 (dev: "G3 in the dev profile" item 4) gives. The task's decisions and open work go into the project's `docs/decisions/` and `docs/backlog/` (docs/specs/my-agent/records-and-coder-notes.md, "Project records").
+Once per task, in every profile, after the G3 `Accept` (dev: `Commit`) answer, at the point accept.md item 6 (dev: "G3 in the dev profile" item 4) gives. The task's decisions and open work go into the unit folders and `common/` of the project's `docs/decisions/` and `docs/backlog/` (flat folders without `.claude/rules/project-units.md`) (docs/specs/my-agent/records-and-coder-notes.md, "Project records").
 
 1. Run `python3 "${CLAUDE_PLUGIN_ROOT}/l4-tools-guards/scripts/records.py" before --loc "<task location>" --task "<absolute task folder>" --data-dir "<data folder>"`. On `records: off …` (the task location is the data folder), skip the section. Show each `missing:` line and the `problem:` lines in the chat, one chat line each, and go on. With both folders missing, skip the writer.
 2. Hand the job to `my-agent:writer`, with no `Work unit:` line. Pass:
    - the job name `Project records` and `${CLAUDE_PLUGIN_ROOT}/l3-workers/records-format.md`;
-   - the folder lines, the task ID and the date of the G3 `answer` line;
+   - the folder lines, `.claude/rules/project-units.md` when it exists, the task ID and the date of the G3 `answer` line;
    - the kept-snapshot lines (`wrote:` / `changed:`), if any;
    - the task folder files `intake.md`, `explore.md`, `scope.md`, `scope-review.md`, `plan.md`, `plan-review.md`, `verify.md`, `review.md` and `changed-files.md`, each when it exists;
    - the deliverable (the save path; dev: the changed files). No explanations. Model and effort: recorder.md "Model and effort per call".
 3. Run `python3 "${CLAUDE_PLUGIN_ROOT}/l4-tools-guards/scripts/records.py" after --loc "<task location>" --task "<absolute task folder>" --data-dir "<data folder>"`. On `problem:` lines or a `PARTIAL` report, make one new writer call with them, then run `after` again. Show what remains; the step never undoes the take. `old problem:` lines were there before the step: show them and go on.
-4. Show the `ok:` line and the `wrote:` / `changed:` lines, or the writer's reason none was written. Outside the dev profile, in a git location, the files stay uncommitted: say so in one chat line.
+4. Show the `ok:` line and the `wrote:` / `changed:` lines, the writer's `other unit:` lines (a status line changed in another unit's folder, for that unit's owner), or the writer's reason none was written. Outside the dev profile, in a git location, the files stay uncommitted: say so in one chat line.
 5. Close the writer's window: after item 4 run `rm "<absolute task folder>/records-before.json"` (also when the writer wrote nothing). In the dev profile this comes after the commit, not here: dev.md "G3 in the dev profile" item 4 gives the point, because the commit hook still needs the snapshot.
 
 ## Retrospective

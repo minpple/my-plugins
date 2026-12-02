@@ -27,15 +27,18 @@ project/
 ├── CLAUDE.md                # index, under 200 lines
 ├── CLAUDE.local.md          # personal notes (gitignored)
 ├── .claude/
-│   ├── rules/               # workflow, testing, specs, library, one per area
+│   ├── rules/
+│   │   ├── project-units.md # the unit list, always loaded
+│   │   ├── common/          # workflow, testing, specs, library
+│   │   └── <unit>/          # one rule file per area
 │   ├── skills/
 │   └── agents/
 ├── ref/                     # raw sources, kept as received
 │   └── INDEX.md
 ├── docs/
-│   ├── specs/               # with the spec template
-│   ├── decisions/           # with the decision-record template
-│   ├── backlog/             # open work, with its README
+│   ├── specs/               # with the spec template; common/ and one folder per unit
+│   ├── decisions/           # with the decision-record template; the same folders
+│   ├── backlog/             # open work, with its README; the same folders
 │   └── library/             # refined knowledge
 │       ├── INDEX.md
 │       ├── domain/
@@ -43,6 +46,7 @@ project/
 └── tests/                   # follows the stack's convention
 ```
 
+- The tree shows a project with areas. A project without areas keeps flat folders: no `project-units.md`, no `common/` or unit folders.
 - The test folder follows the convention of the stack, or the layout that exists.
 - Each area rule file exists only for an area that the project has.
 - An existing source folder replaces `ref/`; see `procedure.md`, "Decide".
@@ -60,7 +64,8 @@ project/
 - The version of my-scaffold is kept only in the plugin manifest. The version stamp of a created `CLAUDE.md` reads it there.
 - A change that does not alter what gets created (wording, a fix) raises the patch part.
 - A new or changed file, folder or rule raises the minor part.
-- A change that makes projects scaffolded by earlier versions need migration raises the major part.
+- Before 1.0.0 a change that makes projects scaffolded by earlier versions need migration raises the minor part. From 1.0.0 on it raises the major part.
+- The old numbered format is not supported.
 - The skill document keeps one changelog line per version, newest first. The design files hold no entries.
 
 Detail: `plugins/my-scaffold/skills/my-scaffold/SKILL.md`, `plugins/my-scaffold/.claude-plugin/plugin.json`

@@ -119,38 +119,38 @@ class VerdictFreshCheckTest(unittest.TestCase):
         """A new record listed in the step file with an unchanged hash does not block the commit (criterion 7)."""
         self.file(self.L / 'src/a.py', 'x', 0)
         self.verdicts()
-        text = '# 028: x\n'
-        self.file(self.L / 'docs/decisions/028-x.md', text, 30)
-        self.records_step({'docs/decisions/028-x.md': text})
+        text = '# x\n'
+        self.file(self.L / 'docs/decisions/api/2026-12-03-x.md', text, 30)
+        self.records_step({'docs/decisions/api/2026-12-03-x.md': text})
         self.assertPassed(self.bash('git commit -m x'))
         self.file(self.L / 'docs/other.md', 'x', 30)
         self.assertAsked(self.bash('git commit -m x'), self.PREFIX + 'review.md is older than docs/other.md' + self.TAIL)
 
     def test_status_line_change_counts_with_its_before_time(self):
         """An old record whose status line the step set counts with its mtime from the snapshot (criterion 7)."""
-        rel = 'docs/decisions/001-a.md'
+        rel = 'docs/decisions/api/2026-12-01-a.md'
         self.file(self.L / 'src/a.py', 'x', 0)
         self.verdicts()
-        self.file(self.L / rel, '# 001: a\n- Status: superseded (→ 002)\n', 30)
-        self.records_step({rel: '# 001: a\n- Status: superseded (→ 002)\n'}, before={rel: ('# 001: a\n- Status: accepted\n', 5)})
+        self.file(self.L / rel, '# a\n- Status: superseded (→ 2026-12-03-x.md)\n', 30)
+        self.records_step({rel: '# a\n- Status: superseded (→ 2026-12-03-x.md)\n'}, before={rel: ('# a\n- Status: accepted\n', 5)})
         self.assertPassed(self.bash('git commit -m x'))
 
     def test_coder_record_after_the_verdicts_counts(self):
         """A record a coder changed after the verdicts counts, also after the step changed its status line (criterion 7)."""
-        rel = 'docs/decisions/001-a.md'
+        rel = 'docs/decisions/api/2026-12-01-a.md'
         self.file(self.L / 'src/a.py', 'x', 0)
         self.verdicts()
-        self.file(self.L / rel, '# 001: a\n- Status: superseded (→ 002)\n', 40)
-        self.records_step({rel: '# 001: a\n- Status: superseded (→ 002)\n'}, before={rel: ('# 001: a\n- Status: accepted\n', 20)})
+        self.file(self.L / rel, '# a\n- Status: superseded (→ 2026-12-03-x.md)\n', 40)
+        self.records_step({rel: '# a\n- Status: superseded (→ 2026-12-03-x.md)\n'}, before={rel: ('# a\n- Status: accepted\n', 20)})
         self.assertAsked(self.bash('git commit -m x'), self.PREFIX + f'review.md is older than {rel}' + self.TAIL)
 
     def test_step_file_edited_afterwards_counts(self):
         """A hash that no longer matches counts as a change (criterion 7)."""
-        rel = 'docs/decisions/028-x.md'
+        rel = 'docs/decisions/api/2026-12-03-x.md'
         self.file(self.L / 'src/a.py', 'x', 0)
         self.verdicts()
-        self.file(self.L / rel, '# 028: x\nedited later\n', 30)
-        self.records_step({rel: '# 028: x\n'})
+        self.file(self.L / rel, '# x\nedited later\n', 30)
+        self.records_step({rel: '# x\n'})
         self.assertAsked(self.bash('git commit -m x'), self.PREFIX + f'review.md is older than {rel}' + self.TAIL)
 
     def test_old_blueprint_folder_is_an_ordinary_change(self):

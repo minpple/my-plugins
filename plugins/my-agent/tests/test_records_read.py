@@ -19,7 +19,10 @@ class DefineRecordsTest(unittest.TestCase):
         item = records_item()
         self.assertIn('docs/decisions/`', item)
         self.assertIn('docs/backlog/`', item)
-        self.assertIn('`NNN-*.md`', item)
+        self.assertIn('`yyyy-mm-dd-*.md`', item)
+        self.assertNotIn('NNN', item)
+        for part in ('unit folder', '`common/`', 'directly in a flat project', '.claude/rules/project-units.md'):
+            self.assertIn(part, item)
         self.assertIn('in every profile', item)
         self.assertIn('`docs/blueprint/` is no trigger', item)
         self.assertNotIn('**Blueprint:**', text('l1-orchestration', 'phases', 'define.md'))
@@ -57,9 +60,14 @@ class ExplorerRecordsTest(unittest.TestCase):
         report = explorer[explorer.index('## Report format'):explorer.index('## Final message')]
         self.assertLess(report.index('## Project rules'), report.index('## Records'))
         self.assertLess(report.index('## Records'), report.index('## Check commands'))
-        self.assertIn('- docs/decisions/NNN-slug.md: <accepted | accepted, superseded in part by NNN | proposed '
-                      '| superseded (→ NNN) | no status line> — <gist>', report)
-        self.assertIn('- docs/backlog/NNN-slug.md: open item (<next|review>) — <gist>', report)
+        self.assertIn('- docs/decisions/<unit or common>/yyyy-mm-dd-<slug>.md: <accepted | accepted, superseded in part '
+                      'by <file name> | proposed | superseded (→ <file name>) | no status line> — <gist>', report)
+        self.assertIn('- docs/backlog/<unit or common>/yyyy-mm-dd-<slug>.md: open item (<next|review>) — <gist>', report)
+        self.assertNotIn('NNN', explorer)
+        given_rule = explorer[explorer.index('## Input'):explorer.index('## Report format')]
+        for part in ('`yyyy-mm-dd-*.md`', '.claude/rules/project-units.md', '`common/`', 'never a subfolder of a flat project'):
+            self.assertIn(part, given_rule)
+        self.assertIn('flat path', report)
         self.assertIn('`- none (no record folders)`', report)
         self.assertIn('`- none (no matching records)`', report)
         note = next(l for l in report.splitlines() if l.startswith('- `## Records` lists'))

@@ -30,7 +30,7 @@ The guards act only while a task is active, on the session that owns it (gates-g
 | gate-analyst | Only `gate-tally.md` and `gate-report.md` in the task folder | `gate-report.md` |
 | explorer | As the first row | `explore.md` in the task folder; Bash only reads |
 | researcher | As the first row, and the web | `background/` before plan approval; `work/` and `background/` after it |
-| writer | As the first row | `work/`, `prototype/`, `report/`, `report-ko.json`, and during the records step the existing record folders `docs/decisions/` and `docs/backlog/` (records-and-coder-notes.md, "Project records") |
+| writer | As the first row | `work/`, `prototype/`, `report/`, `report-ko.json`, and during the records step the record folders (`common/` and the listed unit folders of `docs/decisions/` and `docs/backlog/`, or those two folders in a project without a unit list) (records-and-coder-notes.md, "Project records") |
 | coder | As the first row, and its own unit copy or worktree | The task location, or only its own unit copy or worktree; never `<task_dir>/`, `.git/` or `.claude/` |
 
 - The verifier also uses the web. No other role does.

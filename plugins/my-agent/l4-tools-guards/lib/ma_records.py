@@ -1,15 +1,18 @@
 """The project records check (docs/specs/my-agent/records-and-coder-notes.md, "Project records"): decision records in
 `docs/decisions/` and backlog items in `docs/backlog/` of the task location, in the format of the shared layout contract
-(docs/specs/my-scaffold/project-layout.md).
+(docs/specs/my-scaffold/project-layout.md). With the unit list `.claude/rules/project-units.md` the records are the files
+of `common/` and the listed unit folders under each of the two folders; without it, the files directly in them.
 
-`before` takes a snapshot of both folders (`records-before.json` in the task folder: path, text and mtime of each file);
-`after` compares the folders with it, without git, reports the problems the records step caused and writes
-`records-step.json` with each file the step wrote or changed in an allowed way and its sha256. The allowed changes are a new
-file, an old record's status line (to `superseded (→ NNN)`) and the numbering line of `docs/backlog/README.md`.
-Files under `docs/blueprint/` are never read.
+`before` takes a snapshot of both folders and every subfolder in them (`records-before.json` in the task folder: path,
+text and mtime of each file, the unit list and its problems); `after` compares the folders with it, without git, reports
+the problems the records step caused and writes `records-step.json` with each file the step wrote or changed in an allowed
+way and its sha256. The allowed changes are a new file (also in a unit or `common/` folder the step creates) and an old
+record's status line (to `superseded (→ <file name>)`). Files under `docs/blueprint/` are never read.
 """
+import datetime
 import hashlib
 import json
+import os
 import re
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
@@ -22,15 +25,60 @@ SNAPSHOT = 'records-before.json'
 STEP = 'records-step.json'
 README = 'docs/backlog/README.md'
 TEMPLATE = 'docs/decisions/_TEMPLATE.md'
+UNITS_FILE = '.claude/rules/project-units.md'
+COMMON = 'common'
+NOT_RECORDS = (README, TEMPLATE)               # the only files of the folders that are not records, at these paths
 
-NAME = re.compile(r'^(\d{3})-[a-z0-9]+(?:-[a-z0-9]+)*\.md$')
-NUMBERING = re.compile(r'The highest number used so far is (\d+)\.')
+NAME = re.compile(r'^(\d{4})-(\d{2})-(\d{2})-[a-z0-9]+(?:-[a-z0-9]+)*\.md$')
 KINDS = ('next', 'review')
-STATUS_ANY = re.compile(r'^- Status: (proposed|accepted|superseded \(→ \d{3}\))\s*$')
-STATUS_SUPERSEDED = re.compile(r'^- Status: superseded \(→ (\d{3})\)\s*$')
-DATE = re.compile(r'^- Date: \d{4}-\d{2}-\d{2}\s*$')
-TITLE = re.compile(r'^# (\d{3}): \S')
+FILE_NAME = r'[a-z0-9]+(?:-[a-z0-9]+)*\.md'
+STATUS_ANY = re.compile(rf'^- Status: (proposed|accepted|superseded \(→ {FILE_NAME}\))\s*$')
+STATUS_SUPERSEDED = re.compile(rf'^- Status: superseded \(→ ({FILE_NAME})\)\s*$')
+DATE = re.compile(r'^- Date:')
+TITLE = re.compile(r'^# \S')
+NUMBERED_TITLE = re.compile(r'^# \d+:')
 HEADINGS = ['## Context', '## Decision', '## Alternatives considered', '## Consequences']
+UNIT_LINE = re.compile(r'^- Unit:')
+UNIT_FORM = re.compile(r'^- Unit: ([a-z0-9]+(?:-[a-z0-9]+)*) <- (\S.*)$')
+NOT_OF_FORM = 'the unit line is not of the form `- Unit: <name> <- <path pattern>, …`'
+
+
+def valid_name(name: str) -> bool:
+    m = NAME.match(name)
+    if not m:
+        return False
+    try:
+        datetime.date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+    except ValueError:
+        return False
+    return True
+
+
+def read_units(location) -> Tuple[Optional[List[str]], List[str]]:
+    """`(units, problems)` of the unit list: `units` is None without the file (flat folders), else the valid unit names
+    in order (an empty list: the project still has units, only `common/`). A line not of the form, a unit named twice and
+    a list with no unit lines are problems; the other lines still count. Never raises."""
+    try:
+        text = (Path(location) / UNITS_FILE).read_text(encoding='utf-8', errors='replace')
+    except OSError:
+        return None, []
+    units, problems, first = [], [], {}
+    found = False
+    for i, line in enumerate(text.splitlines(), 1):
+        if not UNIT_LINE.match(line):
+            continue
+        found = True
+        m = UNIT_FORM.match(line.rstrip())
+        if not m or m.group(1) == COMMON or not all(part.strip() for part in m.group(2).split(',')):
+            problems.append(f'{UNITS_FILE}:{i} {NOT_OF_FORM}')
+        elif m.group(1) in first:
+            problems.append(f'{UNITS_FILE}:{i} the unit {m.group(1)} is also named on line {first[m.group(1)]}')
+        else:
+            first[m.group(1)] = i
+            units.append(m.group(1))
+    if not found:
+        problems.append(f'{UNITS_FILE} the unit list has no unit lines')
+    return units, problems
 
 
 def location_is_data_folder(location, data_dir=None) -> bool:
@@ -42,25 +90,37 @@ def location_is_data_folder(location, data_dir=None) -> bool:
 
 
 def folders(location, data_dir=None) -> Optional[List[Path]]:
-    """None when `location` is the data folder (no project, no records), else the record folders that exist."""
+    """None when `location` is the data folder (no project, no records), else the folders the records step may write:
+    with a unit list `common/` and each listed unit folder (it need not exist yet) under each existing top folder,
+    without one the existing top folders."""
     if location_is_data_folder(location, data_dir):
         return None
     location = Path(location)
-    return [location / d for d in DIRS if (location / d).is_dir()]
+    tops = [location / d for d in DIRS if (location / d).is_dir()]
+    units, _ = read_units(location)
+    if units is None:
+        return tops
+    return [top / sub for top in tops for sub in [COMMON] + units]
 
 
 def read_files(location) -> Dict[str, dict]:
-    """`{relative path: {'text', 'mtime'}}` of every file directly in the record folders that exist."""
+    """`{relative path: {'text', 'mtime'}}` of every file in the record folders that exist, at any depth, and
+    `{'text': '', 'mtime': 0}` under `<folder>/` for each subfolder that holds nothing (so an empty one is reported)."""
     out = {}
     for d in DIRS:
         folder = Path(location) / d
         if not folder.is_dir():
             continue
-        for p in sorted(folder.iterdir()):
-            if p.is_file():
+        for root, dirnames, filenames in os.walk(folder):
+            dirnames.sort()
+            base = Path(root)
+            if not dirnames and not filenames and base != folder:
+                out[f'{d}/{base.relative_to(folder).as_posix()}/'] = {'text': '', 'mtime': 0}
+            for name in sorted(filenames):
+                q = base / name
+                rel = f'{d}/{q.relative_to(folder).as_posix()}'
                 try:
-                    out[f'{d}/{p.name}'] = {'text': p.read_text(encoding='utf-8', errors='replace'),
-                                            'mtime': p.stat().st_mtime}
+                    out[rel] = {'text': q.read_text(encoding='utf-8', errors='replace'), 'mtime': q.stat().st_mtime}
                 except OSError:
                     continue
     return out
@@ -74,85 +134,95 @@ def _sha(text: str) -> str:
     return hashlib.sha256(text.encode('utf-8')).hexdigest()
 
 
-def _numbered(files: Dict[str, str], d: str) -> Dict[str, int]:
-    """`{rel: number}` of the files of folder `d` whose name is of the form NNN-slug.md."""
-    out = {}
-    for rel in files:
+def _split(rel: str) -> Tuple[str, Optional[str], str]:
+    """`(top folder, subfolder or None, file name)` of a relative path under a record folder."""
+    for d in DIRS:
         if rel.startswith(d + '/'):
-            m = NAME.match(rel[len(d) + 1:])
-            if m:
-                out[rel] = int(m.group(1))
-    return out
+            sub, _, name = rel[len(d) + 1:].rpartition('/')
+            return d, sub or None, name
+    return '', None, rel
 
 
-def highest(files: Dict[str, str], d: str) -> Optional[int]:
-    nums = _numbered(files, d).values()
-    return max(nums) if nums else None
+def _folder_ok(sub: Optional[str], units: Optional[List[str]]) -> bool:
+    if units is None:
+        return sub is None
+    return sub is not None and (sub == COMMON or sub in units)
 
 
-def numbering(files: Dict[str, str]) -> Optional[Tuple[int, int]]:
-    """`(value, line number)` of the numbering sentence in the backlog README, or None."""
-    text = files.get(README)
-    if text is None:
-        return None
-    for i, line in enumerate(text.splitlines(), 1):
-        m = NUMBERING.search(line)
-        if m:
-            return int(m.group(1)), i
-    return None
+def is_record(rel: str, units: Optional[List[str]]) -> bool:
+    """True for a file with a valid record name in a record folder."""
+    _, sub, name = _split(rel)
+    return valid_name(name) and _folder_ok(sub, units)
+
+
+def records_of(files: Dict[str, str], d: str, units: Optional[List[str]]) -> List[str]:
+    return sorted(r for r in files if r.startswith(d + '/') and is_record(r, units))
 
 
 def _record_form(rel: str, text: str) -> List[str]:
-    """Problems of a record against the contract's lines: title, date, one status value, the four headings, in order."""
+    """Problems of a record against the contract's lines: title without a number, no date line, one status value on the
+    line after the title, the four headings, in order."""
     lines = [l for l in text.splitlines() if l.strip()]
     out = []
-    num = NAME.match(rel.rsplit('/', 1)[-1])
-    t = TITLE.match(lines[0]) if lines else None
-    if not t:
-        out.append(f'{rel}:1 the first line is not `# NNN: <title>`')
-    elif num and t.group(1) != num.group(1):
-        out.append(f'{rel}:1 the title number {t.group(1)} is not the file number {num.group(1)}')
-    if len(lines) < 2 or not DATE.match(lines[1]):
-        out.append(f'{rel} the line after the title is not `- Date: YYYY-MM-DD`')
-    if len(lines) < 3 or not STATUS_ANY.match(lines[2]):
-        out.append(f'{rel} the third line is not `- Status:` with one value (proposed, accepted or superseded (→ NNN))')
+    if not lines or not TITLE.match(lines[0]):
+        out.append(f'{rel}:1 the first line is not `# <title>`')
+    elif NUMBERED_TITLE.match(lines[0]):
+        out.append(f'{rel}:1 the title has a number (`# <digits>:`)')
+    head = []
+    for l in lines:
+        if l.startswith('## '):
+            break
+        head.append(l)
+    if any(DATE.match(l) for l in head):
+        out.append(f'{rel} has a `- Date:` line')
+    if len(lines) < 2 or not STATUS_ANY.match(lines[1]):
+        out.append(f'{rel} the line after the title is not `- Status:` with one value '
+                   '(proposed, accepted or superseded (→ <file name>))')
     heads = [l.strip() for l in lines if l.startswith('## ')]
     if heads != HEADINGS:
         out.append(f'{rel} the headings are not {", ".join(HEADINGS)} in this order')
     return out
 
 
-def problems_of(files: Dict[str, str]) -> List[str]:
-    """Format problems of the state `files` (`{rel: text}`)."""
+def problems_of(files: Dict[str, str], units: Optional[List[str]]) -> List[str]:
+    """Format problems of the state `files` (`{rel: text}`) of a project whose valid units are `units` (None: no unit
+    list)."""
     out = []
+    seen = {}
     for d in DIRS:
-        seen = {}
+        reported = set()
         for rel in sorted(r for r in files if r.startswith(d + '/')):
-            name = rel[len(d) + 1:]
-            if not name.endswith('.md') or name == ('_TEMPLATE.md' if d == DECISIONS_DIR else 'README.md'):
+            _, sub, name = _split(rel)
+            if sub is not None and not _folder_ok(sub, units):
+                if sub not in reported:
+                    reported.add(sub)
+                    if units is None:
+                        out.append(f'{d}/{sub}/ a subfolder in a project without a unit list (its files are not records)')
+                    else:
+                        out.append(f'{d}/{sub}/ the folder is neither common/ nor a listed unit')
                 continue
-            m = NAME.match(name)
-            if not m:
-                out.append(f'{rel} the file name is not of the form NNN-slug.md')
+            if not name.endswith('.md') or rel in NOT_RECORDS:
                 continue
-            n = int(m.group(1))
-            if n in seen:
-                out.append(f'{rel} the number {m.group(1)} is also used by {seen[n]}')
+            if sub is None and units is not None:
+                out.append(f'{rel} a record directly in {d}/ of a project with a unit list')
+            if not valid_name(name):
+                out.append(f'{rel} the file name is not of the form yyyy-mm-dd-<slug>.md')
+                continue
+            if name in seen:
+                out.append(f'{rel} the name is also used by {seen[name]}')
             else:
-                seen[n] = rel
-            if d == BACKLOG_DIR:
-                text = files[rel]
-                kind = re.search(r'^- Kind:\s*(.*?)\s*$', text, re.M)
-                if not kind:
-                    out.append(f'{rel} has no `- Kind:` line')
-                elif kind.group(1) not in KINDS:
-                    out.append(f'{rel} `- Kind:` is `{kind.group(1)}`, not next or review')
-                if not re.search(r'^- From:\s*\S', text, re.M):
-                    out.append(f'{rel} has no `- From:` line')
-    num = numbering(files)
-    top = highest(files, BACKLOG_DIR)
-    if num and top is not None and num[0] < top:
-        out.append(f'{README}:{num[1]} the numbering line {num[0]:03d} is lower than the highest item {top:03d}')
+                seen[name] = rel
+            text = files[rel]
+            if d == DECISIONS_DIR:
+                out.extend(_record_form(rel, text))
+                continue
+            kind = re.search(r'^- Kind:\s*(.*?)\s*$', text, re.M)
+            if not kind:
+                out.append(f'{rel} has no `- Kind:` line')
+            elif kind.group(1) not in KINDS:
+                out.append(f'{rel} `- Kind:` is `{kind.group(1)}`, not next or review')
+            if not re.search(r'^- From:\s*\S', text, re.M):
+                out.append(f'{rel} has no `- From:` line')
     return out
 
 
@@ -160,108 +230,76 @@ def texts(snapshot_files: Dict[str, dict]) -> Dict[str, str]:
     return {rel: v['text'] for rel, v in snapshot_files.items()}
 
 
-def _normalize_readme(text: str) -> str:
-    return ' '.join(NUMBERING.sub('', text).split())
-
-
 def compare(location, snap: dict) -> dict:
     """What changed in the record folders since the snapshot `snap`: files written, allowed changes, problems the
     step caused, problems that were already there, and the sha256 of every file the step wrote or changed."""
     before = texts(snap['files'])
-    now_files = read_files(location)
-    now = texts(now_files)
-    old = problems_of(before)
+    now = texts(read_files(location))
+    old = list(snap.get('unit_problems') or []) + problems_of(before, snap.get('units'))
+    units, unit_problems = read_units(location)
+    now_problems = unit_problems + problems_of(now, units)
     wrote, changed, problems, step = [], [], [], {}
     present = _dirs_present(location)
     for d in DIRS:
         if d in present and d not in snap.get('dirs', []):
             problems.append(f'{d}/ the folder was created by the step')
     for rel in sorted(before):
-        if rel not in now:
-            name = rel.rsplit('/', 1)[-1]
-            if name.endswith('.md'):
-                problems.append(f'{rel} was deleted')
-    caused_new_records, new_items, pointers = [], [], []
+        if rel not in now and rel.endswith('.md'):
+            problems.append(f'{rel} was deleted')
+    new_records, new_items, pointers = [], [], []
     for rel in sorted(now):
-        d, name = rel.rsplit('/', 1)
+        d, sub, name = _split(rel)
         if not name.endswith('.md'):
             continue
         if rel not in before:
-            if rel == README:
+            if rel in (README, TEMPLATE):
                 problems.append(f'{rel} was created by the step')
                 continue
-            if rel == TEMPLATE or not NAME.match(name):
-                if rel == TEMPLATE:
-                    problems.append(f'{rel} was created by the step')
-                continue                                   # a bad name is reported by problems_of
+            if sub is not None and not _folder_ok(sub, units):
+                problems.append(f'{rel} was added in {d}/{sub}/, which is not a record folder')
+                continue
+            if not is_record(rel, units):
+                continue                                   # a bad name or folder is reported by problems_of
             wrote.append(rel)
             step[rel] = _sha(now[rel])
-            (caused_new_records if d == DECISIONS_DIR else new_items).append(rel)
-            if d == DECISIONS_DIR:
-                problems.extend(_record_form(rel, now[rel]))
+            (new_records if d == DECISIONS_DIR else new_items).append(rel)
         elif now[rel] != before[rel]:
             if rel == README:
-                if _normalize_readme(now[rel]) != _normalize_readme(before[rel]):
-                    problems.append(f'{rel} was changed beyond the number in the numbering line')
-                else:
-                    a, b = numbering(before), numbering(now)
-                    old_n = '%03d' % a[0] if a else 'none'
-                    new_n = '%03d' % b[0] if b else 'none'
-                    changed.append((rel, f'numbering line {old_n} → {new_n}'))
-                    step[rel] = _sha(now[rel])
-            elif d == DECISIONS_DIR and NAME.match(name):
+                problems.append(f'{rel} was changed')
+            elif d == DECISIONS_DIR and is_record(rel, units):
                 ol, nl = before[rel].splitlines(), now[rel].splitlines()
                 diffs = [i for i in range(min(len(ol), len(nl))) if ol[i] != nl[i]]
                 if len(ol) == len(nl) and len(diffs) == 1 and ol[diffs[0]].startswith('- Status:') \
                         and nl[diffs[0]].startswith('- Status:'):
                     sup = STATUS_SUPERSEDED.match(nl[diffs[0]])
                     if sup:
-                        pointers.append((rel, diffs[0] + 1, int(sup.group(1))))
+                        pointers.append((rel, diffs[0] + 1, sup.group(1)))
                         changed.append((rel, 'status line'))
                     else:
                         problems.append(f'{rel}:{diffs[0] + 1} the status line was changed to something other than '
-                                        '`superseded (→ NNN)`')
+                                        '`superseded (→ <file name>)`')
                 else:
                     problems.append(f'{rel} an existing record was changed beyond its status line')
-            elif d == BACKLOG_DIR and NAME.match(name):
+            elif d == BACKLOG_DIR and is_record(rel, units):
                 problems.append(f'{rel} an existing item was changed')
             else:
                 problems.append(f'{rel} was changed')
-    added = {_numbered(now, DECISIONS_DIR)[r] for r in caused_new_records}
-    for rel, line, n in pointers:
-        if n not in added:
-            problems.append(f'{rel}:{line} `superseded (→ {n:03d})` names {n:03d}, not a record the step added')
+    added = {r.rsplit('/', 1)[-1] for r in new_records}
+    for rel, line, target in pointers:
+        if target not in added:
+            problems.append(f'{rel}:{line} `superseded (→ {target})` names {target}, not a record the step added')
         else:
             step[rel] = _sha(now[rel])                     # exempt only a pointer that passed the check
-    # numbers of the new records and items, against the state before the step
-    top = highest(before, DECISIONS_DIR)
-    expect = (top or 0) + 1
-    for rel in sorted(caused_new_records, key=lambda r: _numbered(now, DECISIONS_DIR)[r]):
-        n = _numbered(now, DECISIONS_DIR)[rel]
-        if n != expect:
-            problems.append(f'{rel} the number is {n:03d}, the next one is {expect:03d}')
-        expect = n + 1 if n >= expect else expect
-    base = highest(before, BACKLOG_DIR) or 0
-    nb = numbering(before)
-    if nb:
-        base = max(base, nb[0])
-    for rel in sorted(new_items):
-        n = _numbered(now, BACKLOG_DIR)[rel]
-        if n <= base:
-            problems.append(f'{rel} the number {n:03d} is not after {base:03d}, the higher of the numbering line '
-                            'and the highest item')
-    if README in now and new_items and numbering(now) is None:
-        problems.append(f'{README} has no numbering line `The highest number used so far is NNN.` after the step')
-    # problems of the form that the step caused
-    now_problems = problems_of(now)
     old_still = [p for p in now_problems if p in old]
     problems.extend(p for p in now_problems if p not in old)
     return {'wrote': wrote, 'changed': changed, 'problems': problems, 'old': old_still, 'step': step,
-            'counts': (len(caused_new_records), len(new_items))}
+            'counts': (len(new_records), len(new_items))}
 
 
 def make_snapshot(location) -> dict:
-    return {'dirs': _dirs_present(location), 'files': read_files(location)}
+    units, unit_problems = read_units(location)
+    return {'dirs': _dirs_present(location), 'files': read_files(location), 'units': units,
+            'unit_problems': unit_problems}
 
 
 def load(path: Path) -> Optional[dict]:

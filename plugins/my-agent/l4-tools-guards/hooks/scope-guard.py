@@ -14,9 +14,10 @@ roots, writes in its write roots. The rules start from the agent's level (ma_sch
 its own file and its Bash only reads; an L3 agent writes nothing. Roles then widen or narrow that: the explorer
 writes `explore.md` in the task folder only (its Bash still only reads), the verifier and
 researcher may use the web, the researcher writes `background/` before plan approval and also `work/` after it, the
-writer writes `work/` (also `prototype/`, the task folder's `report/` and its file `report-ko.json`, and the record folders
-`docs/decisions/` and `docs/backlog/` of the location that exist, only while the snapshot `records-before.json` is in the
-task folder; docs/specs/my-agent/records-and-coder-notes.md, "Project records"; never `docs/blueprint/`), the coder
+writer writes `work/` (also `prototype/`, the task folder's `report/` and its file `report-ko.json`, and the record folders:
+`common/` and each unit folder listed in `.claude/rules/project-units.md` under each existing `docs/decisions/` and
+`docs/backlog/` of the location (without the list, those two folders), only while the snapshot `records-before.json` is in
+the task folder; docs/specs/my-agent/records-and-coder-notes.md, "Project records"; never `docs/blueprint/`), the coder
 writes the location or its worktree (also one inside a linked-worktree location) but not `<task_dir>/`, `.git/` or
 `.claude/` (hooks and settings run in L1's context); the record folders are planned work for it, with no denial. The
 gate-analyst reads only gate-tally.md and gate-report.md. A worktree is the coder's own
@@ -270,8 +271,9 @@ def rules(role: str, active, cwd: Path, agent_id=None, session_id=None) -> Optio
         roots = [T / 'background'] if not ma_plan.approved(T / 'plan.md') else [T / 'work', T / 'background']
         return r._replace(write=roots, web=True)
     if role == 'writer':
-        # the record folders that exist, only while the records step runs (its snapshot is in the task folder); None: the
-        # location is the data folder, which keeps no records
+        # the record folders (`ma_records.folders`: `common/` and the listed unit folders, or the top folders without a
+        # unit list), only while the records step runs (its snapshot is in the task folder); None: the location is the
+        # data folder, which keeps no records
         step = (ma_records.folders(L) or []) if (T / ma_records.SNAPSHOT).is_file() else []
         return r._replace(write=[T / 'work', T / 'prototype', T / 'report', T / 'report-ko.json'] + step)
     if role == 'coder':

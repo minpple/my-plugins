@@ -248,27 +248,59 @@ class ScopeGuardTest(unittest.TestCase):
         """With the snapshot, the writer writes the two record folders and nothing else under docs/ (criterion 7)."""
         self.record_folders('decisions', 'backlog')
         self.snapshot()
-        for f in ('decisions/028-x.md', 'backlog/058-x.md'):
+        for f in ('decisions/2026-12-03-x.md', 'backlog/2026-12-03-y.md'):
             self.assertFalse(self.denied('my-agent:writer', 'Write', {'file_path': str(self.L / 'docs' / f)}), f)
         self.assertFalse(self.denied('my-agent:writer', 'Edit', {'file_path': str(self.L / 'docs/backlog/README.md'),
                                                                  'old_string': 'a', 'new_string': 'b'}))
         self.assertTrue(self.denied('my-agent:writer', 'Write', {'file_path': str(self.L / 'docs' / 'other.md')}))
         for agent in ('researcher', 'explorer', 'verifier', 'reviewer'):
             self.assertTrue(self.denied(f'my-agent:{agent}', 'Write',
-                                        {'file_path': str(self.L / 'docs/decisions/028-x.md')}), agent)
+                                        {'file_path': str(self.L / 'docs/decisions/2026-12-03-x.md')}), agent)
+
+    def unit_list(self, *names):
+        p = self.L / '.claude' / 'rules' / 'project-units.md'
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text('# Project units\n\n' + ''.join(f'- Unit: {n} <- {n}/**\n' for n in names), encoding='utf-8')
+
+    def test_writer_writes_unit_and_common_folders_with_a_unit_list(self):
+        """With a unit list, the roots are `common/` and each listed unit folder, also one that does not exist yet."""
+        self.record_folders('decisions', 'backlog')
+        self.unit_list('api')
+        self.snapshot()
+        w = lambda f: self.denied('my-agent:writer', 'Write', {'file_path': str(self.L / f)})  # noqa: E731
+        for f in ('docs/decisions/api/2026-12-03-x.md', 'docs/backlog/common/2026-12-03-y.md'):
+            self.assertFalse(w(f), f)
+        for f in ('docs/decisions/2026-12-03-x.md', 'docs/decisions/billing/2026-12-03-x.md', 'docs/' + 'specs/x.md',
+                  '.claude/rules/project-units.md', 'docs/other.md'):
+            self.assertTrue(w(f), f)
+
+    def test_writer_has_no_unit_folder_before_the_step(self):
+        self.record_folders('decisions', 'backlog')
+        self.unit_list('api')
+        self.assertTrue(self.denied('my-agent:writer', 'Write',
+                                    {'file_path': str(self.L / 'docs/decisions/api/2026-12-03-x.md')}))
+
+    def test_writer_has_no_roots_under_a_missing_top_folder(self):
+        self.record_folders('decisions')
+        self.unit_list('api')
+        self.snapshot()
+        self.assertFalse(self.denied('my-agent:writer', 'Write',
+                                     {'file_path': str(self.L / 'docs/decisions/common/2026-12-03-x.md')}))
+        self.assertTrue(self.denied('my-agent:writer', 'Write',
+                                    {'file_path': str(self.L / 'docs/backlog/api/2026-12-03-y.md')}))
 
     def test_writer_has_no_records_before_the_step(self):
         """Without the snapshot, both writes are denied (criterion 7)."""
         self.record_folders('decisions', 'backlog')
-        for f in ('decisions/028-x.md', 'backlog/058-x.md'):
+        for f in ('decisions/2026-12-03-x.md', 'backlog/2026-12-03-y.md'):
             self.assertTrue(self.denied('my-agent:writer', 'Write', {'file_path': str(self.L / 'docs' / f)}), f)
 
     def test_writer_does_not_create_a_missing_folder(self):
         """A folder that does not exist is no write root (criterion 5)."""
         self.record_folders('decisions')
         self.snapshot()
-        self.assertFalse(self.denied('my-agent:writer', 'Write', {'file_path': str(self.L / 'docs/decisions/028-x.md')}))
-        self.assertTrue(self.denied('my-agent:writer', 'Write', {'file_path': str(self.L / 'docs/backlog/058-x.md')}))
+        self.assertFalse(self.denied('my-agent:writer', 'Write', {'file_path': str(self.L / 'docs/decisions/2026-12-03-x.md')}))
+        self.assertTrue(self.denied('my-agent:writer', 'Write', {'file_path': str(self.L / 'docs/backlog/2026-12-03-y.md')}))
 
     def test_no_records_when_the_location_is_the_data_folder(self):
         """A task outside any project (location = data folder) keeps no records: no extra root (criterion 5)."""
@@ -291,10 +323,10 @@ class ScopeGuardTest(unittest.TestCase):
     def test_coder_may_edit_records_as_planned_work(self):
         """The coder in the main tree has no denial on the record folders, before or during the step (criterion 7)."""
         self.record_folders('decisions', 'backlog')
-        for f in ('decisions/007-x.md', 'backlog/007-x.md'):
+        for f in ('decisions/2026-12-03-x.md', 'backlog/2026-12-03-y.md'):
             self.assertFalse(self.denied('my-agent:coder', 'Write', {'file_path': str(self.L / 'docs' / f)}), f)
         self.snapshot()
-        self.assertFalse(self.denied('my-agent:coder', 'Write', {'file_path': str(self.L / 'docs/decisions/007-x.md')}))
+        self.assertFalse(self.denied('my-agent:coder', 'Write', {'file_path': str(self.L / 'docs/decisions/2026-12-03-x.md')}))
 
     def scratch(self, sid='sess-1', slug='x-slug'):
         return Path('/tmp').resolve() / f'claude-{os.getuid()}' / slug / sid / 'scratchpad' / 'n.txt'
@@ -424,7 +456,7 @@ class ScopeGuardTest(unittest.TestCase):
         (W / 'src').mkdir(parents=True)
         (W / '.git').write_text(f"gitdir: {self.L / '.git' / 'worktrees' / 'agent-x'}\n")
         self.assertFalse(self.denied('my-agent:coder', 'Write', {'file_path': str(W / 'src/a.py')}, cwd=W))
-        self.assertFalse(self.denied('my-agent:coder', 'Write', {'file_path': str(W / 'docs/decisions/007-x.md')}, cwd=W))   # records: planned work (criterion 7)
+        self.assertFalse(self.denied('my-agent:coder', 'Write', {'file_path': str(W / 'docs/decisions/2026-12-03-x.md')}, cwd=W))   # records: planned work (criterion 7)
         self.assertFalse(self.denied('my-agent:coder', 'Bash', {'command': 'touch src/b.py'}, cwd=W))
         self.assertTrue(self.denied('my-agent:coder', 'Write', {'file_path': str(self.L / 'src/a.py')}, cwd=W))
         self.assertTrue(self.denied('my-agent:coder', 'Write', {'file_path': str(records(self.L) / 'x/y')}, cwd=W))
@@ -900,7 +932,7 @@ class UnitCopyTest(unittest.TestCase):
                     with self.subTest(cwd=str(cwd)):
                         for tool, ti in (('Write', {'file_path': str(W1 / 'src/a.py'), 'content': 'x'}),
                                          ('Edit', {'file_path': str(W1 / 'src/a.py')}),
-                                         ('Write', {'file_path': str(W1 / 'docs/decisions/007-x.md'), 'content': 'x'}),
+                                         ('Write', {'file_path': str(W1 / 'docs/decisions/2026-12-03-x.md'), 'content': 'x'}),
                                          ('Bash', {'command': f'touch {W1}/src/b.py'}),
                                          ('Bash', {'command': f'cd {W1} && touch src/c.py'}),
                                          ('Read', {'file_path': str(W1 / 'src/a.py')}),
@@ -908,7 +940,7 @@ class UnitCopyTest(unittest.TestCase):
                             self.assertFalse(self.coder(p, tool, ti, cwd=cwd), (tool, ti))
                         for path in (L / 'src/a.py', W2 / 'src/a.py', W1 / '.git/x', W1 / '.claude/settings.local.json',
                                      W1 / '.claude/hooks/x',
-                                     L / 'docs/decisions/007-x.md', records(L) / 'x/y', T / 'work/a.md',
+                                     L / 'docs/decisions/2026-12-03-x.md', records(L) / 'x/y', T / 'work/a.md',
                                      common / 'worktrees' / W1.name / 'index', T / 'copy-store/HEAD'):
                             self.assertTrue(self.coder(p, 'Write', {'file_path': str(path), 'content': 'x'}, cwd=cwd), path)
                         self.assertTrue(self.coder(p, 'Bash', {'command': f'touch {L}/src/a.py'}, cwd=cwd))

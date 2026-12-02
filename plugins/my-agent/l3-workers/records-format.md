@@ -8,19 +8,26 @@ The job `Project records` of `my-agent:writer`, once per task, after the take (t
 - **Items:** one item per piece of open work the task left, with the task ID in `From:`. Open work is exactly: a SHOULD-FIX or NITPICK of `review.md` still open at the take, a Scope Review or Plan Review finding declined in `## Decisions` as left for later work, and a criterion whose `Scope change:` line says it is checked by the user later.
 - **No double record:** no record twice that planned work already wrote: not a decision or open work that the task already recorded as a work unit.
 - **Only add:** add items and never edit an existing item. Never rewrite an accepted record.
-- **Whole `Change it`:** when a `Change it` answer replaced an accepted decision as a whole, write the new record and set only the old record's status line to `superseded (→ NNN)`, naming the new one. When it changed only part of it, write the new record only, leave the old one unchanged and say so in one chat line.
+- **Whole `Change it`:** when a `Change it` answer replaced an accepted decision as a whole, write the new record and set only the old record's status line to `superseded (→ <file name>)`, naming the new one. When it changed only part of it, write the new record only, leave the old one unchanged and say so in one chat line.
 - Nothing qualifies: write no file and say so in one chat line.
-- A folder that is missing: write nothing there, never create it, say so in one chat line.
+- A top folder that is missing: write nothing there, never create it, say so in one chat line.
+
+## Where a record goes
+
+With `.claude/rules/project-units.md` (the unit list, lines `- Unit: <name> <- <path pattern>, …`), a record or item goes in the unit folder of the unit whose files the task changed, under `docs/decisions/` or `docs/backlog/`; when the task changed files of several units or of none, it goes in `common/`. You may create a listed unit's folder or `common/` there. Without the unit list, it goes directly in the flat folder, and you create no subfolder. Never write directly in a top folder of a project with units, and never in a folder that is not `common/` or a listed unit.
+
+## Names
+
+A record or item is `yyyy-mm-dd-<slug>.md`: the date L1 passes (the G3 answer), then a lowercase hyphenated slug. It has no number. A name is unique in the whole repository: search the whole repository for the name (record folders, specs, anywhere), and a name already used takes `-b`, `-c` after the slug. Cite a record by its file name.
 
 ## Record format
 
-A record is `docs/decisions/NNN-slug.md`: a three-digit number and a lowercase hyphenated slug. It takes the next number after the highest number in the folder (`001` in an empty folder); a number is never reused. It holds these lines in this order, also when `docs/decisions/_TEMPLATE.md` is missing:
+A record holds these lines in this order, also when `docs/decisions/_TEMPLATE.md` is missing:
 
 ```text
-# NNN: <Decision title>
+# <Decision title>
 
-- Date: YYYY-MM-DD
-- Status: proposed | accepted | superseded (→ NNN)
+- Status: proposed | accepted | superseded (→ <file name>)
 
 ## Context
 
@@ -31,18 +38,11 @@ A record is `docs/decisions/NNN-slug.md`: a three-digit number and a lowercase h
 ## Consequences
 ```
 
-Keep one status value on the `- Status:` line.
+There is no `- Date:` line and no number in the title: the date is in the file name. Keep one status value on the `- Status:` line. The contract's format for a record replaced only in part is the line `Superseded in part by <file name>`; the records step does not add it and leaves the old record unchanged.
 
-## Item format and numbering
+## Item format
 
-An item is `docs/backlog/NNN-slug.md`: a title line, then `- Kind:` with `next` (work or a probe still to do) or `review` (a review finding left open), then `- From:` (the task ID), then the item text.
-
-`docs/backlog/README.md` states the numbering in the line `The highest number used so far is NNN.` (it may sit inside a longer line):
-
-1. The new item takes the number after the higher of that line and the highest item file.
-2. Raise the number in that line to it in the same run, editing only the number.
-3. When the line is missing, the next number is the highest file number plus one, and the line is written.
-4. When there is no `docs/backlog/README.md`, do not create it: take the number after the highest item file and say in one chat line that no numbering line was written.
+An item has a title line, then `- Kind:` with `next` (work or a probe still to do) or `review` (a review finding left open), then `- From:` (the task ID), then the item text. Never change `docs/backlog/README.md`.
 
 ## Language and paths
 
@@ -50,4 +50,4 @@ Write in English. Write every path relative to the repository root, never an abs
 
 ## Report
 
-An `ok:` line and one line per file written or changed, or the reason none was written.
+An `ok:` line and one line per file written or changed (`<path> (new)` or `<path> (status line)`), or the reason none was written. For a status line changed in the folder of a unit other than the task's, add the line `other unit: <path> (unit <name>)`.

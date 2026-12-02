@@ -3,9 +3,11 @@
 
 usage: records.py before|after --loc <task location> --task <absolute task folder> [--data-dir X]
 
-before: prints the record folders (`decisions:` / `backlog:` lines, or `missing:` lines), one `problem: <path>[:<line>] <what>`
-  per format problem, and writes the snapshot `<task folder>/records-before.json`; a second run keeps the snapshot, prints
-  `snapshot: kept` and the `wrote:` / `changed:` lines since it. Ends with `ok: decisions <n>, backlog <n>` without problems.
+before: prints the record folders (`decisions:` / `backlog:` lines with `flat, <n> records` or `units <a>, <b>; common; <n>
+  records`, or `missing:` lines), one `problem: <path>[:<line>] <what>` per problem of the records and of the unit list
+  `.claude/rules/project-units.md`, and writes the snapshot `<task folder>/records-before.json`; a second run keeps the
+  snapshot, prints `snapshot: kept` and the `wrote:` / `changed:` lines since it. Ends with `ok: decisions <n>, backlog
+  <n>` without problems.
 after: compares the folders with the snapshot (no git), prints `wrote:` / `changed:` lines, `problem:` lines for what the
   step caused and `old problem:` lines for what was there before, writes `<task folder>/records-step.json` (the allowed
   files and their sha256) and ends with `ok: decisions +<n>, backlog +<n>` when the step caused no problem.
@@ -21,28 +23,21 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'lib'))
 import ma_records as R  # noqa: E402
 
 
-def _folder_lines(location: Path, files: dict) -> None:
-    texts = R.texts(files)
+def _folder_lines(location: Path, texts: dict, units) -> None:
     for d in R.DIRS:
         label = d.rsplit('/', 1)[-1]
         folder = location / d
         if not folder.is_dir():
             print(f'missing: {d}/ (nothing is written there; the folder is not created)')
             continue
-        top = R.highest(texts, d)
-        if d == R.DECISIONS_DIR:
-            state = f'highest {top:03d}' if top is not None else 'empty, next 001'
-        else:
-            num = R.numbering(texts)
-            state = (f'numbering line {num[0]:03d}' if num else 'numbering line none') + \
-                (f', highest item {top:03d}' if top is not None else ', no item')
-        print(f'{label}: {folder} ({state})')
-    if (location / R.BACKLOG_DIR).is_dir() and R.README not in texts:
-        print(f'missing: {R.README} (no numbering line is written)')
+        n = len(R.records_of(texts, d, units))
+        state = 'flat' if units is None else f'units {", ".join(units) or "none"}; common'
+        print(f'{label}: {folder} ({state}{"," if units is None else ";"} {n} records)')
 
 
-def _counts(texts: dict) -> str:
-    return f'decisions {len(R._numbered(texts, R.DECISIONS_DIR))}, backlog {len(R._numbered(texts, R.BACKLOG_DIR))}'
+def _counts(texts: dict, units) -> str:
+    return (f'decisions {len(R.records_of(texts, R.DECISIONS_DIR, units))}, '
+            f'backlog {len(R.records_of(texts, R.BACKLOG_DIR, units))}')
 
 
 def _print_changes(res: dict) -> None:
@@ -88,9 +83,10 @@ def main() -> int:
             return 1
         print(f'ok: decisions +{res["counts"][0]}, backlog +{res["counts"][1]}')
         return 0
-    files = R.read_files(location)
-    _folder_lines(location, files)
-    problems = R.problems_of(R.texts(files))
+    texts = R.texts(R.read_files(location))
+    units, unit_problems = R.read_units(location)
+    _folder_lines(location, texts, units)
+    problems = unit_problems + R.problems_of(texts, units)
     for p in problems:
         print(f'problem: {p}')
     if snap is None:
@@ -100,7 +96,7 @@ def main() -> int:
         _print_changes(R.compare(location, snap))
     if problems:
         return 1
-    print(f'ok: {_counts(R.texts(files))}')
+    print(f'ok: {_counts(texts, units)}')
     return 0
 
 

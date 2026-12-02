@@ -20,7 +20,7 @@ from test_g3_answer import SID, TASK, bash_entry, flow_commands, good_entries, r
 
 PLUGIN = L4.parent
 COMMIT = "git commit -m 'x' -m 'criteria: 1'"
-RECORD = ('# 001: x\n- Date: 2026-12-02\n- Status: accepted\n\n## Context\n\nc\n\n## Decision\n\nd\n\n'
+RECORD = ('# x\n\n- Status: accepted\n\n## Context\n\nc\n\n## Decision\n\nd\n\n'
           '## Alternatives considered\n\na\n\n## Consequences\n\nq\n')
 
 
@@ -50,6 +50,7 @@ class FlowTest(unittest.TestCase):
             self.file(self.L / name, 'x', 0)
         (self.L / 'docs' / 'decisions').mkdir(parents=True)
         (self.L / 'docs' / 'backlog').mkdir(parents=True)
+        self.file(self.L / '.claude' / 'rules' / 'project-units.md', '# Project units\n\n- Unit: api <- api/**\n', 0)
         (self.T / 'plan.md').write_text('# Plan\n\n## Approval\n\n- Approved 2026-10-25 10:00 G1b\n', encoding='utf-8')
         self.file(self.T / 'verify.md', 'Verdict: ALL PASS\nRun: 1\n', 10)
         self.file(self.T / 'review.md', 'BLOCKER 0\n', 10)
@@ -112,12 +113,12 @@ class FlowTest(unittest.TestCase):
         self.assertEqual(records('before').returncode, 0)
         self.assertTrue((self.T / 'records-before.json').is_file())
         writer = {'agent_id': 'a1', 'agent_type': 'my-agent:writer'}
-        record = self.L / 'docs' / 'decisions' / '001-x.md'
+        record = self.L / 'docs' / 'decisions' / 'api' / '2026-12-03-x.md'
         self.step('Write', {'file_path': str(record), 'content': RECORD}, **writer)
         self.file(record, RECORD, 30)   # the write, after verify.md and review.md
         self.step('Bash', {'command': f'python3 "{scripts}/records.py" after {args}'})
         self.assertEqual(records('after').returncode, 0)
-        self.assertIn('docs/decisions/001-x.md', json.loads((self.T / 'records-step.json').read_text())['files'])
+        self.assertIn('docs/decisions/api/2026-12-03-x.md', json.loads((self.T / 'records-step.json').read_text())['files'])
         self.assertIsNone(self.used())
         self.assertTrue(ma_g3.live(self.T))
         results = self.run_hooks('Bash', {'command': COMMIT}, tool_use_id='toolu_commit')

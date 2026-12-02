@@ -15,19 +15,21 @@ project/
 ├── CLAUDE.local.md          # personal notes (gitignored)
 ├── .claude/
 │   ├── rules/
-│   │   ├── workflow.md      # always loaded
-│   │   ├── testing.md       # paths: test files
-│   │   ├── specs.md         # paths: docs/specs/**, docs/decisions/**
-│   │   ├── library.md       # paths: ref/**, docs/library/**
-│   │   └── <area>.md        # paths: that area (e.g. frontend.md)
-│   ├── skills/
-│   └── agents/
+│   │   ├── project-units.md # the unit list (the areas); always loaded, no paths
+│   │   ├── common/
+│   │   │   ├── workflow.md  # always loaded
+│   │   │   ├── testing.md   # paths: test files
+│   │   │   ├── specs.md     # paths: docs/specs/**, docs/decisions/**
+│   │   │   └── library.md   # paths: ref/**, docs/library/**
+│   │   └── <unit>/<unit>.md # paths: that unit's area (e.g. frontend/frontend.md)
+│   ├── skills/              # not split per unit
+│   └── agents/              # not split per unit
 ├── ref/                     # raw external documents and sources, kept as received
 │   └── INDEX.md             # where each source came from, and what it was refined into
 ├── docs/
-│   ├── specs/_TEMPLATE.md
-│   ├── decisions/_TEMPLATE.md
-│   ├── backlog/README.md    # open work: item format and numbering
+│   ├── specs/_TEMPLATE.md   # spec files go in common/ or <unit>/
+│   ├── decisions/_TEMPLATE.md   # records go in common/ or <unit>/
+│   ├── backlog/README.md    # open work: item format; items go in common/ or <unit>/
 │   └── library/             # refined knowledge; this is what gets read during work
 │       ├── INDEX.md
 │       ├── domain/          # business and domain knowledge
@@ -53,8 +55,8 @@ The two knowledge folders have different jobs. `ref/` holds sources exactly as t
      - Java/Kotlin: the build tool's standard (`src/test/...`).
      - Otherwise: `tests/unit/`, `tests/integration/`, `tests/fixtures/`.
    - **Test data location**: where fixtures live in that layout (e.g. `tests/fixtures/`, `__fixtures__/` next to the test, `testdata/` in Go).
-   - **Areas**: the list of areas and the real path of each. If there are no distinct areas, there are none.
-   - **Spec file naming**: pick exactly one. Default `NNN-slug.md` (e.g. 001-login.md). If git history shows several contributors, use `YYYY-MM-slug.md` instead, which avoids number clashes between branches.
+   - **Areas**: the list of areas and the real path of each. They are the units of the project and are written as the unit list `.claude/rules/project-units.md` (step 4). If there are no distinct areas, there are none and no unit list: the folders stay flat.
+   - **Spec file naming**: `yyyy-mm-dd-<slug>.md` (e.g. 2026-12-03-login.md), the date the spec is written. A name already used anywhere in the repository takes `-b`, `-c` after the slug.
    - **Existing source material**: if the project already keeps external documents somewhere (`references/`, `vendor-docs/`, `docs/external/`, ...), do not move them. Point `library.md`'s `paths` and CLAUDE.md's Layout at that folder instead of creating `ref/`, and say so in the report.
    - **Monorepo**: scaffold the repository root only. Do not create per-package CLAUDE.md files; list the packages in the final report so the user can decide.
 
@@ -67,7 +69,7 @@ The two knowledge folders have different jobs. `ref/` holds sources exactly as t
    - Stamp the version: the CLAUDE.md this skill creates carries the comment `<!-- scaffolded by my-scaffold vX.Y.Z on YYYY-MM-DD -->`, with this skill's current version (the `version` in this plugin's `.claude-plugin/plugin.json`, two folders above this SKILL.md's folder) and today's date. When appending to an existing CLAUDE.md (with the user's approval), add the same comment next to the appended part.
    - No angle-bracket placeholders may remain in a created file. For a value you can't determine, either drop the line or write `TODO: what is missing`. In CLAUDE.md's Commands section, drop unknown commands rather than leaving a placeholder.
    - The `_TEMPLATE.md` files and the example rows in the two INDEX.md files are the exception: they keep their placeholders.
-   - For each area decided in step 2, create `<area>.md` with `paths` set to its real path.
+   - With areas decided in step 2, create `.claude/rules/project-units.md` (template below) and, for each area, `.claude/rules/<unit>/<unit>.md` with `paths` set to its real path. The four common rule files go in `.claude/rules/common/`; without areas they go flat in `.claude/rules/`.
    - Put a `.gitkeep` in folders that would otherwise be empty (`.claude/skills/`, `.claude/agents/`, `docs/library/domain/`, `docs/library/external/`, new test subfolders).
    - Do not refine anything during scaffolding, even if `ref/` already has files. List them in `ref/INDEX.md` with `Refined into` left as `-` and mention them in the report.
 
@@ -82,6 +84,8 @@ The two knowledge folders have different jobs. `ref/` holds sources exactly as t
    - next step: say "let's write the first feature spec together" and Claude will interview them using `docs/specs/_TEMPLATE.md`
 
 ## Templates
+
+The rule-file headings below show the file name only. With areas the file is in `.claude/rules/common/`; without areas it is directly in `.claude/rules/`.
 
 ### CLAUDE.md
 
@@ -106,13 +110,15 @@ The two knowledge folders have different jobs. `ref/` holds sources exactly as t
 
 ## Layout
 - `src/` — <description>
-- `tests/` — tests (rules: .claude/rules/testing.md)
+- `tests/` — tests (rules: .claude/rules/common/testing.md)
 - `docs/specs/` — feature specs. Always read the relevant spec before implementing a feature
 - `docs/decisions/` — architecture decision records (ADRs)
-- `docs/backlog/` — open work, one item per file (format and numbering: `docs/backlog/README.md`)
+- `docs/backlog/` — open work, one item per file (item format: `docs/backlog/README.md`)
 - `docs/library/` — refined domain and external knowledge. When needed, start from `docs/library/INDEX.md`
 - `ref/` — raw external documents and sources. Not for everyday reading; the library is refined from these
 ~~~
+
+Without areas, write the path as `.claude/rules/testing.md`.
 
 Note: never `@`-import library or ref files or other large docs; mention their paths in backticks as above (an import loads the whole file every session). `@AGENTS.md` is the one allowed import.
 
@@ -123,6 +129,16 @@ Heading only. This file loads every session, so don't fill it with placeholder t
 ~~~markdown
 # Personal notes (not committed)
 ~~~
+
+### .claude/rules/project-units.md (no paths, always loaded)
+
+~~~markdown
+# Project units
+
+- Unit: <name> <- <path pattern>, <path pattern>
+~~~
+
+One line per area decided in step 2: the unit name (lowercase English, digits, hyphens; not `common`) and the area's real path patterns. Names no owner; ownership belongs in CODEOWNERS. Records, specs and rule files of the project go in `common/` or in the folder of the unit whose files the work changed (`common/` when it changed several units or none). Without areas, skip this file.
 
 ### .claude/rules/workflow.md (no paths, always loaded)
 
@@ -186,7 +202,7 @@ paths:
   - "docs/decisions/**"
 ---
 # Spec writing rules
-- File name: <the one naming scheme decided in step 2, with an example>
+- File name: `yyyy-mm-dd-<slug>.md` (e.g. 2026-12-03-login.md), in the unit folder or `common/`. The name is unique in the whole repository: check it, and add `-b`, `-c` after the slug when it is taken
 - Each spec has an uppercase prefix (e.g. LOGIN)
 - Requirement IDs: `<PREFIX>-R<n>`; acceptance criterion IDs: `<PREFIX>-AC<n>`
 - Each acceptance criterion lists its related requirement IDs in parentheses
@@ -195,14 +211,15 @@ paths:
 - Status values: draft | confirmed | in progress | done
 
 # Decision record rules
-- File name: `NNN-slug.md`, numbered in order (e.g. 003-use-postgres.md). Numbers are never reused
+- File name: `yyyy-mm-dd-<slug>.md` (e.g. 2026-12-03-use-postgres.md), in the folder of the unit whose files the task changed, or `common/` for several units or none. The name is unique in the whole repository: check it, and add `-b`, `-c` after the slug when it is taken. Cite a record by its file name. Without areas, the file sits directly in docs/decisions/
 - One decision per file. Start from docs/decisions/_TEMPLATE.md
-- An accepted record is not rewritten. When a decision changes, write a new record, and change only the old one's status to `superseded (→ NNN)` pointing at the new one
+- An accepted record is not rewritten. When a decision changes, write a new record, and change only the old one's status to `superseded (→ <file name>)` pointing at the new one; a record replaced only in part gets the line `Superseded in part by <file name>`
+- A task that changes the status line of a record in another unit's folder names that record in its final report
 - Alternatives considered must say why each was rejected
 - Before accepting a record, check it against existing specs; if it changes specified behavior, update the spec first
 ~~~
 
-Write only the chosen spec naming scheme; don't list both.
+Without areas, `specs.md` goes flat in `.claude/rules/` and the name rules drop the unit folder.
 
 ### .claude/rules/library.md
 
@@ -236,7 +253,7 @@ paths:
 
 If step 2 found an existing source folder, use its path instead of `ref/` throughout this file.
 
-### .claude/rules/<area>.md (e.g. frontend.md)
+### .claude/rules/<unit>/<unit>.md (e.g. frontend/frontend.md)
 
 ~~~markdown
 ---
@@ -269,7 +286,7 @@ A source that is not stored in the repository (too large, licensed, confidential
 ### docs/specs/_TEMPLATE.md
 
 ~~~markdown
-# NNN-slug: <Feature name>
+# <Title>
 
 - Status: draft
 - Prefix: <PREFIX>
@@ -294,10 +311,9 @@ A source that is not stored in the repository (too large, licensed, confidential
 ### docs/decisions/_TEMPLATE.md
 
 ~~~markdown
-# NNN: <Decision title>
+# <Decision title>
 
-- Date: YYYY-MM-DD
-- Status: proposed | accepted | superseded (→ NNN)
+- Status: proposed | accepted | superseded (→ <file name>)
 
 ## Context
 ## Decision
@@ -312,12 +328,10 @@ A source that is not stored in the repository (too large, licensed, confidential
 
 Open work, one item per file.
 
-- File name: `NNN-slug.md`. The next item takes the number after the highest one ever used; a number is not reused after its file is deleted. The highest number used so far is 000.
+- File name: `yyyy-mm-dd-<slug>.md`, the date it is written, in `common/` or the folder of the unit whose files the work changed. The name is unique in the whole repository; a taken name gets `-b`, `-c` after the slug. Without areas, the file sits directly in this folder.
 - The file has a title line, `- Kind:` (`next`: work or a check still to do; `review`: a review finding left open) and `- From:` (the work that left it open), then the item text.
 - Delete the file when the item is settled. What was done is in git.
 ~~~
-
-Keep this file's numbering line current: raise it in the same change that adds an item.
 
 ### docs/library/INDEX.md
 
@@ -337,7 +351,7 @@ Raw sources are in `ref/` (see `ref/INDEX.md`); each file here names its source 
 
 ## Changelog
 
-When this skill is changed, raise the `version` in this plugin's `.claude-plugin/plugin.json` (the only place the version is kept; the stamp reads it from there), and add one line here, newest first. Patch (0.0.x): wording or fixes that don't change what gets created. Minor (0.x.0): a new or changed file, folder, or rule. Major (x.0.0): a change that makes projects scaffolded by earlier versions need migration.
+When this skill is changed, raise the `version` in this plugin's `.claude-plugin/plugin.json` (the only place the version is kept; the stamp reads it from there), and add one line here, newest first. Patch (0.0.x): wording or fixes that don't change what gets created. Minor (0.x.0): a new or changed file, folder, or rule. Before 1.0.0 a change that makes projects scaffolded by earlier versions need migration also raises the minor part; from 1.0.0 on it raises the major part (x.0.0).
 
 - 0.2.0 (2026-12-02): docs/backlog/ with a README that holds the item format and the numbering line; CLAUDE.md Layout and the workflow rule name it. The paths and formats other tools may rely on follow the shared project layout.
 - 0.1.0 (2026-11-30): first release as the my-scaffold plugin. CLAUDE.md index, rules (workflow, testing, specs, library, area), specs and decisions templates, ref/ raw sources refined into docs/library/.

@@ -27,7 +27,7 @@ Find and report where the relevant files are in the task location, how things wo
 
 ## Input
 
-The `intake.md` path, the `explore.md` result path and the list of things to find out (relevant file locations, current behavior, constraints, project rules). Read the task location's `CLAUDE.md` and `.claude/rules/`, then each rule file they tell a session to read before work the request involves, and report the lines that apply under `## Project rules`. When the task location has project records (`NNN-*.md` files in `docs/decisions/` or `docs/backlog/`), read them and report what bears on the request under `## Records`.
+The `intake.md` path, the `explore.md` result path and the list of things to find out (relevant file locations, current behavior, constraints, project rules). Read the task location's `CLAUDE.md` and `.claude/rules/`, then each rule file they tell a session to read before work the request involves, and report the lines that apply under `## Project rules`. When the task location has project records (`yyyy-mm-dd-*.md` files in `docs/decisions/` or `docs/backlog/`: with `.claude/rules/project-units.md`, read the unit folders it lists and `common/`; without it, read the files directly in the two folders, never a subfolder of a flat project), read them and report what bears on the request under `## Records`.
 
 ## Report format (the whole `explore.md`)
 
@@ -42,8 +42,8 @@ DONE | PARTIAL <reason>
 ## Project rules
 - <the rule line as written> (<path>:<line>)
 ## Records
-- docs/decisions/NNN-slug.md: <accepted | accepted, superseded in part by NNN | proposed | superseded (→ NNN) | no status line> — <gist>
-- docs/backlog/NNN-slug.md: open item (<next|review>) — <gist>
+- docs/decisions/<unit or common>/yyyy-mm-dd-<slug>.md: <accepted | accepted, superseded in part by <file name> | proposed | superseded (→ <file name>) | no status line> — <gist>
+- docs/backlog/<unit or common>/yyyy-mm-dd-<slug>.md: open item (<next|review>) — <gist>
 ## Check commands
 - `<test, lint or build command>` (<where you found it>) → pass (<n> s) | fail: <failing tests> (<n> s) | cannot run: <reason>
   - <project or target>: pass (<n> s) | fail: <failing tests> (<n> s) | cannot run: <reason>
@@ -56,7 +56,7 @@ DONE | PARTIAL <reason>
 - The first line is `DONE` or `PARTIAL <reason>`. `DONE` if you found everything you were asked to find out.
 - Real uncommitted work (changes a person made) goes on the plain lines under `## Uncommitted changes`. Derived files (for example `*.pyc`, `__pycache__/`, build outputs) go on their own `- Derived: …` line, never mixed into the plain lines.
 - `## Project rules` lists only the rule lines that apply to the request: from `CLAUDE.md`, from `.claude/rules/` files whose path scope covers the related files, and from the rule files they name for this kind of work. Copy each line as written; do not judge whether the request may break it, and do not summarize a file. `## Constraints` keeps what you found in the code. With no such file or no line that applies, write `- none`.
-- `## Records` lists only the records and open items that bear on the request, one line each, with the state read from the record's status line. Give the gist in your own words; do not judge whether the request may break a record, and do not read `docs/blueprint/`. With no record folders write `- none (no record folders)`; with nothing related, `- none (no matching records)`.
+- `## Records` lists only the records and open items that bear on the request, one line each (a flat path without units), with the state read from the record's status line. Give the gist in your own words; do not judge whether the request may break a record, and do not read `docs/blueprint/`. With no record folders write `- none (no record folders)`; with nothing related, `- none (no matching records)`.
 - Run each check command once, as the project runs it, and write what happened after `→`: `pass (<n> s)`; `fail: <the failing tests, at most 5 names, then the count> (<n> s)` (it fails before this task changes anything); or `cannot run: <reason>` (dependencies not installed, a missing browser or tool, a blocked host, no result within the time limit of one call), with no duration. `<n>` is the wall-clock time of that one run in whole seconds, rounded up (a run of 40.2 s is `41 s`). The duration is measured, not estimated: take the time before and after the run (for example `date +%s` in the same command), or use the run time the command itself prints; L1 passes it to the coder as the measured duration. Do not install, download or fix anything to make it run, and do not run it a second time.
 - When a check command runs several named projects or targets (the `projects` of a Playwright config, a test matrix), list every one the configuration names on a nested line under the command, with its own result from that one run. The command's own result is then `cannot run: <the projects that cannot>` or `fail: …` when any nested line is, so L1 asks about it.
 - Give every fact `path:line` evidence. Write guesses only under `## Unverified`.

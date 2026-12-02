@@ -50,7 +50,7 @@ class RecordsDesignTest(unittest.TestCase):
     def test_no_rewrite_and_contract_cited(self):
         sec = self.sec
         rewrite = bullet(sec, 'No rewrite')
-        self.assertIn('sets only the old record\'s status line to `superseded (→ NNN)`', rewrite)
+        self.assertIn('sets only the old record\'s status line to `superseded (→ <file name>)`', rewrite)
         self.assertIn('leaves the old record unchanged and says so in one chat line', rewrite)
         self.assertIn('docs/specs/my-scaffold/project-layout.md', sec)
         lang = bullet(sec, 'Language and paths')
@@ -66,10 +66,25 @@ class RecordsDesignTest(unittest.TestCase):
         self.assertIn('one chat line names it', folder)
         self.assertIn('the task location is the data folder', folder)
         self.assertIn('there is no step', folder)
-        num = bullet(sec, 'Numbering')
-        self.assertIn('no `docs/backlog/README.md`', num)
-        self.assertIn('none is created', num)
-        self.assertIn('one chat line says no numbering line was written', num)
+        self.assertIn('a top folder is never created', folder)
+        self.assertIn('a listed unit\'s or `common/` folder may be', folder)
+
+    def test_units_names_and_citations(self):
+        """Criteria 3-5 as my-agent carries them: unit folders, date names, file-name citations, no numbering."""
+        sec = self.sec
+        for text in ('.claude/rules/project-units.md', 'unit folders', '`common/`', 'flat folders',
+                     '`yyyy-mm-dd-<slug>.md`', 'cited by file name', '`superseded (→ <file name>)`',
+                     'whole repository', '`-b` / `-c`', 'other unit', 'owner'):
+            self.assertIn(text, sec)
+        self.assertIn('names that record', bullet(sec, 'Report'))
+        self.assertIn('no numbering check', bullet(sec, 'The records check'))
+        self.assertIn('every decision record read', bullet(sec, 'The records check'))
+        self.assertNotIn('NNN', sec)
+        self.assertNotIn('numbering line', sec)
+        guards = bullet(sec, 'Guards')
+        self.assertIn('listed unit folders', guards)
+        self.assertIn('`common/`', guards)
+        self.assertIn('`yyyy-mm-dd-*.md`', bullet(sec, 'Read'))
 
     def test_no_blueprint_and_no_feature_list(self):
         sec = self.sec

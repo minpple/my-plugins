@@ -14,11 +14,12 @@
 
 ### Rule files
 
+- **Folders:** in a project with units (`project-layout.md`, "Units"), `workflow.md`, `testing.md`, `specs.md` and `library.md` go in `.claude/rules/common/`, and each unit's rule file goes in `.claude/rules/<unit>/<unit>.md`. The unit list `.claude/rules/project-units.md` is created with them. Without units, the rule files sit flat in `.claude/rules/`.
 - **workflow:** no path scope, always loaded. It holds the rules for specs (a new feature or behavior change starts only when a spec exists; no invented behavior), implementation (one acceptance criterion at a time, test first, full suite and lint before finishing, spec ID in commit messages), knowledge (read the library first, open the raw sources only when needed, never edit them), records (when a decision record is written, open work left for later goes to the backlog, domain knowledge goes to the library, a spec that diverges is updated, a conflict between a spec and a record is asked, not decided) and keeping documents current (the library and `CLAUDE.md` describe the present; decision records are history and only their status changes).
 - **testing:** scoped to the test files of the project, reduced to the patterns the project uses. It holds the framework, the acceptance criterion ID in the test name, one behavior per test, mocks only at external boundaries, the real test data location, and the rule never to delete or skip a failing test to make the suite pass.
-- **specs:** scoped to the specs and decisions folders. It holds the spec rules (the one chosen naming scheme with an example, an uppercase prefix, requirement and acceptance criterion IDs, never renumber, status values) and the decision-record rules (numbered names, numbers never reused, one decision per file, an accepted record is not rewritten, alternatives with the reason each was rejected, a check against existing specs before accepting). Only the chosen spec naming scheme is written.
+- **specs:** scoped to the specs and decisions folders. It holds the spec rules (the name `yyyy-mm-dd-<slug>.md` with an example, an uppercase prefix, requirement and acceptance criterion IDs, never renumber, status values) and the decision-record rules (date names unique in the repository, one decision per file, an accepted record is not rewritten, alternatives with the reason each was rejected, a check against existing specs before accepting).
 - **library:** scoped to the raw-sources folder and the library folder. It holds the rules for the raw sources (kept as received, each registered in the index, a newer version as a new file), for refining into the library (for this project, by topic, in own words with exact values kept, a source line on each file, naming the spec or code for knowledge that came from implementation, open points stated), and for a disagreement between a library file and its source (the library file is fixed). When an existing source folder is used, its path replaces the raw-sources folder throughout.
-- **area:** one file per decided area, scoped to that area's real path. It holds the conventions actually used in the codebase; a line that cannot be confirmed is dropped or marked as a TODO.
+- **area (unit):** one file per decided area, scoped to that area's real path. It holds the conventions actually used in the codebase; a line that cannot be confirmed is dropped or marked as a TODO.
 - An existing rule file on the same topic means the matching file is not created; see `procedure.md`, "Protect existing files".
 
 ### Knowledge indexes
@@ -30,9 +31,9 @@
 
 ### Templates
 
-- **Spec template:** status, prefix, background and goal, scope (in and out), requirements, acceptance criteria that name the related requirements and a test file, and open questions.
-- **Decision-record template:** date, status (proposed, accepted or superseded), context, decision, alternatives considered and consequences.
-- **Backlog README:** the numbering line, starting at 000, and the format of an item file. Both follow `project-layout.md`, "Backlog".
+- **Spec template:** title, status, prefix, background and goal, scope (in and out), requirements, acceptance criteria that name the related requirements and a test file, and open questions.
+- **Decision-record template:** title, status (proposed, accepted or superseded), context, decision, alternatives considered and consequences.
+- **Backlog README:** the name form and the format of an item file. Both follow `project-layout.md`, "Backlog".
 
 ### Placeholders
 
