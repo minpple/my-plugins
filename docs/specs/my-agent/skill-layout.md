@@ -38,7 +38,7 @@ my-agent is one skill. The main session that runs it becomes L1. `SKILL.md` hold
 - **Models preset:** when the profile has two or more presets (agents.md), an Intake popup asks which one; the choice is the `Models:` line of `intake.md`.
 - **Label:** the Intake report and the first gate popup show the profile as `(set by you)` when a profile flag leads `Request:` or the run-log has a `profile` line, else `(Router)`. The label is not stored; it is derived from these two records, so it survives compaction and `continue`.
 - `Request:` in `intake.md` keeps the leading valid flags as written. Accepted effect: the task title in the monitor and in `status` starts with the flag.
-- The flag popups and the Intake item 1–5 popups always go to the person, also under `--auto`. They are recorded only when a task is created.
+- The flag popups always go to the person, also under `--auto`. Under `--auto`, L1 answers these Intake popups with the recommended choice: profile (including `--dev` outside a git repository), models preset (including the preset error popup), `.gitignore`, the Git check, and the first item-failure `Retry` / `Abort` or create-call exit-3 popup of an item. A second failure of the same item goes to the person. The task-already-running popup is answered `Cancel`: nothing is created, and the chat names the running task. What follows `Fix it first` stays with the person as that choice defines it. Delegated approval turned on by message starts after Intake and never covers Intake popups. The Codex and Antigravity agents install popup is always the person's. For each Intake answer L1 shows one chat line, `<question> → <choice> (answered by L1)`. Intake popups are recorded only when a task is created.
 
 **Frontmatter**
 

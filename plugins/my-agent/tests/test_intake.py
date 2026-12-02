@@ -841,6 +841,18 @@ class CreateTest(CreateBase):
         self.assertEqual(self.kinds(self.repo / 'docs' / 'agent' / f'{self.today}-probe-task'), ['step'])
 
 
+class AutoPickTest(CreateBase):
+    def test_l1_pick_with_why_comes_before_delegate(self):
+        self.ok('--auto', '--ask', 'gate=Q q="Which test file holds the new pins?" rec=-',
+                '--answer', 'gate=Q choice="test_skill_md.py" by=L1 why="the other pins are there"')
+        folder = self.task_folder()
+        self.assertEqual(self.kinds(folder), ['step', 'ask', 'answer', 'delegate'])
+        ask, answer = (parse(l) for l in log_lines(folder)[1:3])
+        self.assertEqual(ask['rec'], '-')
+        self.assertEqual((answer['choice'], answer['by'], answer['why']),
+                         ('test_skill_md.py', 'L1', 'the other pins are there'))
+
+
 class WorkBranchTest(CreateBase):
     """`work-branch`: `git switch -c my-agent-task/<id>` with the ID `create` would make (criterion 13)."""
 
@@ -1115,6 +1127,12 @@ class RefuseTest(CreateBase):
 
     def test_neither_slug_nor_task_id(self):
         self.assertRefused(2, slug=None)
+
+    def test_answer_with_empty_why_is_refused(self):
+        r = self.assertRefused(2, '--auto', '--ask', 'gate=Q q="Which file?" rec=-',
+                               '--answer', 'gate=Q choice="x" by=L1 why=""')
+        self.assertIn('why=', r.stderr)
+        self.assertFalse((self.repo / TASK_DIR).exists())
 
     def test_missing_required_arguments(self):
         for args in (['--profile', 'general'], ['--loc', str(self.repo)]):

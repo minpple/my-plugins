@@ -8,9 +8,9 @@ The run-log is `run-log.md` in the task folder: one append-only file per task, t
 
 | Record | Written by | How |
 |---|---|---|
-| Step entry (`step:`), popup question (`ask:`) and choice (`answer:`), revisions, small fixes, merge conflicts, delegation, profile and preset changes, delivery | L1 Recorder | `run-log.py`. The Intake create call writes the first lines, `pre-gate.py` the `ask:` of a G1-A, G1-B or G3 popup unless one is pending (see "No double lines"), and `back-execute.py` the Execute step line of a return. `popup-log.py` writes the popup lines it can (see "Popup records"). |
+| Step entry (`step:`), popup question (`ask:`) and choice (`answer:`), revisions, small fixes, merge conflicts, delegation, profile and preset changes, delivery | L1 Recorder | `run-log.py`. The Intake create call writes the first lines, `pre-gate.py` the gate `ask:` (see "No double lines"), and `back-execute.py` the Execute step line of a return. `popup-log.py` writes the popup lines it can (see "Popup records"). |
 | Cost (`cost:`) | L4 script | Never typed by L1. The `step` call that opens a phase and the G3 pre-gate call write it. |
-| A role run in the main session (`inline:`) | L1 Recorder | `run-log.py inline`, after the result file is written (see "Inline lines"). |
+| A role run in the main session (`inline:`) | L1 Recorder | `run-log.py inline` (see "Inline lines"). |
 | G2 permission request and grant | L4 hook | `permission-log.py` on `PermissionRequest` and `PostToolUse` (see "G2 records"). On Codex the gate hook writes `ask` and `release`, and L1 writes `answer` (see "Codex G2 lines"). |
 | Subagent call, start and stop (`call:`, `start:`, `stop:`) | L4 hook | `subagent-log.py` on the main session's `PreToolUse`(`Agent`), `SubagentStart` and `SubagentStop`. |
 | Guard deny (`guard:`) | L4 hook | `scope-guard.py`, `plan-approved-check.py` and `verdict-fresh-check.py` (see "Guard lines"). |
@@ -29,7 +29,7 @@ The run-log is `run-log.md` in the task folder: one append-only file per task, t
 |---|---|
 | `step` | `n` `name` `rev` `session` `model`; on a return to Execute also `back` `archive` |
 | `ask` (popup) | `gate` (`G1-A`, `G1-B`, `G3`, `E`, `Q`) `q` `rec` `session`, `qn` for a popup with several questions |
-| `answer` (popup) | `gate` `choice` `session`, and where they apply `qn`, `other=1`, `prose=1`, `pre=1`, `by=L1` |
+| `answer` (popup) | `gate` `choice` `session`, and where they apply `qn`, `other=1`, `prose=1`, `pre=1`, `by=L1`, `why` |
 | `ask`, `answer` (G2) | `gate=G2` `agent` `id` `tool` `q` `session`; the answer has `id` and `result=allowed` |
 | `call` | `agent` `model` `effort` `isolation` `background` `unit` |
 | `start` | `agent` `id` `configured` `effort` `session` |
@@ -53,7 +53,7 @@ The run-log is `run-log.md` in the task folder: one append-only file per task, t
 
 - Every popup the person sees (G1-A, G1-B, G3, E, Q) has one `ask:` and one `answer:` line. A popup with several questions has one pair per question, tied by `qn=1`, `qn=2`, ...
 - `rec=` on the `ask:` line is the recommended choice (`rec=-` for none).
-- The marks on the `answer:` line say how it came: `other=1` typed through Other, `prose=1` a prose reply while the popup was pending, `pre=1` given in advance, `by=L1` answered by the main session (delegated approval or a settled popup, gates.md). None goes on an `ask:` line.
+- The marks on the `answer:` line say how it came: `other=1` typed through Other, `prose=1` a prose reply while the popup was pending, `pre=1` given in advance, `by=L1` answered by the main session (delegated approval or a settled popup, gates.md), `why="<reason>"` L1's one-line reason, required on an L1 answer to a `rec=-` popup, never empty, no quote characters. None goes on an `ask:` line.
 - An `answer:` without `by=` is the person's.
 - The tally pairs `ask:` and `answer:` on gate, session and `qn` and decides from `choice`, `rec` and the marks if the recommended option was picked. G2 lines are not popup decisions.
 - A run-log `answer gate=G3` line is a record only: the G3 commit permission never rests on it (gates-g3.md).
@@ -78,7 +78,7 @@ The run-log is `run-log.md` in the task folder: one append-only file per task, t
 - The `ask:` line names the requesting agent from the hook input (F24). Without an `agent_id` the request is the main session's (`agent=main id=-`); the hook never guesses a subagent.
 - The `answer:` line is written only when the tool call matches the newest unanswered G2 `ask:`.
 - Accepted gap: a G2 denial has no event and is not recorded; the monitor infers it ("not run").
-- The hook records only for the session that owns the active task, and never blocks.
+- The hook records only for the session that owns the active task.
 
 **Codex G2 lines**
 
@@ -97,9 +97,9 @@ The run-log is `run-log.md` in the task folder: one append-only file per task, t
 **hook design**
 
 - **Location:** the plugin hooks (`l4-tools-guards/hooks/hooks.json`, agents.md), which run in the main session and in subagents (F9); no skill-frontmatter hooks.
-- **Matcher:** `^my-agent:|^my-agent-` on `SubagentStart` and `SubagentStop`. It is never empty, because an empty matcher also fires for Claude Code's internal agents.
+- **Matcher:** `^my-agent:|^my-agent-` on `SubagentStart` and `SubagentStop`. Never empty: an empty matcher also fires for Claude Code's internal agents.
 - **Which task:** the hook finds `.active` from the input `cwd` in the lookup order of resume-and-task-location.md, following a worktree agent's `cwd` to the main checkout (F19). Without `.active` it writes nothing.
-- **Never blocks:** a recording hook always exits 0 and has no `onFailure`; a failed record becomes a `log-error:` line.
+- **Never blocks:** a recording hook always exits 0 and has no `onFailure`.
 - **Unit:** `unit=u<n>` comes from the `Work unit: u<n>` line of the delegation prompt, `unit=b<n>` from `Background question: b<n>`; `call:` and `stop:` carry it.
 - **Expected and actual:** `start:` records the expected model and effort (the call argument, else the definition file); `stop:` records what the transcript shows, plus the permission mode, which only the stop input has (F23).
 - **MISMATCH:** when the expected and the actual model family differ, the `stop:` line gets `mismatch=1` and the next `run-log.py` call prints `MISMATCH`, which L1 passes to the person in one line. A main session that is not the configured model is reported the same way, once per task and model (F13). Effort gets no such check.

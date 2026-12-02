@@ -28,6 +28,16 @@ class ParseLineTest(unittest.TestCase):
         for text in ['hello', '', '2026-10-24 16:01 ask', '# run-log 261024-x']:
             self.assertIsNone(parse_line(text), text)
 
+    def test_answer_by_l1_keeps_why_with_spaces(self):
+        text = '2026-12-03 10:05:40 answer: gate=Q choice="a.py" by=L1 why="the other pins are there"'
+        line = parse_line(text)
+        self.assertEqual((line.kind, line.f['by'], line.f['why']), ('answer', 'L1', 'the other pins are there'))
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / 'run-log.md'
+            p.write_text(text + '\n', encoding='utf-8')
+            (read,) = read_lines(p)
+            self.assertEqual((read.f['by'], read.f['why']), ('L1', 'the other pins are there'))
+
     def test_unclosed_quote_returns_none(self):
         self.assertIsNone(parse_line('2026-10-24 16:01:15 ask: q="npm i'))
 

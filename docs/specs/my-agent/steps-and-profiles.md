@@ -71,7 +71,7 @@ The 8 steps run in pairs as 4 phases. Each phase ends at a gate. The three profi
   - L1 writes `explore.md` itself in three cases only: the `Skipped: <reason>` line, an inline explorer, and a host whose guard cannot limit the explorer to that file.
 - **Scope width:** the Scope interview opens with one scope-width popup, `Only what was asked (Recommended)` / `Related things too` / `The richer result`. Every later scope or design popup offers the richer option second, or first as recommended after `The richer result`.
 - **Review findings:** Scope Review and Plan Review findings are handled the same way in every profile.
-  - A `REVISE` (any BLOCKER) is fixed and judged again; the third `REVISE` goes to the gate popup for the person.
+  - A `REVISE` (any BLOCKER) is fixed and judged again. Without delegated approval the third `REVISE` goes to the person in the gate popup. With it, L1 fixes and has the judge run again until the loop cap.
   - After `READY` there is no further review round: unmarked findings are handled without a popup (an unmarked SHOULD-FIX is applied; only an unmarked Plan Review NITPICK may be declined), and one popup asks about the findings marked `[ask person]` (gates.md).
   - A small fix (2 task files or fewer, about 10 lines) is an edit by L1; a larger BLOCKER or SHOULD-FIX plan fix goes to architect. L1 makes every `scope.md` fix itself, as its author.
   - A Plan Review NITPICK is never handed to architect on its own: architect is called only for BLOCKER and SHOULD-FIX findings, and NITPICKs may ride along in such a rewrite. L1 fixes each NITPICK, or declines it with a one-line reason only when its own fix is larger than about 10 lines; the G1-B Takeaway lists the declined NITPICKs with the applied findings.

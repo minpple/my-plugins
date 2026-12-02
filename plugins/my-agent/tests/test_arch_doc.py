@@ -98,6 +98,38 @@ class ArchDocTest(unittest.TestCase):
         self.assertIn('an earlier answer of the person in this task', settled)
         self.assertIn('by content', alone)
 
+    def test_gates_design_delegated_approval_standard(self):
+        """Criterion 1: L1 picks for a popup without a recommendation; the always-person list is short."""
+        text = (DESIGN / 'gates.md').read_text(encoding='utf-8')
+        lines = text.splitlines()
+        person = next(l for l in lines if l.startswith('- **Always the person:**'))
+        self.assert_words(person, ('G2', 'E', 'flag popups', 'confirms turning delegated approval on', 'ends or abandons the task'))
+        self.assertNotIn('third `REVISE`', person)
+        self.assertNotIn('the Intake popups', person)
+        answers = next(l for l in lines if l.startswith('- **What L1 answers:**'))
+        self.assert_words(answers, ('without a recommended choice', 'own pick', 'why=', '(picked by L1: <reason>)'))
+        asked = next(l for l in lines if l.startswith('- **Always asked'))
+        self.assertTrue(asked.startswith('- **Always asked (without delegated approval):**'), asked)
+        self.assertLessEqual(len(text), 15000)
+
+    def test_third_revise_design_with_and_without_delegated_approval(self):
+        """Criteria 3, 4: the third REVISE goes to the person only without delegated approval."""
+        for name in ('failure-handling.md', 'steps-and-profiles.md'):
+            text = (DESIGN / name).read_text(encoding='utf-8')
+            line = next(l for l in text.splitlines() if 'third `REVISE`' in l)
+            self.assert_words(line, ('Without delegated approval', 'to the person', 'With it', 'L1 fixes', 'loop cap'))
+
+    def test_skill_layout_design_names_the_auto_intake_answers(self):
+        """Criteria 1, 2: under --auto L1 answers the Intake popups; a task already running gets Cancel."""
+        text = (DESIGN / 'skill-layout.md').read_text(encoding='utf-8')
+        line = next(l for l in text.splitlines() if l.startswith('- The flag popups'))
+        self.assert_words(line, ('flag popups always go to the person', '`--auto`', 'recommended choice', 'profile', 'models preset',
+                                 '`.gitignore`', 'Git check', 'second failure', '`Cancel`', 'Fix it first',
+                                 'turned on by message starts after Intake',
+                                 'Codex and Antigravity agents install popup', 'always the person\'s',
+                                 '`<question> → <choice> (answered by L1)`'))
+        self.assertNotIn('Intake item 1–5 popups always go to the person', text)
+
     def test_file_list_matches_the_folder_and_its_readme(self):
         on_disk = sorted(p.name for p in DESIGN.glob('*.md') if p.name != 'README.md')
         self.assertEqual(sorted(FILES), on_disk)

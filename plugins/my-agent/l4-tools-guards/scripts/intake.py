@@ -435,6 +435,8 @@ def popup_fields(kind, text):
     missing = [k for k in need if not got.get(k)]
     if missing:
         raise Refuse(2, f'--{kind} needs {", ".join(k + "=" for k in need)} (missing {", ".join(k + "=" for k in missing)})')
+    if kind == 'answer' and 'why' in got and not got['why'].strip():
+        raise Refuse(2, '--answer why= needs a one-line reason (got an empty value)')
     if kind == 'ask':
         if got['q'].startswith('--'):
             raise Refuse(2, '--ask q= must not start with --')

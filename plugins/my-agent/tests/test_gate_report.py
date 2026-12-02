@@ -281,6 +281,16 @@ class GateReportTest(unittest.TestCase):
         self.assertIn('| Delegated answers | 2 |', out)
         self.assertIn('| Reworks on open review items | 1 |', out)
 
+    def test_l1_pick_with_why_is_delegated_with_no_recommendation(self):
+        out = self.tally(
+            '2026-10-29 04:00:01 delegate: state=on how=flag',
+            '2026-10-29 04:07:00 ask: gate=Q q="Which file?" rec=-',
+            '2026-10-29 04:07:30 answer: gate=Q choice="test_skill_md.py" by=L1 why="the other pins are there"')
+        rows = self.rows(out)
+        self.assertEqual([r[1:] for r in rows],
+                         [['Q', 'Which file?', 'none', 'test_skill_md.py', 'delegated', 'answered by L1']])
+        self.assertIn('| Delegated answers | 1 |', out)
+
     def test_two_questions_one_popup(self):
         out = self.tally(
             '2026-10-30 10:00:00 ask: gate=Q q=A rec=x session=s1 qn=1',

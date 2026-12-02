@@ -146,8 +146,8 @@ class HostsTest(unittest.TestCase):
         self.assertIn('build-codex.py --install-agents', note)
         self.assertIn('beyond its 7-line limit', note)   # the Intake report limit (new-task.md item 11)
         self.assertIn('`Install (Recommended)` / `Skip`', note)
-        self.assertIn('Like the item 1\u20135 popups, this popup goes to the person: L1 never answers it, '
-                      'also under delegated approval.', note)
+        self.assertIn('This popup goes to the person: L1 never answers it, also under delegated approval.', note)
+        self.assertNotIn('item 1\u20135', note)
         self.assertIn('Its popup is recorded after the create call as `run-log.py` ask/answer lines (the create call already wrote Intake\'s lines); the check line itself is not a run-log line.', note)
         self.assertNotIn('recorded in item 10', note)
         self.assertIn('New agents show in a new Codex session.', note)
@@ -187,6 +187,16 @@ class HostsTest(unittest.TestCase):
         self.assertIn('No popup hook runs on Codex: L1 writes the `ask` line before and the `answer` line after every popup '
                       '(recorder.md "Popup lines")', text)
         self.assertIn('reuse its existing `ask` across retries', text)
+
+    def test_codex_intake_popups_follow_auto(self):
+        """Criterion 10: under `--auto` L1 answers the profile and preset popups on Codex too."""
+        text = HOSTS.read_text(encoding='utf-8')
+        self.assertNotIn('including under `--auto`', text)
+        self.assertNotIn('must submit', text)
+        entry = text.split('## Codex new-task entry')[1].split('## Waiting for Codex popup responses')[0]
+        for phrase in ('Without `--auto`, ask the Intake item 3 popups', 'Under `--auto` L1 answers them as `new-task.md` "With `--auto`" says',
+                       'the waiting rule applies to a popup sent to the person'):
+            self.assertIn(phrase, entry)
 
     def test_question_check_row(self):
         row = self.find('Intake item 1')

@@ -19,7 +19,7 @@ L1 owns failure handling. A failure is retried at most once or twice inside the 
 
 - E always goes to the person, also while delegated approval is on. Its choices are `Give direction` / `Change scope` / `Abort`, the fitting one first with `(Recommended)`.
 - The Verify consecutive FAIL count is the number of `Verdict: FAIL` since the last `Verdict: ALL PASS` or the last in-flight revision. L1 and the monitor count it from `result=` on the verifier's `stop:` lines. `Run:` in `verify.md` also goes up after a PASS, so it is not this count.
-- A loop round under delegated approval is one judgment that sends work back: Scope Review `REVISE`, Plan Review `REVISE`, Verify FAIL, Review BLOCKER. Rounds are counted since delegation was turned on or since the last E answer. The lower caps still apply: a third `REVISE` goes to the person in the gate popup.
+- A loop round under delegated approval is one judgment that sends work back: Scope Review `REVISE`, Plan Review `REVISE`, Verify FAIL, Review BLOCKER. Rounds are counted since delegation was turned on or since the last E answer. The lower caps still apply to the third `REVISE`. Without delegated approval it goes to the person in the gate popup. With it, L1 fixes and has the judge run again until the loop cap (E before a 6th round).
 
 **Estimate (for reference)**
 

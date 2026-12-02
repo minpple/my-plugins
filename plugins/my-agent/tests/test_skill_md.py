@@ -429,10 +429,52 @@ class SkillMdTest(unittest.TestCase):
         self.assertIn('Delegated approval: on (--auto)', intake)
         self.assertIn('7 lines or fewer', intake)
         self.assertNotIn('6 lines or fewer', intake)
-        self.assertIn('item 1–5', intake[intake.index('Delegation covers'):])
+        self.assertIn('flag popups go to the person', intake[intake.index('Delegation covers'):])
+
+    def auto_para(self):
+        intake = self.intake()
+        start = intake.index('**With `--auto`**')
+        return intake[start:intake.index('\n\n', start)]
+
+    def test_intake_popups_under_auto(self):
+        """Criterion 8: under --auto L1 answers the profile, preset, .gitignore, Git check and first item-failure popups with by=L1; flag popups stay asked."""
+        para = self.auto_para()
+        for word in ('recommended choice', 'by=L1', 'profile', '`--dev` outside a git repository',
+                     'models preset', 'error popup', '`.gitignore`', 'Git check',
+                     '`Retry` / `Abort`', 'exit-3', 'The flag popups are always asked',
+                     '`<question> → <choice> (answered by L1)`'):
+            self.assertIn(word, para, word)
+
+    def test_intake_second_failure_to_the_person(self):
+        para = self.auto_para()
+        self.assertIn('second failure of the same item is asked of the person', para)
+
+    def test_intake_task_already_running_cancel(self):
+        """Criterion 2: under --auto the task-already-running popup is answered Cancel, nothing is created, the chat names the task."""
+        para = self.auto_para()
+        for word in ('task-already-running', '`Cancel`', 'create nothing', 'which task is running'):
+            self.assertIn(word, para, word)
+
+    def test_intake_git_check_fix_it_first(self):
+        para = self.auto_para()
+        for word in ('`Fix it first`', 'stays with the person', 'then says done'):
+            self.assertIn(word, para, word)
+
+    def test_intake_delegation_by_message_starts_after_intake(self):
+        para = self.auto_para()
+        self.assertIn('Delegated approval turned on by message starts after Intake', para)
+
+    def test_no_stale_item_1_5_phrases(self):
+        """Criterion 10: the old item 1-5 wording is gone from SKILL.md and l1-orchestration/."""
+        stale = ('the item 1–5 and flag popups go to the person', 'an item 1–5 popup: to the person',
+                 'Like the item 1–5 popups')
+        texts = {str(p): p.read_text(encoding='utf-8') for p in [SKILL, *sorted(L1.rglob('*.md'))]}
+        for name, text in texts.items():
+            for phrase in stale:
+                self.assertNotIn(phrase, text, f'{name}: {phrase}')
 
     def test_delegated_approval_core_rules(self):
-        """Never G2, E, the third-REVISE G1-B popup or a popup without a recommendation (G3 is answered per gates.md); state from the last line."""
+        """Never G2, E, the flag, confirm and agents install popups or a popup whose every choice ends the task (G3 is answered per gates.md; the third REVISE goes to the person only without delegated approval); state from the last line."""
         head = self.text[:self.text.index('## Arguments')]
         sec = head[head.index('### Delegated approval'):]
         sec = sec[:sec.index('\n### ', 5)] if '\n### ' in sec[5:] else sec
@@ -447,8 +489,77 @@ class SkillMdTest(unittest.TestCase):
         self.assertLess(self.text.index('### Delegated approval'), self.text.index('## Arguments'))
         never = next(l for l in sec.splitlines() if l.startswith('- Never answered by L1:'))
         self.assertNotIn('G3', never)
-        for word in ('G2', ' E,'):
+        self.assertNotIn('third `REVISE`', never)
+        for word in ('G2', ' E,', 'flag popups', 'confirm popup'):
             self.assertIn(word, never, word)
+
+    def delegated_sec(self):
+        head = self.text[:self.text.index('## Arguments')]
+        sec = head[head.index('### Delegated approval'):]
+        return sec[:sec.index('\n### ', 5)] if '\n### ' in sec[5:] else sec
+
+    def test_never_list_and_intake_pointer(self):
+        """The agents install popup is never answered by L1; the Intake pointer is its own bullet saying L1 also answers them."""
+        sec = self.delegated_sec()
+        never = next(l for l in sec.splitlines() if l.startswith('- Never answered by L1:'))
+        self.assertIn('Codex and Antigravity agents install popup', never)
+        self.assertNotIn('Intake', never)
+        intake = next(l for l in sec.splitlines() if l.startswith('- Under `--auto`, L1 also answers the Intake popups'))
+        self.assertIn('`new-task.md` "With `--auto`"', intake)
+
+    def test_no_recommendation_pick(self):
+        """Criterion 5: a popup without a recommended choice gets L1's own pick, recorded with why= and shown with the reason."""
+        sec = self.delegated_sec()
+        for word in ('without a recommended choice', 'own pick', 'by=L1 why="<reason>"',
+                     '(picked by L1: <reason>)'):
+            self.assertIn(word, sec, word)
+
+    def test_pick_keeps_the_task_going(self):
+        """Criterion 6: the pick is a choice that keeps the task going; when every choice ends or abandons it, the person decides."""
+        sec = self.delegated_sec()
+        for word in ('keep the task going', 'ends or abandons the task'):
+            self.assertIn(word, sec, word)
+        never = next(l for l in sec.splitlines() if l.startswith('- Never answered by L1:'))
+        self.assertIn('ends or abandons the task', never)
+
+    def test_why_record_text(self):
+        """Criterion 7: the recorder row for an L1 answer has why="<reason>"; an L1 answer to a rec=- popup carries it."""
+        row = next(l for l in self.recorder.splitlines() if l.startswith('| Popup answered by L1'))
+        for word in ('why="<reason>"', '`rec=-`', 'one line', 'never empty', 'quote characters'):
+            self.assertIn(word, row, word)
+        self.assertIn('answer gate=<same value> choice="<recommended choice>" by=L1', row)
+
+    def third_revise_places(self):
+        scope = self.section('## Scope Review', None, self.phase('define'))
+        plan = self.PLAN.read_text(encoding='utf-8')
+        plan = plan[plan.index('`REVISE` (any BLOCKER): the marked-findings popup'):][:900]
+        gates = self.section('- The lower caps still apply', '- **G3 under delegated approval:**', self.gates)
+        scope = scope[scope.index('`REVISE` (any BLOCKER)'):][:900]
+        return scope, plan, gates
+
+    def test_third_revise_with_delegated_approval(self):
+        """Criterion 3: under delegated approval L1 fixes and has the judge run again, under the loop cap."""
+        for text in self.third_revise_places():
+            for word in ('third `REVISE`', 'L1 fixes', 'has the judge run again', 'loop cap'):
+                self.assertIn(word, text, word)
+
+    def test_third_revise_without_delegated_approval(self):
+        """Criterion 4: without delegated approval the third REVISE goes to the person in the G1-A / G1-B popup."""
+        scope, plan, gates = self.third_revise_places()
+        self.assertIn('without delegated approval', scope)
+        self.assertIn('G1-A popup', scope)
+        self.assertIn('without delegated approval', plan)
+        self.assertIn('G1-B popup', plan)
+        self.assertIn('without delegated approval', gates)
+        self.assertIn('G1-A', gates)
+        self.assertIn('G1-B', gates)
+
+    def test_no_stale_third_revise_wording(self):
+        """Criterion 10: no rule file keeps the third REVISE "even while delegated approval is on"."""
+        for path in [SKILL] + sorted(L1.rglob('*.md')):
+            text = path.read_text(encoding='utf-8')
+            for m in re.finditer(r'third `REVISE`', text):
+                self.assertNotIn('even while delegated approval is on', text[m.start():][:300], str(path))
 
     def delegated(self):
         return self.section('## Delegated approval details', '## Check before anything leaves', self.gates)
@@ -1020,8 +1131,10 @@ class SkillMdTest(unittest.TestCase):
         sec = self.section('### Delegated approval', '### Levels')
         self.assertIn('answers G1-A, G1-B, findings popups and other non-gate popups with the recommended choice', sec)
         never = next(l for l in sec.splitlines() if l.startswith('- Never answered by L1:'))
-        for word in ('G2', ' E,', 'third `REVISE`', 'without a recommended choice', 'Intake item 1–5'):
+        for word in ('G2', ' E,', 'flag popups', 'confirm popup', 'without a recommended choice'):
             self.assertIn(word, never, word)
+        self.assertNotIn('third `REVISE`', never)
+        self.assertIn('third `REVISE`', sec)
         row = next(l for l in self.recorder.splitlines() if l.startswith('| Popup answered by L1'))
         self.assertIn('(delegated approval or a settled popup)', row)
         self.assertIn('by=L1', row)

@@ -256,6 +256,9 @@ def main(argv=None) -> int:
         print(f"run-log: {args.kind} gate= is one of {' '.join(ma_schema.PEOPLE_POPUPS)} (got {fields_d['gate']!r})",
               file=sys.stderr)
         return 2
+    if args.kind == 'answer' and 'why' in fields_d and not fields_d['why'].strip():
+        print('run-log: answer why= needs a one-line reason (got an empty value)', file=sys.stderr)
+        return 2
     if args.kind == 'cost' and keys & {'usd', 'session', ma_gate_report.BASELINE}:
         print('run-log: cost takes no usd=, session= or baseline=; it reads the statusline file', file=sys.stderr)
         return 2

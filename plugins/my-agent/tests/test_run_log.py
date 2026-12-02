@@ -332,6 +332,19 @@ class RunLogTest(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(parse(log_lines(self.task)[-1])['prose'], '1')
 
+    def test_answer_by_l1_keeps_why(self):
+        r = self.run_log('answer', 'gate=Q', 'choice=test_skill_md.py', 'by=L1', 'why=the other pins are there')
+        self.assertEqual(r.returncode, 0, r.stderr)
+        f = parse(log_lines(self.task)[-1])
+        self.assertEqual((f['by'], f['why']), ('L1', 'the other pins are there'))
+
+    def test_answer_with_empty_why_is_refused(self):
+        r = self.run_log('answer', 'gate=Q', 'choice=x', 'by=L1', 'why=')
+        self.assertEqual(r.returncode, 2)
+        self.assertIn('why=', r.stderr)
+        self.assertEqual(len(r.stderr.strip().splitlines()), 1)
+        self.assertEqual(log_lines(self.task), [])
+
     def test_value_with_quotes(self):
         self.run_log('fix', 'what=say "hi" \\ there')
         self.assertEqual(parse(log_lines(self.task)[-1])['what'], 'say "hi" \\ there')

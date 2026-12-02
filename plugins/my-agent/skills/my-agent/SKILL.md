@@ -45,7 +45,10 @@ Codex: before the first question or command, read `l1-orchestration/hosts.md` in
 
 - Start: the `--auto` flag, or a message like "go ahead without asking me", confirmed once with the popup `Turn on (Recommended)` / `Keep asking me`. The state is the last `delegate` line in the run-log (also after compaction or `continue`).
 - While on, L1 answers G1-A, G1-B, findings popups and other non-gate popups with the recommended choice (`ask` line, `answer … by=L1`, chat line `<question> → <choice> (answered by L1)`).
-- Never answered by L1: G2, E, the G1-A/G1-B popup after the third `REVISE`, a popup without a recommended choice, the Intake item 1–5 popups and the flag popups.
+- A popup without a recommended choice gets L1's own pick, among the choices that keep the task going: `answer … by=L1 why="<reason>"`, chat line `<question> → <choice> (picked by L1: <reason>)`.
+- Never answered by L1: G2, E, the flag popups, the confirm popup, the Codex and Antigravity agents install popup, and a popup without a recommended choice whose every choice ends or abandons the task.
+- Under `--auto`, L1 also answers the Intake popups as `new-task.md` "With `--auto`" says.
+- The third `REVISE` of Scope Review or Plan Review goes to the person only without delegated approval (`gates.md` "Delegated approval details").
 - A message that takes it back ("stop deciding for me") → `delegate state=off how=person`. G3 acceptance or Abort → `delegate state=off how=end`.
 
 ### Levels

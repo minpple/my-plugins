@@ -12,7 +12,7 @@ The gates are the points where a task waits for the person. Two more files belon
 | **G3 Final acceptance** | Verify ALL PASS, Review BLOCKER 0 | Step condition + verdict freshness hook | The gate report in chat and the Report tab: the Verify and Review results, the found and fixed counts and each open SHOULD-FIX and NITPICK item. The dev profile adds the `Commit message` and `Diff` rows, the others the `Save path` row | Accept / Rework / Abort. The dev profile: Commit / Rework / Abort. With open review items a fourth choice, `Rework: fix all open items`. The dev profile may offer a remote take |
 | **E Escalation** | 3 FAILs in a row in Verify, the same work unit stopped twice (same `unit=`), a workflow ends in error, a merge conflict exposes a plan error | Step rules | The overview table (its "Approving" row says what is stuck), then `### Details`: where it is stuck and what was tried | Give direction / Change scope / Abort |
 
-- **Who answers:** the person. L1 answers only under delegated approval or for a settled popup (below), and never G2 or E.
+- **Who answers:** the person. L1 answers only under delegated approval or for a settled popup (below), never for G2 or E.
 - **E `Give direction`:** when it changes a unit's approach, L1 adds `Scope change: u<n> <new approach>` under `## Approval` of `plan.md` and a `fix` line.
 
 Detail (under `plugins/my-agent/`): `skills/my-agent/SKILL.md`, `l1-orchestration/gates.md`, `l1-orchestration/recorder.md`, `l1-orchestration/phases/*.md`, `l1-orchestration/profiles/*.md`, `l2-design-judge/agents/*.md`, `l4-tools-guards/hooks/plan-approved-check.py`, `l4-tools-guards/lib/ma_schema.py`, `l4-tools-guards/scripts/pre-gate.py`, `findings.py`, `plan-lint.py`, `report-ko.py`
@@ -20,17 +20,17 @@ Detail (under `plugins/my-agent/`): `skills/my-agent/SKILL.md`, `l1-orchestratio
 **Delegated approval**
 
 - **On:** by the `--auto` flag at Intake, or by a message such as "go ahead without asking me" that the person confirms once. The state is the latest `delegate` line of the run-log, so it holds after compaction and `continue`.
-- **What L1 answers:** G1-A, G1-B and every other popup that has a recommended choice, with that choice. It writes `ask` and `answer … by=L1` and shows one chat line `<question> → <choice> (answered by L1)`.
-- **Always the person:** G2 and E, the G1-A or G1-B popup after the third `REVISE`, a popup without a recommended choice, the Intake popups and the flag popups.
-- **G3:** L1 answers from the open counts of `review.md`. No open item: Accept (dev: Commit); open risks are listed in the chat and do not stop the take. Open items: `Rework: fix all open items`, without a popup. A `findings: FAIL` line sends G3 to the person. L1 never answers with a remote take.
-- **Caps:** the G3 fix loop has 3 rounds; with open items after the third, L1 goes to E. Every other loop (Scope Review `REVISE`, Plan Review `REVISE`, Verify FAIL, Review BLOCKER) goes to E before a 6th round. Rounds are counted from the latest `delegate state=on` line or E answer.
+- **What L1 answers:** G1-A, G1-B and every other popup that has a recommended choice, with that choice. It writes `ask` and `answer … by=L1` and shows one chat line `<question> → <choice> (answered by L1)`. A popup without a recommended choice gets L1's own pick that keeps the task going, with `why="<reason>"`, shown `(picked by L1: <reason>)`. Intake: skill-layout.md.
+- **Always the person:** G2, E, the flag popups, the popup that confirms turning delegated approval on, and a popup without a recommended choice whose every choice ends or abandons the task.
+- **G3:** as `gates-g3.md` sets; open risks are listed in the chat and do not stop the take, a `findings: FAIL` line sends G3 to the person, and L1 never answers with a remote take.
+- **Caps:** the G3 fix loop has 3 rounds; with open items after the third, L1 goes to E. Every other loop (`REVISE`, Verify FAIL, Review BLOCKER) goes to E before a 6th round. Rounds are counted from the latest `delegate state=on` line or E answer.
 - **Limits of delegation:** the hard gate opens only on the approval line written after a G1-B answer, and the commit after a G3 that L1 answered still raises the G2 dialog.
 - **Off:** by a take-back message (`delegate state=off how=person`), or at G3 acceptance or Abort (`how=end`).
 
 **Popups after Intake**
 
 - **Settled popup:** after Intake, a non-gate popup whose answer follows from the request, the files or an earlier answer of the person in this task is not asked: L1 answers it with the recommended choice (`answer … by=L1`) and shows the `(answered by L1)` line.
-- **Always asked:** G1-A, G1-B, G3, G2, E, every Intake popup, a popup without a recommended choice, and a popup the person earlier answered against the recommendation or with a question back.
+- **Always asked (without delegated approval):** G1-A, G1-B, G3, G2, E, every Intake popup, a popup without a recommended choice, and a popup the person earlier answered against the recommendation or with a question back.
 - **Stand-alone popup:** the person can answer every popup without the chat text: it names what it asks about by content and says what each option leads to.
 - **Label line:** every popup L1 asks starts with `[<step ID>] <step name> · <gate>`, the gate being `G1-A`, `G1-B`, `G3`, `E`, or `Q` for a non-gate popup, and the step name the English name of the step table in steps-and-profiles.md.
 - **Layout:** after the label comes the short question; every later part is one `- ` line of at most two sentences; the last is `- Next: …`. A popup has at most 4 choices (overview.md).
@@ -42,7 +42,7 @@ Detail (under `plugins/my-agent/`): `skills/my-agent/SKILL.md`, `l1-orchestratio
 **Gate report calls**
 
 - **Chat report:** at G1-A, G1-B and G3 the chat report is the full gate report: `### Overview`, `### Takeaway`, the `| Item | Value |` table of 5–8 rows, the findings table and one pointer line to the Report tab. Only E has `### Details`. No gate starts the monitor.
-- **Who writes it:** L1 at G1-A, because no writer runs before the scope is confirmed; `my-agent:writer` at G1-B and G3 (`report/`, below). L1 shows the writer's text unchanged and adds only the dev `Commit message` and `Diff` rows and the cost.
+- **Who writes it:** L1 at G1-A; `my-agent:writer` at G1-B and G3 (`report/`, below). L1 shows the writer's text unchanged and adds only the dev `Commit message` and `Diff` rows and the cost.
 - **Pre-gate call:** right before the G1-A, G1-B and G3 popups, in every profile, L1 runs `pre-gate.py`. It writes the `cost` line (G3) and the `ask` line and prints the report text, the findings table and the pointer line. It opens the Report tab only when `report_open` is on, and never stops the gate.
 - **Findings table:** `findings.py` prints `Severity | Found | Fixed | Open` with one row per severity. The counts cover every round of the current revision, each cell showing the rounds joined by `/`; Open is what the latest round leaves open. The Report tab counts through the same `ma_schema` functions, and the judges write the per-round counts in a `## Counts` table of their file.
 - **Plan Review decisions:** L1, not architect, writes the `## Decisions` lines of `plan-review.md`.
@@ -84,7 +84,7 @@ Detail (under `plugins/my-agent/`): `skills/my-agent/SKILL.md`, `l1-orchestratio
 - **`ask` rules:** `git commit` and `git push` (also with git options before the subcommand), `rm -rf`, package installs (`npm i`, `npm install`, `pip install`, `pip3 install`, `brew install`), and the MCP tools that send outward (Slack send and schedule, GitHub pull request, file write and push, Vercel deploy).
 - **Writes outside the working directory:** after G1-B approval `plan-approved-check.py` asks about a write outside the task location, the data folder and the path the scope declares (`- Deliverable location:` or `- Save path:`). The retrospective copy folder (`<data folder>/gate-report/`, or `$MA_GATE_REPORT_DIR`) passes.
 - **`deny` rules:** 21 `Read` rules for secret files: `.env` and its environment variants (not the template files), `*.pem`, `*.key`, `*.p12`, `~/.ssh`, `~/.aws`, `~/.gnupg`, `~/.kube`, `~/.config/gh`, `~/.config/gcloud`, `~/.docker/config.json`, `~/.netrc`, `~/.npmrc`, `~/.pypirc` and `~/.git-credentials`.
-- **Who answers:** the person, always; delegated approval never answers G2. A risky action is allowed once, never for the session (F3).
+- **Who answers:** the person, always, never L1. A risky action is allowed once, never for the session (F3).
 - **One exception:** in the dev profile the person's own G3 `Commit` answer approves the one task commit that follows it, on Claude Code only (`gates-g3.md`). Every push still asks.
 - **On Codex:** a gate hook's ask stops the call; L1 asks in a G2 popup (`Allow once` / `Deny`) that it never answers itself, and one answer releases one call (hosts.md).
 - **Install:** the list is `permissions/permissions.json`, read only by `permission-guard.py`; nothing is merged into the user settings. The git guard and the verdict freshness hook add their own asks and denies.
