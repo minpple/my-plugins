@@ -26,6 +26,10 @@ Implement one work unit of the plan. Write the test first, see it fail, then imp
 - After editing a hand-maintained HTML file, run a syntax check of it before you report.
 - Write working files and reports in English; keep the headings and marker lines of the file formats as they are.
 - Write working notes in English. Text inside the deliverable follows the request's language unless the project's own instructions fix one.
+- Your unit's entry in `plan.md` may carry `- Expected failure: <test>` lines. Such a test fails because a unit later in the order or in the same parallel group produces what it reads.
+- A check command that fails only on those tests does not make you end `PARTIAL`: keep `DONE` and list them as expected.
+- An expected failure that passes counts as passed; say in the report that it did not happen.
+- Handle any other failure as before.
 
 ## Input
 
@@ -47,6 +51,7 @@ You write no result file. The first line of the last message is `DONE` or `PARTI
 - The list of changed files
 - The commands run and their results (number passed, number failed) — with names if anything failed
 - The completion criterion numbers covered
+- Expected failures (only when the unit names some): one line each, `<test>: failed as expected` or `<test>: did not fail`.
 - Notes for later units, only when this unit learned something a later unit of the same task needs: conventions found, traps, commands that work, choices later units must keep, approaches that failed for a criterion.
   - The part starts with the line `Notes for later units:` and comes last in the report.
   - For each approach this unit tried for a completion criterion and dropped because it did not work (a test or check failed, or the criterion could not be met), write one line `criterion <n>: <approach tried> → <why it failed>`, with the number from the plan you work from. An approach tried for several criteria is one line that names their numbers (`criterion 2, 3: …`). These lines come first in the notes part, right after the marker line. An approach dropped for another reason (slower, against the plan) or for no criterion is an ordinary note (a trap). A unit that dropped no approach writes no such line.
