@@ -1,10 +1,27 @@
 """Shared test helpers: temp task folders, hook runner, and the monitor parser as the oracle for run-log lines."""
+import atexit
 import contextlib
 import json
 import os
+import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
+
+
+def _isolate_git():
+    """Every git call of the test run, in this process and in the scripts and hooks it starts, reads a global config
+    of its own (only a test identity) and no system config, never the machine's (signing, hooks, status settings)."""
+    home = tempfile.mkdtemp(prefix='ma-test-git-')
+    atexit.register(shutil.rmtree, home, True)
+    config = Path(home) / 'gitconfig'
+    config.write_text('[user]\n\tname = my-agent tests\n\temail = tests@my-agent.invalid\n', encoding='utf-8')
+    os.environ['GIT_CONFIG_GLOBAL'] = str(config)
+    os.environ['GIT_CONFIG_NOSYSTEM'] = '1'
+
+
+_isolate_git()
 
 REPO = Path(__file__).resolve().parents[1]
 L4 = REPO / 'l4-tools-guards'
