@@ -1,4 +1,4 @@
-"""Read side of the project records: define.md, explorer, architect and the judges (docs/specs/my-agent/records-and-coder-notes.md, "Read")."""
+"""Read side of the project records: define.md, explorer, architect and the judges (docs/specs/my-agent/records-and-coder-notes.md, "Project records")."""
 import unittest
 from pathlib import Path
 
