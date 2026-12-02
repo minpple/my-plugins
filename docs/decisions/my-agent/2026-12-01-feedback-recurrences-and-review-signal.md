@@ -1,13 +1,12 @@
-# 020: Feedback recurrences and the REVIEW signal
+# Feedback recurrences and the REVIEW signal
 
-- Date: 2026-12-01
 - Status: accepted
 
 ## Context
 
 Every retrospective appended its improvement points to `feedback.md` as new lines. The same problem met in several tasks became several lines, suggestions that asked for no change were filed too, and the signal `REVIEW: L<n> has <v> open items` fired for a level with 4 open items. With 66 open items it fired in every task and told the person nothing (261201-feedback-recurrence-review).
 
-Decision 014 binds the feedback file on two points: nothing closes an item by itself, and the person sees the closings before they run. Both stay. This record changes the signal only; 014 stays accepted.
+Decision 2026-11-30-retrospective-and-usage.md binds the feedback file on two points: nothing closes an item by itself, and the person sees the closings before they run. Both stay. This record changes the signal only; 2026-11-30-retrospective-and-usage.md stays accepted.
 
 ## Decision
 
@@ -25,7 +24,7 @@ Decision 014 binds the feedback file on two points: nothing closes an item by it
 - The script proposes or merges duplicates by likeness of text: rejected; two lines that read alike can be different problems, and a wrong merge loses one of them silently.
 - Reading all open items in the retrospective: rejected in favour of the one level of the point, which keeps L1's input small (the file had 31 open L1 items).
 - Keeping the per-level count as a second signal: rejected; it is the signal that fired always.
-- Closing or expiring items that never come back: rejected; decision 014 keeps every closing with the person.
+- Closing or expiring items that never come back: rejected; decision 2026-11-30-retrospective-and-usage.md keeps every closing with the person.
 - A threshold of 2 tasks: rejected; one recurrence is common and would bring the constant signal back.
 
 ## Consequences

@@ -1,6 +1,5 @@
-# 032: A Review rerun looks for new findings only in the changed parts
+# A Review rerun looks for new findings only in the changed parts
 
-- Date: 2026-12-03
 - Status: accepted
 
 ## Context

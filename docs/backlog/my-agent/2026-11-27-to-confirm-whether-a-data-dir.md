@@ -1,4 +1,4 @@
-# 028: To confirm
+# To confirm
 
 - Kind: next
 - From: direct-261127-maintenance-split

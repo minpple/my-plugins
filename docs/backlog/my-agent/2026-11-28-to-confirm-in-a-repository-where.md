@@ -1,4 +1,4 @@
-# 040: To confirm
+# To confirm
 
 - Kind: next
 - From: 261128-g3-commit-branch-return

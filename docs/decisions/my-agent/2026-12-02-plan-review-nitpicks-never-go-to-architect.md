@@ -1,11 +1,10 @@
-# 026: A Plan Review NITPICK never goes to architect on its own
+# A Plan Review NITPICK never goes to architect on its own
 
-- Date: 2026-12-02
 - Status: accepted
 
 ## Context
 
-Plan Review sent any finding larger than the small-fix size to an architect rewrite, NITPICKs included. A rewrite costs 6 to 9 minutes of model time. Decision 023 already keeps a NITPICK from causing a costly call after G3. Past run-logs held no architect call caused by a NITPICK alone, so this sets the rule rather than saving measured time.
+Plan Review sent any finding larger than the small-fix size to an architect rewrite, NITPICKs included. A rewrite costs 6 to 9 minutes of model time. Decision 2026-12-01-nitpick-only-path-checked-without-judges.md already keeps a NITPICK from causing a costly call after G3. Past run-logs held no architect call caused by a NITPICK alone, so this sets the rule rather than saving measured time.
 
 ## Decision
 
@@ -27,4 +26,4 @@ Accepted limit: a declined NITPICK stays open in the findings count.
 
 ## Consequences
 
-- Narrows the idea of 023 to plan time. 023 is not changed.
+- Narrows the idea of 2026-12-01-nitpick-only-path-checked-without-judges.md to plan time. 2026-12-01-nitpick-only-path-checked-without-judges.md is not changed.

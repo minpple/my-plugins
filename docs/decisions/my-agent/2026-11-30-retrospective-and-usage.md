@@ -1,6 +1,5 @@
-# 014: Retrospective, feedback and usage
+# Retrospective, feedback and usage
 
-- Date: 2026-11-30
 - Status: accepted
 
 ## Context

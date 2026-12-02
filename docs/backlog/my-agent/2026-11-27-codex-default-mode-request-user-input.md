@@ -1,4 +1,4 @@
-# 022: Codex
+# Codex
 
 - Kind: next
 - From: direct-261127-maintenance-split

@@ -1,6 +1,5 @@
-# 019: Coder notes name the approaches that failed
+# Coder notes name the approaches that failed
 
-- Date: 2026-12-01
 - Status: accepted
 
 ## Context

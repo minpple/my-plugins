@@ -1,6 +1,5 @@
-# 001: Gates, popups and delegated approval
+# Gates, popups and delegated approval
 
-- Date: 2026-11-30
 - Status: accepted
 
 ## Context

@@ -1,4 +1,4 @@
-# 030: Monitor
+# Monitor
 
 - Kind: next
 - From: direct-261127-maintenance-split

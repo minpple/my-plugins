@@ -1,6 +1,5 @@
-# 003: Guard hooks, permission rules and the git guard
+# Guard hooks, permission rules and the git guard
 
-- Date: 2026-11-30
 - Status: accepted
 
 ## Context

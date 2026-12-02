@@ -1,6 +1,5 @@
-# 006: Execute, coder units and coder notes
+# Execute, coder units and coder notes
 
-- Date: 2026-11-30
 - Status: accepted
 
 ## Context

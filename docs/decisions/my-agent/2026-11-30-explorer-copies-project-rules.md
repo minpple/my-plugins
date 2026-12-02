@@ -1,6 +1,5 @@
-# 016: explorer copies the project rules into explore.md
+# explorer copies the project rules into explore.md
 
-- Date: 2026-11-30
 - Status: accepted
 
 ## Context

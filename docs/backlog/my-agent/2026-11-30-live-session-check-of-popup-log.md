@@ -1,4 +1,4 @@
-# 046: Live-session check of `popup-log.py` on the first task after the 0.38.5 release
+# Live-session check of `popup-log.py` on the first task after the 0.38.5 release
 
 - Kind: next
 - From: 261130-l1-call-reduction

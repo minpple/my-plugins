@@ -1,8 +1,7 @@
-# 021: Design sections are cited by file and title
+# Design sections are cited by file and title
 
-- Date: 2026-12-01
 - Status: accepted
-- Superseded in part by 022
+- Superseded in part by 2026-12-01-design-files-per-plugin-folder.md
 
 ## Context
 
@@ -18,7 +17,7 @@ The design files in `docs/specs/` were cut from one architecture document and ke
 - `test_design_citations` holds both rules: it fails when a numbered heading or a number citation comes back, and when a citation names a design file that does not exist or a title that is not in the file it names.
 - The record documents (`docs/decisions/`, `docs/backlog/`, `docs/archive/`) keep their old number citations. The table below reads them.
 
-## Old section numbers
+### Old section numbers
 
 | Old number | Now |
 |---|---|

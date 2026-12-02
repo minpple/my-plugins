@@ -257,7 +257,7 @@ class RealSources(unittest.TestCase):
     """Criterion 3: the reader sets of this repository, from the real test sources."""
 
     def test_record_documents_have_no_reader(self):
-        docs = ['docs/decisions/001-gates-and-popups.md', 'docs/decisions/_TEMPLATE.md', 'docs/backlog/README.md']
+        docs = ['docs/decisions/my-agent/2026-11-30-gates-and-popups.md', 'docs/decisions/_TEMPLATE.md', 'docs/backlog/README.md']
         for c in (SUITE, MONITOR, ROOTSUITE, MONITOR_S):
             self.assertEqual(readers(c, docs), [], c)
 

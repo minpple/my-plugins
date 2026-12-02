@@ -1,6 +1,5 @@
-# 018: The explorer writes `explore.md` itself
+# The explorer writes `explore.md` itself
 
-- Date: 2026-12-01
 - Status: accepted
 
 ## Context

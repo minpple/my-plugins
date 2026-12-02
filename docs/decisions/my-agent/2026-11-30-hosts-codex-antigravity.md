@@ -1,6 +1,5 @@
-# 009: Hosts: Codex and Antigravity
+# Hosts: Codex and Antigravity
 
-- Date: 2026-11-30
 - Status: accepted
 
 ## Context

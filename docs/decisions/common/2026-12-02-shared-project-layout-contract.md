@@ -1,7 +1,7 @@
-# 027: One shared project layout contract, owned by my-scaffold
+# One shared project layout contract, owned by my-scaffold
 
-- Date: 2026-12-02
 - Status: accepted
+- Superseded in part by 2026-12-03-date-names-and-unit-folders-replace-numbered-records.md
 
 ## Context
 

@@ -1,4 +1,4 @@
-# 051: Runtime texts still cite the archived document
+# Runtime texts still cite the archived document
 
 - Kind: next
 - From: direct-261130-docs-rules

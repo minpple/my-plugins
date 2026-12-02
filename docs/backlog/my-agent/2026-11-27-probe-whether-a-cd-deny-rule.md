@@ -1,4 +1,4 @@
-# 034: Probe whether a `Cd(...)` deny rule refuses a host `set_cwd` move
+# Probe whether a `Cd(...)` deny rule refuses a host `set_cwd` move
 
 - Kind: next
 - From: direct-261127-maintenance-split

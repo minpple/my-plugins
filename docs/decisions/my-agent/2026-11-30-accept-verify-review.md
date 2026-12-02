@@ -1,9 +1,8 @@
-# 007: Accept: checks, Verify, Review and G3
+# Accept: checks, Verify, Review and G3
 
-- Date: 2026-11-30
 - Status: accepted
-- Superseded in part by 023
-- Superseded in part by 025
+- Superseded in part by 2026-12-01-nitpick-only-path-checked-without-judges.md
+- Superseded in part by 2026-12-01-wider-document-set-and-covered-check-skips.md
 
 ## Context
 

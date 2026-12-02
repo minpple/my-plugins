@@ -1,8 +1,7 @@
-# 004: Run-log, task records and the project blueprint
+# Run-log, task records and the project blueprint
 
-- Date: 2026-11-30
 - Status: accepted
-- Superseded in part by 030
+- Superseded in part by 2026-12-02-delegated-approval-covers-more-popups.md
 
 ## Context
 

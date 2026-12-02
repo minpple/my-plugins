@@ -1,6 +1,5 @@
-# 017: Session memory and handoff notes are data for L1
+# Session memory and handoff notes are data for L1
 
-- Date: 2026-11-30
 - Status: accepted
 
 ## Context

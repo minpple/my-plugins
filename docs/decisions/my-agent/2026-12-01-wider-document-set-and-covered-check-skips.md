@@ -1,6 +1,5 @@
-# 025: A wider document set and covered single-file checks that are skipped
+# A wider document set and covered single-file checks that are skipped
 
-- Date: 2026-12-01
 - Status: accepted
 
 ## Context
@@ -28,4 +27,4 @@ A check round costs about 5 minutes. The plugin halves (`test_[a-h]*.py`, `test_
 
 - Still run in full: any code or test change, generator `--check`, plugin validate and other non-unittest commands, unrecognised forms, the first check, a failed base, a moved HEAD, a deleted or renamed document and a settings change.
 - The reader analysis can miss a read through a helper module, a string variable or an object attribute (`os.path.join(str(ROOT), …)` is resolved). The file-name and listing rules narrow that gap only for the added files, and only in the test file's own source. A listing whose target goes through a variable or a helper module the analysis cannot resolve is not counted, so such a test is not rerun for a root or project-named document.
-- Superseded in part: 007 (the definition of a document). 012 still holds for `docs` documents.
+- Superseded in part: 2026-11-30-accept-verify-review.md (the definition of a document). 2026-11-30-testing.md still holds for `docs` documents.

@@ -1,7 +1,6 @@
-# NNN: <Decision title>
+# <Decision title>
 
-- Date: YYYY-MM-DD
-- Status: proposed | accepted | superseded (→ NNN)
+- Status: proposed | accepted | superseded (→ <file name>)
 
 ## Context
 
@@ -10,3 +9,4 @@
 ## Alternatives considered
 
 ## Consequences
+

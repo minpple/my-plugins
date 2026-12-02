@@ -1,11 +1,11 @@
-# 028: my-agent writes decision records and backlog items, not a blueprint
+# my-agent writes decision records and backlog items, not a blueprint
 
-- Date: 2026-12-02
 - Status: accepted
+- Superseded in part by 2026-12-03-date-names-and-unit-folders-replace-numbered-records.md
 
 ## Context
 
-Task 261202-records-replace-blueprint. Record 015 replaced this repository's `docs/blueprint/` with `docs/decisions/` and `docs/backlog/`, but left the my-agent plugin writing `docs/blueprint/` after G3 (`docs/backlog/055-blueprint-feature-of-the-plugin.md`). Record 027 gave the plugins one shared layout contract for those folders (`docs/specs/my-scaffold/project-layout.md`). This record changes the plugin to the same layout. It narrows 015 to the plugin; 015 stays accepted.
+Task 261202-records-replace-blueprint. Record 2026-11-30-decision-records-replace-the-blueprint.md replaced this repository's `docs/blueprint/` with `docs/decisions/` and `docs/backlog/`, but left the my-agent plugin writing `docs/blueprint/` after G3 (`docs/backlog/055-blueprint-feature-of-the-plugin.md`). Record 2026-12-02-shared-project-layout-contract.md gave the plugins one shared layout contract for those folders (`docs/specs/my-scaffold/project-layout.md`). This record changes the plugin to the same layout. It narrows 2026-11-30-decision-records-replace-the-blueprint.md to the plugin; 2026-11-30-decision-records-replace-the-blueprint.md stays accepted.
 
 ## Decision
 

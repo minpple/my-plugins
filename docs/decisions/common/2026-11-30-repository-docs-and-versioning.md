@@ -1,6 +1,5 @@
-# 013: Repository documents, plugins and versioning
+# Repository documents, plugins and versioning
 
-- Date: 2026-11-30
 - Status: accepted
 
 ## Context

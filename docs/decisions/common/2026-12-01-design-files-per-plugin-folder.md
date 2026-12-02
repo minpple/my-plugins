@@ -1,6 +1,5 @@
-# 022: Design files sit in one folder per plugin
+# Design files sit in one folder per plugin
 
-- Date: 2026-12-01
 - Status: accepted
 
 ## Context
@@ -15,7 +14,7 @@ The repository ships three plugins, but `docs/specs/` was one flat folder that h
 - `docs/specs/README.md` as a citation outside `docs/specs/` means the index; a citation of the file table names `docs/specs/my-agent/README.md`.
 - A statement about all specifications keeps the folder name `docs/specs/`; a statement about my-agent's files names `docs/specs/my-agent/`.
 
-## Reading earlier records
+### Reading earlier records
 
 Records accepted before this one keep the old paths. In them, `docs/specs/<file>.md` means `docs/specs/my-agent/<file>.md`. The same holds for `docs/backlog/` items written before this record and for `docs/archive/`, except where an item was edited with the move.
 

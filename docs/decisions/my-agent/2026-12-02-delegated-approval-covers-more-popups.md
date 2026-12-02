@@ -1,11 +1,10 @@
-# 030: Delegated approval also answers the no-recommendation, third-REVISE and Intake popups
+# Delegated approval also answers the no-recommendation, third-REVISE and Intake popups
 
-- Date: 2026-12-02
 - Status: accepted
 
 ## Context
 
-While delegated approval was on, L1 answered gate and non-gate popups with the recommended choice, but still left three kinds to the person: a popup without a recommended choice, the G1-A or G1-B popup after the third `REVISE` of Scope Review or Plan Review, and the Intake popups. A task started with `--auto` therefore still stopped for the person at these points. Decision 002 sent the third `REVISE` to the person, and decision 004 kept the run-log line kinds and fields as they were.
+While delegated approval was on, L1 answered gate and non-gate popups with the recommended choice, but still left three kinds to the person: a popup without a recommended choice, the G1-A or G1-B popup after the third `REVISE` of Scope Review or Plan Review, and the Intake popups. A task started with `--auto` therefore still stopped for the person at these points. Decision 2026-11-30-scope-and-plan.md sent the third `REVISE` to the person, and decision 2026-11-30-run-log-and-records.md kept the run-log line kinds and fields as they were.
 
 ## Decision
 
@@ -15,7 +14,7 @@ While delegated approval was on, L1 answered gate and non-gate popups with the r
 - Still never answered by L1: G2, E, the flag popups, the popup that confirms turning delegated approval on, and the Codex and Antigravity agents install popup. Delegated approval turned on by message starts after Intake and never covers Intake popups.
 - The `answer` line of the run-log gets one additive field, `why="<reason>"`: one line, never empty (the run-log script and the Intake create call refuse an empty value), quote characters left out as in `q=`.
 
-This supersedes decision 002 in part (the third `REVISE` goes to the person, which now holds only without delegated approval) and decision 004 in part (the run-log line kinds and fields stay as they are, which now has the one `why=` exception).
+This supersedes decision 2026-11-30-scope-and-plan.md in part (the third `REVISE` goes to the person, which now holds only without delegated approval) and decision 2026-11-30-run-log-and-records.md in part (the run-log line kinds and fields stay as they are, which now has the one `why=` exception).
 
 ## Alternatives considered
 
@@ -28,5 +27,5 @@ This supersedes decision 002 in part (the third `REVISE` goes to the person, whi
 - Every L1 decision stays visible in the run-log (`by=L1`, `why=`) and in the chat.
 - Existing task records stay readable: the gate tally counts an L1 pick as a delegated answer (shown recommendation `none`), and the monitor and tray app read a `why=` line without error (a test feeds such a line to the tally and to the monitor reader).
 - The gate tally and the gate report do not show L1 picks apart from other delegated answers.
-- The loop caps (5 rounds per loop, the G3 cap of 3, 3 Verify FAILs in a row) do not change; decision 001 still holds for G2 and E.
-- Task 261202-delegate-more-popups. Decisions 002 and 004 are left unchanged.
+- The loop caps (5 rounds per loop, the G3 cap of 3, 3 Verify FAILs in a row) do not change; decision 2026-11-30-gates-and-popups.md still holds for G2 and E.
+- Task 261202-delegate-more-popups. Decisions 2026-11-30-scope-and-plan.md and 2026-11-30-run-log-and-records.md are left unchanged.

@@ -1,11 +1,10 @@
-# 029: Architect definition cuts that made room for the check-command order rule
+# Architect definition cuts that made room for the check-command order rule
 
-- Date: 2026-12-02
 - Status: accepted
 
 ## Context
 
-Task 261202-check-commands-plan-order added a planner line to `plugins/my-agent/l2-design-judge/agents/architect.md` (name each generated output and the tests that read it, and resolve a check command that is certain to fail because of the plan's own order). The architect definition is pinned at 10,981 characters (record 011), and the file had 177 characters of room for a line of about 356. Record 011 requires each cut of an agent definition to be listed in a record.
+Task 261202-check-commands-plan-order added a planner line to `plugins/my-agent/l2-design-judge/agents/architect.md` (name each generated output and the tests that read it, and resolve a check command that is certain to fail because of the plan's own order). The architect definition is pinned at 10,981 characters (record 2026-11-30-size-limits-and-rule-placement.md), and the file had 177 characters of room for a line of about 356. Record 2026-11-30-size-limits-and-rule-placement.md requires each cut of an agent definition to be listed in a record.
 
 ## Decision
 
@@ -27,7 +26,7 @@ Reword the lines below shorter with the same meaning. No rule is dropped. The si
 
 ## Alternatives considered
 
-- Raise the 10,981 pin: rejected, because record 011 keeps it and existing text is shortened without dropping a rule when new rules do not fit.
+- Raise the 10,981 pin: rejected, because record 2026-11-30-size-limits-and-rule-placement.md keeps it and existing text is shortened without dropping a rule when new rules do not fit.
 - Put the new planner rule only in the design file and the plan judge: rejected, because the planner is the one that writes the plan and needs the rule in its own definition.
 
 ## Consequences

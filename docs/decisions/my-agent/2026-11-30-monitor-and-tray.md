@@ -1,8 +1,7 @@
-# 010: Monitor and menu bar app
+# Monitor and menu bar app
 
-- Date: 2026-11-30
 - Status: accepted
-- Superseded in part by 031
+- Superseded in part by 2026-12-02-remove-the-menu-bar-app.md
 
 ## Context
 

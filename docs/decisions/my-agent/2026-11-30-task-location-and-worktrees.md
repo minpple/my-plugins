@@ -1,6 +1,5 @@
-# 005: Task location, work branches and worktrees
+# Task location, work branches and worktrees
 
-- Date: 2026-11-30
 - Status: accepted
 
 ## Context

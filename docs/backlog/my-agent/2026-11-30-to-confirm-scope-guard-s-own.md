@@ -1,4 +1,4 @@
-# 054: To confirm
+# To confirm
 
 - Kind: next
 - From: direct-261130-docs-rules

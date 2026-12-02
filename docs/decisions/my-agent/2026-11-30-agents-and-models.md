@@ -1,6 +1,5 @@
-# 008: Agent definitions and models
+# Agent definitions and models
 
-- Date: 2026-11-30
 - Status: accepted
 
 ## Context

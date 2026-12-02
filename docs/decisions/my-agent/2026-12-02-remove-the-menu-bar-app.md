@@ -1,6 +1,5 @@
-# 031: Remove the menu bar app (my-agent-tray)
+# Remove the menu bar app (my-agent-tray)
 
-- Date: 2026-12-02
 - Status: accepted
 
 ## Context
@@ -11,7 +10,7 @@ The repository shipped a third plugin, `my-agent-tray`, a macOS menu bar app (wi
 
 - The plugin folder, its marketplace entry, its tests, its CI step and its mentions in the READMEs, feature pages, design files and `CLAUDE.md` are removed. The marketplace offers only `my-agent` and `my-scaffold`.
 - The monitor keeps every behavior it has without the app: the server and its API (including the `elapsed` field of the task list), the starter's no-open option, the port file and health answer, the `#task=<key>&tab=<tab>` link and the theme button. Only code that ran inside the app is removed from the monitor page; the browser Components window stays.
-- This supersedes in part `010-monitor-and-tray.md`, which gets a `Superseded in part by 031` line. Its lines on the tray no longer hold: the tray's window behaviour having no GUI test, the tray mini window List and the Windows tray, the Swift `stepCodes` and `stepNames` tables, the tray Detail view in the chart-room line, the menu bar app in the Background-research table line, and the tray List pulse. Its other lines still hold, and the letter tables of the web page and the architecture template are still compared by tests.
+- This supersedes in part `2026-11-30-monitor-and-tray.md`, which gets a `Superseded in part by 2026-12-02-remove-the-menu-bar-app.md` line. Its lines on the tray no longer hold: the tray's window behaviour having no GUI test, the tray mini window List and the Windows tray, the Swift `stepCodes` and `stepNames` tables, the tray Detail view in the chart-room line, the menu bar app in the Background-research table line, and the tray List pulse. Its other lines still hold, and the letter tables of the web page and the architecture template are still compared by tests.
 
 ## Alternatives considered
 
@@ -21,5 +20,5 @@ The repository shipped a third plugin, `my-agent-tray`, a macOS menu bar app (wi
 ## Consequences
 
 - Uninstalling the installed plugin from the person's machine is not part of the repository change.
-- `docs/archive/` and the records `001`, `004`, `013` and `030` that name the app only in passing are not rewritten.
+- `docs/archive/` and the records `2026-11-30-gates-and-popups.md`, `2026-11-30-run-log-and-records.md`, `2026-11-30-repository-docs-and-versioning.md` and `2026-12-02-delegated-approval-covers-more-popups.md` that name the app only in passing are not rewritten.
 - A search of the tracked files for the app's name outside `docs/archive/`, `docs/decisions/` and `docs/backlog/` finds only four test strings that use `my-agent-tray` as a sample of a `my-agent-` prefix or of probe output.

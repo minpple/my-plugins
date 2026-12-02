@@ -1,8 +1,8 @@
-# 015: Decision records and a backlog folder replace the project blueprint
+# Decision records and a backlog folder replace the project blueprint
 
-- Date: 2026-11-30
 - Status: accepted
-- Superseded in part by 028
+- Superseded in part by 2026-12-02-my-agent-writes-records-not-a-blueprint.md
+- Superseded in part by 2026-12-03-date-names-and-unit-folders-replace-numbered-records.md
 
 ## Context
 

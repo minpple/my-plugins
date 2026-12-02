@@ -1,6 +1,5 @@
-# 011: Size limits and where rules are placed
+# Size limits and where rules are placed
 
-- Date: 2026-11-30
 - Status: accepted
 
 ## Context

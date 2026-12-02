@@ -1016,7 +1016,7 @@ class SkillMdTest(unittest.TestCase):
         """CLAUDE.md names the 15,000 limit and points to the decision record that holds its reason."""
         line = next(l for l in (REPO.parents[1] / 'CLAUDE.md').read_text(encoding='utf-8').splitlines()
                     if 'SKILL.md` under' in l)
-        for word in ('15,000', 'docs/decisions/011-size-limits-and-rule-placement.md'):
+        for word in ('15,000', 'docs/decisions/my-agent/2026-11-30-size-limits-and-rule-placement.md'):
             self.assertIn(word, line, word)
         self.assertNotIn('under 12,700', line)
 

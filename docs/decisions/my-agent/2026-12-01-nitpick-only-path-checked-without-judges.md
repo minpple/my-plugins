@@ -1,6 +1,5 @@
-# 023: The NITPICK-only path is checked without the judges
+# The NITPICK-only path is checked without the judges
 
-- Date: 2026-12-01
 - Status: accepted
 
 ## Context
@@ -26,6 +25,6 @@ After G3 `Rework`, a round whose items were all NITPICKs ran Review again and, w
 
 ## Consequences
 
-- Superseded in part: 007 (the Review-only rerun of NITPICK items after G3 `Rework`). The documents-only light path of 261127-docs-only-rounds and the SHOULD-FIX route stay.
-- The first task that takes the path should be measured (docs/backlog/056).
+- Superseded in part: 2026-11-30-accept-verify-review.md (the Review-only rerun of NITPICK items after G3 `Rework`). The documents-only light path of 261127-docs-only-rounds and the SHOULD-FIX route stay.
+- The first task that takes the path should be measured (docs/backlog/my-agent/2026-12-01-measure-the-cost-of-the-first-nitpick-only-path.md).
 - The feature pages state the NITPICK-only path.
