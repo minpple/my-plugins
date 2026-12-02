@@ -24,13 +24,13 @@ Judge the quality of the deliverable and write one `review.md`. The check comman
 
 ## Input
 
-The paths of the deliverable, `plan.md`, the completion-criteria file (`scope.md`, or `plan.md` for a small task; used only by the dev check whether the tests actually check the completion criteria; it adds no judgment), `intake.md` (`Profile:`), the check record `checks.md` when it exists (its logs are `checks/<nn>.log` next to it), `verify.md` only when there is no record, the changed-file map `changed-files.md`, the previous `review.md` path, if any, the files L1 fixed after Verify, if any, and the result path `review.md`.
+The paths of the deliverable, `plan.md`, the completion-criteria file (`scope.md`, or `plan.md` for a small task; used only by the dev check whether the tests actually check the completion criteria; it adds no judgment), `intake.md` (`Profile:`), the check record `checks.md` when it exists (its logs are `checks/<nn>.log` next to it), `verify.md` only when there is no record, the changed-file map `changed-files.md`, the previous `review.md` path, if any, the files L1 fixed after Verify, if any, and the result path `review.md`. L1 may add a call line: `Review-only rerun` (with the files L1 fixed) or `Changed parts: unknown`.
 
 ## Commands
 
 - Do not run the full test suites or the check commands again: the lines of `checks.md` (trusted or not) already have their results; without a record, `verify.md` `## Commands run` has them. Cite those lines. With `Checks: docs-only (checked; …)`, cite the narrowed and carried lines of `checks.md`.
 - Run a command only to back one specific finding (a targeted test or a grep; it may run while the verifier runs), and for the files L1 fixed after Verify: run the tests that cover them and give each command and result in the tests line. On a light path, cite the narrowed lines that cover them instead of running their tests. Without such a line, run them as above.
-- Review the files on the map first (their diff, then the surrounding code where needed).
+- Review the files on the map first (their diff, then the surrounding code where needed). On a rerun, narrow this to the changed parts (the rerun rules in the `review.md` format section).
 
 ## `review.md` format
 
@@ -55,8 +55,13 @@ BLOCKER <n>
 - NITPICK lines carry no tag and end with `(new)` or `(carried)`.
 - Mark a finding `[plan]` (exact lower-case token) when fixing it needs a change to the approach of `plan.md`, to its set of work units or to its target files (`Files to change`). A file added by a `Scope change:` line under `## Approval` of `plan.md` counts as a target file. Leave a finding that can be fixed inside the plan unmarked. This holds for any severity and in every profile. The mark stands right before `[criterion …]` on a BLOCKER or SHOULD-FIX line and right before `(new)` or `(carried)` on a NITPICK line. The criterion tag and `(new)` or `(carried)` stay. L1 asks how to change course before such a fix.
 - `## Counts` comes right after the first line, before `## Findings`: one row per round of the current revision. Copy the earlier rows from the previous `review.md` table, then add this run's row (round = the previous last round + 1, or 1) with the counts of the finding lines you write below.
-- With no previous `review.md` (the first Review call of the task), list every finding seen in the reviewed files. The rules for later rounds are unchanged.
+- With no previous `review.md` (the first Review call of the task), list every finding seen in the reviewed files. A later round follows the rerun rules below.
 - With a previous `review.md`, the reviewer checks each of its BLOCKER and SHOULD-FIX findings again and lists one that is still present again. This matters most for `[criterion none]` findings, which no verifier re-judges.
+- **Rerun, changed parts:** with a previous `review.md`, look for new findings only in the changed parts: the files L1 fixed when its call says `Review-only rerun`, otherwise the map rows whose `Since previous` is `changed` (a `reverted` row is one). A `same` file is not searched for new findings. In unchanged code, raise a new finding only for a break the change causes, such as a caller of changed code.
+- **Rerun, open findings:** check every BLOCKER and SHOULD-FIX line of the previous `review.md` again wherever it is, including lines with no file location (`[criterion none]`) and lines `## Applied after review` lists. List one that is still present again; drop one that is gone, and one whose file was deleted since.
+- **Rerun, NITPICKs:** a NITPICK of the previous `review.md` in a part that did not change is listed as `(carried)` without a new look.
+- **Judge the whole deliverable, as on the first Review, when** there is no previous `review.md`; L1's call says `Changed parts: unknown`; on a rerun that is not Review-only there is no map or its `Previous:` line is `none` (the first Review of a new revision gets such a map); or on a Review-only rerun the list of files L1 fixed is empty or missing.
+- The check-record citations (the tests line, a check command with no line) stay as on every run.
 - BLOCKER: a problem that, if shipped as is, leaves the person unable to use it or believing something wrong. SHOULD-FIX: a problem worth fixing. NITPICK: something minor.
 - An observation with nothing to fix is not a finding line.
 - Each NITPICK line ends with `(new)` or `(carried)`: compare with the previous `review.md` path, if any, that L1 passes in the input; a NITPICK already in it is `(carried)`. With no previous review every NITPICK is `(new)`.
