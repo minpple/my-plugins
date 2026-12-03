@@ -4,6 +4,7 @@ import importlib.util
 import io
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -269,6 +270,23 @@ class Common(Base):
         r = self.merge_ok('u1')
         self.assertIn('file: D b.txt', r.stdout)
         self.assertFalse((self.loc / 'b.txt').exists())
+
+    def test_removed_folder_is_gone_after_merge(self):  # pins current behaviour
+        self.put('pkg/a.txt', 'a\n')
+        self.put('pkg/b.txt', 'b\n')
+        if self.kind == 'git':
+            git(self.loc, 'add', 'pkg')
+            git(self.loc, 'commit', '-q', '-m', 'pkg')
+        self.create_ok('u1')
+        shutil.rmtree(self.wt('u1') / 'pkg')
+        r = self.merge_ok('u1')
+        self.assertIn('file: D pkg/a.txt', r.stdout)
+        self.assertIn('file: D pkg/b.txt', r.stdout)
+        self.assertFalse((self.loc / 'pkg').exists())
+        if self.kind == 'git':
+            status = git(self.loc, 'status', '--porcelain')
+            self.assertIn(' D pkg/a.txt', status)
+            self.assertIn(' D pkg/b.txt', status)
 
     def test_no_change_merges_zero_files_and_removes_the_copy(self):
         self.create_ok('u1')

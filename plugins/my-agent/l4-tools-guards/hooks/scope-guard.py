@@ -175,6 +175,9 @@ def worktree(cwd: Path, location: Path, agent_id=None) -> Optional[Path]:
 
 
 REFUSED = "Cannot tell this coder's work unit ({}); writes are refused while unit copies run"
+# the coder's git rm refusal (docs/specs/my-agent/security.md, "limiting read paths too")
+GIT_RM_REFUSED = ("A coder does not run git rm (it changes the index): remove the unit's files and folders with rm, "
+                  "for example rm -r <folder>.")
 WORK_UNIT = re.compile(r'Work unit:\s*(u\d+)\b')
 WORKTREE = re.compile(r'Worktree:[ \t]*(\S.*?)[ \t]*$')
 
@@ -354,6 +357,8 @@ def check(inp: dict, role: str, active) -> Optional[str]:
         return r.refuse
     if tool == 'Bash' and not r.bash_writes and writes != []:
         return f'Bash for {role} only reads and checks (this command changes files or git state).'
+    if writes is None and role == 'coder' and tool == 'Bash' and 'rm' in ma_bash.git_subcommands(ti['command']):
+        return GIT_RM_REFUSED
     if writes is None:
         return 'Cannot tell where this command writes (a git change, a variable path, etc.).'
     for p in writes:

@@ -771,6 +771,54 @@ class ScopeGuardTest(unittest.TestCase):
             with self.subTest(cmd=cmd):
                 self.assertIn('Cannot tell where this command writes', self.reason(coder, cmd))
 
+    GIT_RM_HINT = 'A coder does not run git rm (it changes the index): remove the unit\'s files and folders with rm, for example rm -r <folder>.'
+
+    def main_git_rm_commands(self):
+        return ['git rm -r src/old', 'git rm --cached src/a.py', 'git -C src rm a.py', f'git rm -r {rel()}/x',
+                f'git rm {self.root / "agent-tasks"}/x']
+
+    def test_coder_git_rm_refusal_names_rm(self):
+        for cmd in self.main_git_rm_commands():
+            with self.subTest(cmd=cmd):
+                why = self.reason('my-agent:coder', cmd)
+                self.assertIn(self.GIT_RM_HINT, why)
+
+    def test_coder_git_rm_refused_in_every_form(self):  # pins current behaviour
+        for cmd in self.main_git_rm_commands() + ['git rm /nonexistent-outside/x']:
+            with self.subTest(cmd=cmd):
+                self.assertTrue(self.denied('my-agent:coder', 'Bash', {'command': cmd}))
+
+    def test_coder_rm_folder_inside_write_area_passes(self):  # pins current behaviour
+        for cmd in ('rm -r src/old', 'rm -rf src/old', f'rm -r {self.L}/src/old'):
+            with self.subTest(cmd=cmd):
+                self.assertFalse(self.denied('my-agent:coder', 'Bash', {'command': cmd}))
+
+    def test_coder_rm_outside_write_area_refused(self):  # pins current behaviour
+        for cmd in (f'rm -r {self.T}/work', 'rm -rf .git/x', 'rm -r .claude/x', f'rm -r {records(self.L)}/x'):
+            with self.subTest(cmd=cmd):
+                self.assertIn('Outside the write scope of coder', self.reason('my-agent:coder', cmd))
+
+    def test_coder_rm_folder_with_unlisted_files_judged_by_write_area(self):  # pins current behaviour
+        (self.L / 'src' / 'pkg').mkdir()
+        (self.L / 'src' / 'pkg' / 'unlisted.py').write_text('x')
+        self.assertFalse(self.denied('my-agent:coder', 'Bash', {'command': 'rm -r src/pkg'}))
+
+    def test_coder_rm_variable_or_glob(self):  # pins current behaviour
+        self.assertIn('Cannot tell where this command writes', self.reason('my-agent:coder', 'rm -r $DIR'))
+        # a command substitution is a read the guard cannot name, so the read check answers first
+        self.assertIn('Cannot tell what this command reads', self.reason('my-agent:coder', 'rm -r "$(pwd)/src"'))
+        self.assertIn('Outside the write scope of coder', self.reason('my-agent:coder', f'rm -r {rel()}/*'))
+        self.assertFalse(self.denied('my-agent:coder', 'Bash', {'command': 'rm -r src/*'}))
+
+    def test_other_git_writes_keep_their_answers(self):  # pins current behaviour
+        for cmd in ('git add .', 'git commit -m x', 'git checkout b', 'git reset --hard', 'git stash'):
+            with self.subTest(cmd=cmd):
+                why = self.reason('my-agent:coder', cmd)
+                self.assertIn('Cannot tell where this command writes', why)
+                self.assertNotIn('git rm', why)
+        self.assertFalse(self.denied('my-agent:coder', 'Bash', {'command': 'git mv src/a.py src/b.py'}))
+        self.assertIn('only reads and checks', self.reason('my-agent:verifier', 'git rm a'))
+
     def test_verifier_git_mv_only_reads(self):
         self.assertIn('only reads and checks', self.reason('my-agent:verifier', 'git mv a b'))
 
@@ -919,6 +967,48 @@ class UnitCopyTest(unittest.TestCase):
 
     def prompt(self, unit, W=None, tail='Implement it.'):
         return f'Work unit: {unit} name\n' + (f'Worktree: {W}\n' if W else '') + tail
+
+    def coder_reason(self, prompt, command, cwd=None):
+        r = self.hook('my-agent:coder', 'Bash', {'command': command}, cwd=cwd or self.L, agent_id=self.agent(prompt))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return json.loads(r.stdout)['hookSpecificOutput']['permissionDecisionReason'] if r.stdout else None
+
+    def copy_git_rm_commands(self, L, W):
+        return [f'git -C {W} rm -r src', f'git -C {W} rm --cached src/a.py', f'git rm -r {W}/src', f'git rm {L}/src/a.py']
+
+    def test_copy_coder_git_rm_refusal_names_rm(self):
+        L, T, common = self.world('git')
+        W = self.add_copy('u1')
+        self.running('u1')
+        p = self.prompt('u1', W)
+        for cmd in self.copy_git_rm_commands(L, W):
+            with self.subTest(cmd=cmd):
+                why = self.coder_reason(p, cmd)
+                self.assertIn('does not run git rm', why)
+                self.assertIn('with rm, for example rm -r <folder>', why)
+
+    def test_copy_coder_git_rm_refused_in_every_form(self):  # pins current behaviour
+        L, T, common = self.world('git')
+        W = self.add_copy('u1')
+        self.running('u1')
+        p = self.prompt('u1', W)
+        for cmd in self.copy_git_rm_commands(L, W) + ['git rm /nonexistent-outside/x']:
+            with self.subTest(cmd=cmd):
+                self.assertTrue(self.coder(p, 'Bash', {'command': cmd}))
+
+    def test_copy_coder_rm_answers(self):  # pins current behaviour
+        L, T, common = self.world('git')
+        W = self.add_copy('u1')
+        self.running('u1')
+        p = self.prompt('u1', W)
+        for cmd in (f'rm -r {W}/src/old', f'rm -rf {W}/src/old'):
+            with self.subTest(cmd=cmd):
+                self.assertFalse(self.coder(p, 'Bash', {'command': cmd}))
+        for cmd in (f'rm -r {L}/src', f'rm -r {W}/.git/x', f'rm -r {W}/.claude/x', f'rm -r {records(L)}/x'):
+            with self.subTest(cmd=cmd):
+                self.assertIn('Outside the write scope of coder', self.coder_reason(p, cmd))
+        self.assertIn('Cannot tell where this command writes', self.coder_reason(p, 'rm -r $DIR'))
+        self.assertIn('Cannot tell what this command reads', self.coder_reason(p, 'rm -r "$(pwd)/src"'))
 
     def test_own_copy_writes(self):
         """Row 7 in a git location, a non-git location and a location that is a linked worktree."""

@@ -33,19 +33,18 @@ The file starts with the `# Plan: <task-id>` title and a lead paragraph (the G1-
 1. `## Scope summary` (only when there is no `scope.md`: a small task): purpose, non-goals, deliverable location (an absolute path (no `~`, no relative path)).
 2. `## Completion criteria` (same condition): a numbered list `1.`, `2.`; it carries each criterion's check tag (`[check: command]`, `[check: file]`, `[check: URL]` or `[check: person]`) unchanged. Other tasks use the numbers and tags in `scope.md` as is.
 3. `## Work units`: for each unit, a `### u<n> <name>` heading (`u1`, `u2` …, unique within the plan). L1 calls workers by this ID and the run-log records it as `unit=`.
-   - Under it, `- ` lines with the agent (`my-agent:researcher`·`writer`·`coder`), files to read, the files to change (coder) or the result path `<task_dir>/<task-id>/work/…` (writer, researcher), the parallel group (`group 1`, `group 2` …) and the matching completion criterion number.
+   - Under it, `- ` lines with the agent (`my-agent:researcher`·`writer`·`coder`), files to read, the files to change (coder) or the result path `<task_dir>/<task-id>/work/…` (writer, researcher), the parallel group and the matching completion criterion number.
    - `- Status: pending`; when rewriting, a unit whose result `## Existing work` keeps as is gets `- Status: done`.
    - Write these three labels exactly; scripts read them by label:
      - `- Files to change: ` with each path in backticks (on that line or as nested `  - ` bullets)
      - `- Parallel group: group <n>`
      - `- Completion criteria: <numbers>`
-   - Other labels (`Change:`, `Group:`, `Criteria:`) are not read: their files are `unmapped`, judged against all criteria.
-   - A coder unit that fetches from the network (reference data, a new package) gets one line `- Needs host: <host name>` per host, as a bare DNS name; L1 checks every one before G1-B.
+   - Other labels are not read: their files are `unmapped`, judged against all criteria.
+   - A coder unit that fetches from the network (reference data, a new package) gets one line `- Needs host: <host name>` per host, as a bare DNS name.
    - When rewriting, units you keep or revise keep their old ID; new units get the next unused number. Never reuse the ID of a discarded unit.
-   - In the general and research profiles, L1 copies the `work/` results to the `scope.md` location after G3.
-   - Do not list the final location as a file to change. scope-guard blocks that write.
-   - A coder's `Files to change` (its test files too) are inside the task location, never under `<task_dir>/` (scope-guard denies it; the plan cannot be approved).
-   - What a coder unit finds out goes in its final report; a note file under `work/` is a writer or researcher unit.
+   - In the general and research profiles: Do not list the final location as a file to change (L1 copies `work/` results there after G3; scope-guard blocks that write).
+   - A coder's `Files to change` (its test files too, and a folder its coder removes with `rm`, never `git rm`) are inside the task location, never under `<task_dir>/` (scope-guard denies it; the plan cannot be approved).
+   - What a coder unit finds out goes in its final report; a `work/` file is a writer or researcher unit's. Evidence saved during the task gets a `- Evidence file: <task_dir>/<task-id>/work/<name> (criterion <n>, written by L1 or a writer unit)` line, never a coder.
    - List a generated file under the work unit that changes its source.
    - Units in the same parallel group must not change the same files; if they overlap, split them into different groups.
    - A parallel group without a workflow has 4 units or fewer.
@@ -58,7 +57,7 @@ The file starts with the `# Plan: <task-id>` title and a lead paragraph (the G1-
    - The line `Preset: <name>`, then the table `| Agent | Model | Effort | Note |`.
    - One row per agent the task uses from step 2A on: architect, plan-reviewer, the workers in `## Work units`, writer when a prototype is made, verifier, reviewer, gate-analyst. Agents the plan does not use get no row; a preset entry for them is ignored.
    - Take the values from the preset lines L1 passes.
-   - Every difference from the passed preset lines (a recommended change of preset or of one agent) goes in that row's Note and in one line `Recommendation: <change> — <reason>`; without one, the Note cells are empty and there is no `Recommendation:` line.
+   - Every difference from the passed preset lines goes in that row's Note and in one line `Recommendation: <change> — <reason>`; without one, the Note cells are empty and there is no `Recommendation:` line.
    - With no `Models:` line from L1, write `Preset: standard (definition values)` and the definition values in the rows.
 9. `## Existing work` (when rewriting, if deliverables already exist): a table `| Target | Decision | Reason |`.
    - Decisions: keep / revise / discard for notes and drafts in `work/`;
@@ -80,7 +79,7 @@ If `## Revisions` exists, leave it at the very end as is (rule above).
 - A unit that needs web facts is a `my-agent:researcher` unit with one note `work/<slug>.md` (claim · source URL · quote); the writer unit that uses the note lists it under its files to read.
 - A unit that needs code is a `my-agent:coder` unit: write its `Files to change` (paths in the task location, changed in place) and its check commands. Coder units of one parallel group run at the same time, each in its own copy.
 - Every `[check: command]` criterion names the command that shows it, in the criterion or as a check command of a unit that carries it.
-- Use subagents only. Do not plan a workflow.
+- Use subagents only; no workflow.
 
 ### Research · docs (research)
 
@@ -101,7 +100,7 @@ If `## Revisions` exists, leave it at the very end as is (rule above).
 - plan-reviewer judges this coverage.
 - A coder unit goes to a later group only when it needs an earlier unit's result, changes a file an earlier unit changes, or the group is full (4 units).
 - In the Execute popup, count only real uncommitted work, not `- Derived:` files.
-- When a work unit adds or renames an agent, skill or hook of a loaded plugin, add a `- Plugin reload: needed (<what>)` line to that unit. L1 reports it at G1-B.
+- When a work unit adds or renames an agent, skill or hook of a loaded plugin, add a `- Plugin reload: needed (<what>)` line to that unit.
 - A small task (if `plan.md` has the 5-line summary L1 put at the top) is one work unit.
 - Mock-up: the behavior after the change (command output, screen layout, API response).
 

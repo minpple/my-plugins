@@ -1,6 +1,7 @@
 # Coder notes name the approaches that failed
 
 - Status: accepted
+- Superseded in part by 2026-12-03-criterion-evidence-and-folder-removal.md
 
 ## Context
 

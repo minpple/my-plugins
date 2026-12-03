@@ -40,6 +40,7 @@ The guards act only while a task is active, on the session that owns it (gates-g
 - A read or a write the guard cannot work out is denied ("cannot tell"): a path built from a shell variable, a command substitution, a `cd` to a variable, a git command that changes state.
 - No role writes the check record or the G3 answer record (gates-guards.md, "Record deny").
 - A coder in its own unit copy writes only there and runs only the read forms of git. A coder whose work unit cannot be told writes nothing while any copy runs (agents.md).
+- A coder removes files and folders with `rm`, in any option form (such as `-r` or `-rf`), on paths in its unit's files to change, which may name a folder to remove. It never runs `git rm`, which stages a change. scope-guard refuses a coder's `git rm` in every form, in the main tree and in a unit copy, with a message that names `rm -r`. The guard reads no plan file list: `rm` is judged by the write area alone; a target it cannot name (a variable, a command substitution) is "cannot tell", and a glob is judged by its literal path. `rm -rf` stays an ask of the permission guard.
 - On a deny the guard writes one `guard:` line (run-log.md).
 
 **Inline interpreter code**
@@ -96,4 +97,4 @@ Accepted limits. What passes them is checked by the person at G3, in the diff.
 - **Other hosts:** the permission guard acts on every host, with the other gate hooks (hosts.md). The outward MCP rules carry Claude Code's tool names; on Codex and Antigravity a rule matches only when the host gives the same name. Those names, and whether Codex passes MCP calls to the hook, are not verified.
 - **No OS sandbox:** Claude Code's sandbox is the OS-level option and is out of scope (out-of-scope.md).
 
-Detail (under `plugins/my-agent/`): `l4-tools-guards/hooks/scope-guard.py`, `l4-tools-guards/hooks/permission-guard.py`, `l4-tools-guards/hooks/git-guard.py`, `l4-tools-guards/lib/ma_bash.py`, `l4-tools-guards/lib/ma_g3.py`, `l4-tools-guards/permissions/permissions.json`, `l4-tools-guards/scripts/secret-scan.py`, `l1-orchestration/gates.md`, `l2-design-judge/agents/verifier.md`, `l3-workers/agents/researcher.md`
+Detail (under `plugins/my-agent/`): `l4-tools-guards/hooks/scope-guard.py`, `l4-tools-guards/hooks/permission-guard.py`, `l4-tools-guards/hooks/git-guard.py`, `l4-tools-guards/lib/ma_bash.py`, `l4-tools-guards/lib/ma_g3.py`, `l4-tools-guards/permissions/permissions.json`, `l4-tools-guards/scripts/secret-scan.py`, `l1-orchestration/gates.md`, `l2-design-judge/agents/verifier.md`, `l2-design-judge/agents/architect.md`, `l3-workers/agents/coder.md`, `l3-workers/agents/researcher.md`

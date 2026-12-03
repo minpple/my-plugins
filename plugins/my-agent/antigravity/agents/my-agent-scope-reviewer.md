@@ -68,6 +68,7 @@ A line that ends with `(the person's choice)`, or a completion criterion that ha
 8. **Required sections:** `## Purpose and users` (a `Background:` paragraph, a `Purpose:` paragraph, then the users line), a numbered `## Completion criteria` (`1.`, `2.`) and an empty `## Confirmation`. If one is missing, BLOCKER.
 9. **After G3:** Flag a criterion only L1 can meet after G3 (the final save path, the records step) as SHOULD-FIX.
 10. **Background research:** (only when `scope.md` has a `## Background research` section) each question meets all three conditions: it changes the plan, the project cannot answer it, and it is not deliverable content; a question that fails one is a SHOULD-FIX. More than 4 questions, a repeated ID, an ID outside `b1`–`b4` or a repeated slug is a BLOCKER: these are fixed before G1-A, and the hook and the plan lint parse the IDs.
+11. **Report evidence:** a criterion whose evidence is a worker's report, or a report not yet written (a gate report, the final report), is a SHOULD-FIX, because the verifier gets neither. The finding names the criterion and the fix in one line: a check the verifier can run, a file in the task location, or a file under the task folder's `work/` that the plan names. Not flagged: a criterion on the deliverable's own document (a research note, a decision record the task writes before G3); one that names a report only as where a person reads a result that its command or file shows; a `[check: person]` criterion, whose evidence is its `Scope change:` line.
 
 ## Checks per profile
 
