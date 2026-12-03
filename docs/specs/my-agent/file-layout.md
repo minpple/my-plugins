@@ -31,7 +31,7 @@
 └── docs/                           # reference.md, agent-models.example.json; ref/ holds local copies and is not committed
 
 <task project>/docs/decisions/  docs/backlog/  # the project records, in unit folders and common/ (flat without a unit list), written by the records step only when the top folder exists, committed (records-and-coder-notes.md, "Project records")
-<task project>/.claude/my-agent/checks.json  # (optional) paths that count as documents for the check run (gates-g3.md, "Check run")
+<task project>/.claude/my-agent/checks.json  # (optional) paths that count as documents for the check run (check-run.md)
 
 <task project>/<task_dir>/             # the setting `task_dir`, default `.my-agent`
 ├── .active                         # the running task: task · phase · session · started (run-log.md, "Task ID rules"); deleted when the task ends

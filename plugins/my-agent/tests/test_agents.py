@@ -850,6 +850,39 @@ class AgentsTest(unittest.TestCase):
         # exception: a check command without a measured duration
         self.assertIn('`cannot run: <reason>`', rule)
 
+    def test_explorer_check_command_writing_rules(self):
+        """The check script reads each line as one command: the first span, a folder as `in <folder>`, the duration form (criterion 8)."""
+        explorer = self._agent('explorer')
+        rule = next(l for l in explorer.splitlines() if l.startswith('- Write each check command line'))
+        for word in ('one command per line', 'starts with its backticked command', 'no other backticked text',
+                     'a second span is prose that is not run', '`in <folder>`', '`(<n> s)`'):
+            self.assertIn(word, rule)
+
+    def test_architect_points_to_the_explorers_writing_rules(self):
+        """The architect's dev check-command line names the explorer's form: written as there (criterion 8)."""
+        dev = self.dev_section('architect.md')
+        line = next(l for l in dev.splitlines() if l.startswith("- A unit's check command"))
+        self.assertIn('`explore.md` `## Check commands`', line)
+        self.assertIn('written as there', line)
+
+    def test_verifier_record_current_reads_carried_and_folder_lines(self):
+        """With `Checks: current` a carried line is checked through its kept log, not rerun; a bad folder line fails (criterion 8)."""
+        v = self._agent('verifier')
+        bullet = next(b for b in v.split('\n- ') if b.startswith('Record current'))
+        for word in ('`carried from <id>/<nn>`', 'through its kept log under `checks/kept/<id>/`',
+                     'the same three log checks', 'run no command for it',
+                     '`- <command> → <summary> (checks.md, carried from <id>/<nn>)`',
+                     '`failed: folder …`', 'fails its criterion, as a failing command does'):
+            self.assertIn(word, bullet)
+
+    def test_reviewer_counts_a_carried_line_with_a_current_record(self):
+        """A carried line counts as a line also with `Checks: current` (criterion 8)."""
+        r = self._agent('reviewer')
+        commands = r.split('\n## Commands\n')[1].split('\n## `review.md` format')[0]
+        self.assertIn('`Checks: current`', commands)
+        self.assertIn('a carried line counts as a line', commands)
+        self.assertEqual(r.count('A carried or narrowed line counts as a line, also with `Checks: current`'), 2)
+
     def test_writer_gate_report_job(self):
         """The writer's Gate report job: paths, prompt line, no findings table (criterion 4)."""
         writer = self._agent('writer')

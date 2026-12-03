@@ -1,6 +1,6 @@
 """Reader finder: which unittest files read a changed document (docs-only check rounds).
 
-A document (`is_document`, `document_kind`; docs/specs/my-agent/gates-g3.md, "Check run") is a repo-relative path of kind
+A document (`is_document`, `document_kind`; docs/specs/my-agent/check-run.md) is a repo-relative path of kind
 `named` (the root `CLAUDE.md` or `README*.md`, or a `.md`/`.toml` file outside test folders that matches a pattern of
 `.claude/my-agent/checks.json`, read by `load_settings`) or `docs` (a `docs` folder segment and no `tests` segment). Patterns
 are anchored at the project root, compared segment by segment and case-sensitive: `**` is zero or more segments, `*` and `?`

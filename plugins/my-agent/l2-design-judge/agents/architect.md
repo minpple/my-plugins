@@ -97,7 +97,7 @@ If `## Revisions` exists, leave it at the very end as is (rule above).
 ### Dev (dev)
 
 - A work unit is one piece of code with its tests to add and check commands.
-- A unit's check command is one from `explore.md` `## Check commands`, run from the same folder, narrowed only with its own options: `python3 -m unittest discover -s tests -p <file>`, never `python3 -m unittest tests.<module>`. With no narrowing option, use the whole command. With no runnable check command there, this adds nothing.
+- A unit's check command is one from `explore.md` `## Check commands`, written as there, in the same folder, narrowed only with its own options: `python3 -m unittest discover -s tests -p <file>`, never `python3 -m unittest tests.<module>`. With no narrowing option, use the whole command. With no runnable check command, this adds nothing.
 - Name each output a unit produces or regenerates (a file a generator or a build makes) and the tests known to read it (`(read by none)` if none): `- Generated output: <path> (read by <tests>)`. A check command that runs such a test while another unit, later or in its group, produces the output is narrowed to skip it, gets `- Expected failure: <test>`, or that unit goes first; a unit that regenerates the output itself needs none, even when another unit also produces it.
 - Write each test to add as its test file, what it checks, and what it covers: `(criterion <n>)` or `(exception: <case>)`. `plan-lint.py` and the G1-B hook read these marks: a unit that lists the criterion without one cannot be approved.
 - Every `[check: command]` criterion and every exception case in the scope gets at least one test.

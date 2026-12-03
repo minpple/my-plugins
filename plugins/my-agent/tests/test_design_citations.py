@@ -22,7 +22,7 @@ INDEX = SPECS / 'README.md'                      # the index of the plugin folde
 README = MY_AGENT / 'README.md'                  # the file table of my-agent
 DESIGN_FILES = [
     'overview.md', 'platform-facts.md', 'steps-and-profiles.md', 'gates.md', 'gates-guards.md', 'gates-g3.md',
-    'agents.md', 'delegation.md', 'file-layout.md', 'skill-layout.md', 'run-log.md', 'monitor.md',
+    'check-run.md', 'agents.md', 'delegation.md', 'file-layout.md', 'skill-layout.md', 'run-log.md', 'monitor.md',
     'records-and-coder-notes.md', 'failure-handling.md', 'change-requests.md', 'resume-and-task-location.md',
     'maintenance.md', 'security.md', 'testing.md', 'hosts.md', 'out-of-scope.md',
 ]

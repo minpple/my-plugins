@@ -12,6 +12,7 @@ A change to my-agent's behavior changes the design file here first, then the run
 | `gates.md` | HITL gates | The HITL gates, popups, gate reports, the G1-B hard gate, G2 actions, storing the deliverable |
 | `gates-guards.md` | G2 and the guards | The guard hooks, the permission and git guards, accepted limits |
 | `gates-g3.md` | G3 and delivery | G3 choices, verdict freshness, the commit after G3, task branch cleanup |
+| `check-run.md` | Check run | What a check run reads, keeps, narrows, skips and how long it lets a command run |
 | `agents.md` | Agent definitions (`agents/` in the level folders), Loading as a plugin | Agent definitions, loading as a plugin |
 | `delegation.md` | Choosing a delegation method | Choosing a delegation method, unit copies |
 | `file-layout.md` | File layout | Plugin and task-folder files |

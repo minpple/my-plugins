@@ -1,6 +1,7 @@
 # A wider document set and covered single-file checks that are skipped
 
 - Status: accepted
+- Superseded in part by 2026-12-03-check-run-kept-lines-and-time-limits.md
 
 ## Context
 

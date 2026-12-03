@@ -34,8 +34,9 @@ def plan_text(units, coder=True):
         out += [f'### {uid} Name', '', f'- Agent: `my-agent:{"coder" if coder else "writer"}`',
                 '- Files to change: `a.py`', '- Change: x']
         flat = [c for c in cmds if isinstance(c, str)]
-        out.append('- Check commands: ' + ', '.join(f'`{c}` (criterion 1)' for c in flat) if flat else '- Check commands:')
-        out += [f'  - `{c[1]}` (criterion 1)' for c in cmds if not isinstance(c, str)]
+        nested = flat[1:] + [c[1] for c in cmds if not isinstance(c, str)]   # one command per line: the first on the header line
+        out.append(f'- Check commands: `{flat[0]}` (criterion 1)' if flat else '- Check commands:')
+        out += [f'  - `{c}` (criterion 1)' for c in nested]
         out += ['- Parallel group: group 1', '- Completion criteria: 1', '- Status: done', '']
     return '\n'.join(out + ['## Approval', '', '- Approved 2026-11-27 09:00 G1-B', ''])
 
@@ -219,17 +220,18 @@ class CheckCommandsTest(Base):
 
     def test_time_limits(self):
         explore = ['- `cmd a`: pass (10 s)', '- `cmd b`: pass (100 s)', '- `cmd c`: pass (5 s)', '- `cmd z`: pass']
-        durations = ma_checks.explore_commands('## Check commands\n' + '\n'.join(explore) + '\n')
+        items, _prose, _unclosed = ma_checks.explore_commands('## Check commands\n' + '\n'.join(explore) + '\n')
+        durations = [(c, d) for c, d, _folder in items]
         self.assertEqual(ma_checks.time_limit('cmd b', durations), 200)
         self.assertEqual(ma_checks.time_limit('cmd a', durations), 60)      # 20 s lifted to the floor
-        self.assertEqual(ma_checks.time_limit('cmd other', durations), 200)  # twice the longest
-        self.assertEqual(ma_checks.time_limit('cmd z', durations), 200)      # a line without a duration: another command
+        self.assertEqual(ma_checks.time_limit('cmd other', durations), 600)  # never taken from another command
+        self.assertEqual(ma_checks.time_limit('cmd z', durations), 600)      # a line without a duration
         self.assertEqual(ma_checks.time_limit('cmd x', []), 600)
         self.assertEqual(ma_checks.time_limit('cmd x', [('cmd z', None)]), 600)
         entries = ma_checks.command_list(plan_text([('u1', ['cmd b', 'cmd new'])]),
                                          '## Check commands\n' + '\n'.join(explore) + '\n', '')
         self.assertEqual([(e['command'], e['limit']) for e in entries],
-                         [('cmd b', 200), ('cmd new', 200), ('cmd a', 60), ('cmd c', 60), ('cmd z', 200)])
+                         [('cmd b', 200), ('cmd new', 600), ('cmd a', 60), ('cmd c', 60), ('cmd z', 600)])
 
     def test_no_check_commands_prints_line_and_removes_old_record(self):
         for profile, coder, units in (('research', True, [('u1', [OK_A])]), ('general', False, [('u1', [OK_A])]),
@@ -541,6 +543,7 @@ class DocsRoundTest(DocsRoundBase):
         self.put('docs/guide.md', 'add changed\n')
         self.assert_full(self.full_run(1), failed=1)     # the base failed
         self.setup_task([('u1', [UT, LINT])])
+        self.put('docs/guide.md', 'add changed once more\n')   # an equal tree would keep the passing line
         self.assert_full(self.full_run())
         text = self.record_text()
         none = text.split('\n## Fingerprint paths')[0].splitlines()
@@ -661,7 +664,12 @@ class DocsRoundTest(DocsRoundBase):
         self.assertEqual(len(failed), 1)
         self.assertIn('python3 -m unittest discover -s tests -p test_guide.py (u1) exit 1:', failed[0])
         self.assertFalse(ma_checks.passed(self.record()))
-        res = self.run_cc()
+        res = self.run_cc()   # the tree is the same: the passing line is kept, the failing command runs in full
+        self.assertEqual(res.returncode, 1, res.stdout)
+        self.assertNotIn('docs-only', res.stdout)
+        self.assertTrue(self.first(res).startswith('check-commands: same tree: 1 run, 1 kept, 1 failed'), res.stdout)
+        self.put('docs/guide.md', 'still no word\n')
+        res = self.run_cc()   # a changed tree after a failed record: the full run
         self.assertEqual(res.returncode, 1, res.stdout)
         self.assertNotIn('docs-only', res.stdout)
         self.assertEqual(self.kept(), [])
@@ -883,7 +891,7 @@ class WiderDocumentSetTest(DocsRoundBase):
                         res.stdout)
 
 
-# --- covered single-file commands (docs/specs/my-agent/gates-g3.md, "Check run") ---
+# --- covered single-file commands (docs/specs/my-agent/check-run.md) ---
 
 TEST_OK = 'import unittest\n\n\nclass T(unittest.TestCase):\n    def test_ok(self):\n        pass\n'
 TEST_FAIL = 'import unittest\n\n\nclass T(unittest.TestCase):\n    def test_fail(self):\n        self.fail("no")\n'
@@ -952,6 +960,7 @@ class CoveredSkipTest(Base):
                       self.ut(extra=' && echo done')):
             with self.subTest(other=other):
                 self.setup_task([('u1', [single, other])])
+                (self.task / ma_schema.CHECKS).unlink(missing_ok=True)   # an equal tree would keep the earlier lines
                 self.run_cc()
                 kinds = [l['kind'] for l in self.record()['lines']]
                 self.assertEqual(kinds[0], 'exit', other)
@@ -1079,6 +1088,400 @@ class CoveredSkipTest(Base):
         self.assertEqual((third['kind'], third['files'], third['ref']), ('narrowed', ['test_guide.py'], f'{base_id}/03'))
         self.assertNotIn('skipped', self.record_text().split('## Fingerprint paths')[0])
         self.assertTrue((self.task / 'checks' / 'kept' / base_id / '03.log').is_file())
+
+
+# --- how the commands are read: prose spans, folders, fenced blocks, headers (docs/specs/my-agent/check-run.md) ---
+
+PWD = 'python3 -c "import os; print(os.getcwd())"'
+FENCE = '```'
+
+
+class ReadingCommandsTest(Base):
+    def raw(self, units, explore=None):
+        """units: [(id, [raw lines of the check-commands part])]; explore: [raw lines under `## Check commands`]."""
+        self.setup_task([('u1', [])])
+        plan = ['# Plan: probe', '', '## Work units', '']
+        for uid, lines in units:
+            plan += [f'### {uid} Name', '', '- Agent: `my-agent:coder`', '- Files to change: `a.py`', '- Change: x', *lines,
+                     '- Parallel group: group 1', '- Completion criteria: 1', '- Status: done', '']
+        plan += ['## Approval', '', '- Approved 2026-11-27 09:00 G1-B', '']
+        (self.task / 'plan.md').write_text('\n'.join(plan), encoding='utf-8')
+        if explore is not None:
+            (self.task / 'explore.md').write_text('# Explore\n\n## Check commands\n' + '\n'.join(explore) + '\n',
+                                                  encoding='utf-8')
+
+    def commands(self):
+        return [l['command'] for l in self.record()['lines']]
+
+    def test_a_later_span_on_the_unit_line_is_prose_and_is_named_not_run(self):
+        self.raw([('u1', [f'- Check commands: `{OK_A}` (multi>=1 `multi>=1`)'])])
+        res = self.run_cc()
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        self.assertEqual(self.commands(), [OK_A])
+        self.assertFalse((self.root / '=1').exists())
+        lines = res.stdout.splitlines()
+        self.assertEqual(lines[0], f'check-commands: 1 run, 0 failed, 0 not run (Environment); record: {self.task}/checks.md')
+        self.assertEqual(lines[1], 'check-commands: not a command, not run: `multi>=1` (u1)')
+
+    def test_a_later_span_on_a_nested_bullet_and_on_an_explore_line_is_prose(self):
+        self.raw([('u1', [f'- Check commands: `{OK_A}`', f'  - `{OK_B}` then `{OK_C}`'])],
+                 explore=[f'- `{OK_C}` and `python3 -c "print(\'d\')"`: pass (1 s)'])
+        res = self.run_cc()
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        self.assertEqual(self.commands(), [OK_A, OK_B, OK_C])
+        lines = res.stdout.splitlines()
+        self.assertEqual(lines[1:3], [f'check-commands: not a command, not run: `{OK_C}` (u1)',
+                                      'check-commands: not a command, not run: `python3 -c "print(\'d\')"` (explore)'])
+
+    def test_folder_forms_merge_by_resolved_folder_and_run_in_it(self):
+        (self.root / 'plugins' / 'x').mkdir(parents=True)
+        self.raw([('u1', [f'- Check commands: `{PWD}` in plugins/x, first', f'  - `{PWD}` in `plugins/x`', f'  - `{PWD}`',
+                          f'  - `{PWD}` in {self.root}/plugins/x', f'  - `{PWD}` in `{self.root}`'])])
+        res = self.run_cc()
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        self.assertEqual(res.stdout.splitlines()[0],
+                         f'check-commands: 2 run, 0 failed, 0 not run (Environment); record: {self.task}/checks.md')
+        self.assertNotIn('not a command', res.stdout)
+        first, second = self.record()['lines']
+        self.assertEqual((first['folder'], second['folder']), ('plugins/x', None))
+        self.assertIn(f'- 01 `{PWD}` in `plugins/x` (u1) → exit 0 | ', self.record_text())
+        self.assertIn(f'- 02 `{PWD}` (u1) → exit 0 | ', self.record_text())
+        self.assertEqual((self.task / 'checks' / '01.log').read_text(encoding='utf-8').splitlines()[1],
+                         f'cwd: {self.root}/plugins/x')
+        self.assertEqual((self.task / 'checks' / '02.log').read_text(encoding='utf-8').splitlines()[1], f'cwd: {self.root}')
+        self.assertEqual(first['summary'], f'{self.root}/plugins/x')
+
+    def test_the_same_discover_text_in_two_folders_runs_in_both(self):
+        discover = 'python3 -m unittest discover -s tests'
+        for folder in ('a', 'b'):
+            (self.root / folder / 'tests').mkdir(parents=True)
+            (self.root / folder / 'tests' / 'test_x.py').write_text(TEST_OK, encoding='utf-8')
+        self.raw([('u1', [f'- Check commands: `{discover}` in `a`', f'  - `{discover}` in `b`'])])
+        res = self.run_cc()
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        rec = self.record()
+        self.assertEqual([(l['kind'], l['folder']) for l in rec['lines']], [('exit', 'a'), ('exit', 'b')])
+        self.assertEqual(rec['result'], '2 run, 0 failed, 0 not run')
+
+    def test_a_missing_or_outside_folder_fails_and_runs_nothing_elsewhere(self):
+        (Path(self.tmp.name) / 'outside').mkdir()
+        touch = 'python3 -c "open(\'marker\', \'w\').write(\'x\')"'
+        self.raw([('u1', [f'- Check commands: `{touch}` in `missing`', f'  - `{touch}` in `../outside`'])])
+        res = self.run_cc()
+        self.assertEqual(res.returncode, 1, res.stdout + res.stderr)
+        lines = res.stdout.splitlines()
+        self.assertEqual(lines[0], f'check-commands: 0 run, 2 failed, 0 not run (Environment); record: {self.task}/checks.md')
+        self.assertEqual(lines[1:], [f'failed: {touch} in `missing` (u1) failed: folder does not exist; log: none',
+                                     f'failed: {touch} in `../outside` (u1) failed: folder is outside the task location; '
+                                     'log: none'])
+        text = self.record_text()
+        self.assertIn(f'- 01 `{touch}` in `missing` (u1) → failed: folder does not exist\n', text)
+        self.assertIn(f'- 02 `{touch}` in `../outside` (u1) → failed: folder is outside the task location\n', text)
+        self.assertEqual(self.record()['result'], '0 run, 2 failed, 0 not run')
+        self.assertFalse(ma_checks.passed(self.record()))
+        for where in (self.root, self.root / 'missing', Path(self.tmp.name) / 'outside', self.root.parent):
+            self.assertFalse((where / 'marker').exists(), where)
+        self.assertFalse((self.task / 'checks' / '01.log').exists())
+
+    def test_fenced_blocks_under_the_unit_header_and_the_explore_header_run_each_line(self):
+        self.raw([('u1', ['- Check commands:', f'  {FENCE}sh', '  # a comment', f'  {OK_A}', '', f'  python3 -c \\',
+                          '    "print(\'b\')"', f'  {FENCE}']),
+                  ('u2', ['- Check commands:', '  ~~~', f'  {OK_C}', '  ~~~~'])],
+                 explore=[f'{FENCE}', 'python3 -c "print(\'d\')"', f'{FENCE}'])
+        res = self.run_cc()
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        self.assertEqual(self.commands(), [OK_A, OK_B, OK_C, 'python3 -c "print(\'d\')"'])
+        self.assertEqual([l['source'] for l in self.record()['lines']], ['u1', 'u1', 'u2', 'explore'])
+        self.assertNotIn('unclosed', res.stdout)
+
+    def test_a_header_with_text_after_the_key_counts(self):
+        self.raw([('u1', ['- Check commands (run in order):', f'  - `{OK_A}`', f'  - `{OK_B}`'])])
+        res = self.run_cc()
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        self.assertEqual(self.commands(), [OK_A, OK_B])
+
+    def test_an_empty_fence_and_a_fence_of_comments_give_no_command(self):
+        self.raw([('u1', [f'- Check commands: `{OK_A}`']),
+                  ('u2', ['- Check commands:', f'  {FENCE}', f'  {FENCE}', f'  {FENCE}sh', '  # nothing', '  #  here', f'  {FENCE}'])])
+        res = self.run_cc()
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        self.assertEqual(self.commands(), [OK_A])
+        self.assertEqual(res.stdout.splitlines(), [f'check-commands: 1 run, 0 failed, 0 not run (Environment); record: {self.task}/checks.md'])
+
+    def test_an_unclosed_fence_gives_no_command_and_is_named(self):
+        self.raw([('u1', ['- Check commands:', f'  {FENCE}sh', f'  {OK_A}']), ('u2', [f'- Check commands: `{OK_B}`'])],
+                 explore=[f'{FENCE}', OK_C])
+        res = self.run_cc()
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        self.assertEqual(self.commands(), [OK_B])
+        lines = res.stdout.splitlines()
+        self.assertEqual(lines[1:], ['check-commands: unclosed fence: u1; no command read from it',
+                                     'check-commands: unclosed fence: explore; no command read from it'])
+
+    def test_records_with_and_without_a_folder_part_parse(self):
+        head = ('# Check record: t\nFingerprint: none (not a git location)\nTaken: 2026-11-27 14:02:11\n'
+                'Result: 2 run, 0 failed, 0 not run\n\n')
+        rec = ma_checks.parse_record(head + '- 01 `x` (u1) → exit 0 | OK | 3 s | checks/01.log\n'
+                                     '- 02 `x` in `plugins/x` (u1, explore) → exit 0 | OK | 3 s | checks/02.log\n')
+        self.assertEqual([(l['n'], l['command'], l['folder'], l['source']) for l in rec['lines']],
+                         [('01', 'x', None, 'u1'), ('02', 'x', 'plugins/x', 'u1, explore')])
+        bad = ma_checks.parse_record(head.replace('0 failed', '1 failed') + '- 01 `x` in `missing` (u1) → failed: folder does not exist\n')
+        self.assertEqual((bad['lines'][0]['kind'], bad['lines'][0]['folder']), ('failed', 'missing'))
+        self.assertFalse(ma_checks.passed(bad))
+
+
+# --- the same tree: a run keeps what passed (docs/specs/my-agent/check-run.md, "Same tree") ---
+
+class SameTreeTest(DocsRoundBase):
+    raw = ReadingCommandsTest.raw
+
+    def setUp(self):
+        super().setUp()
+        self.setup_task([('u1', [OK_A, OK_B])])
+
+    def go(self, code=0):
+        res = self.run_cc()
+        self.assertEqual(res.returncode, code, res.stdout + res.stderr)
+        return res
+
+    def refs(self):
+        return [(l['kind'], l['ref']) for l in self.record()['lines']]
+
+    def assert_plain(self, res, n=2):
+        self.assert_full(res, n=n)
+        self.assertNotIn('carried from', self.record_text())
+
+    def test_a_new_command_runs_and_the_passing_lines_come_back_carried(self):
+        self.full_run()
+        id1 = ma_checks.record_id(self.record())
+        self.setup_task([('u1', [OK_A, OK_B, OK_C])])
+        res = self.go()
+        self.assertEqual(self.first(res), 'check-commands: same tree: 1 run, 2 kept, 0 failed, 0 not run (Environment); '
+                                          f'record: {self.task}/checks.md')
+        rec = self.record()
+        self.assertEqual(rec['result'], '1 run, 0 failed, 0 not run, 2 kept')
+        self.assertEqual(self.refs(), [('carried', f'{id1}/01'), ('carried', f'{id1}/02'), ('exit', None)])
+        self.assertEqual([l['log'] for l in rec['lines']],
+                         [f'checks/kept/{id1}/01.log', f'checks/kept/{id1}/02.log', 'checks/03.log'])
+        self.assertTrue(all((self.task / l['log']).is_file() for l in rec['lines']))
+        self.assertIn(f'- 01 `{OK_A}` (u1) → carried from {id1}/01: exit 0 | a | ', self.record_text())
+
+    def test_nothing_new_runs_nothing_and_a_third_run_keeps_the_origins(self):
+        self.full_run()
+        id1 = ma_checks.record_id(self.record())
+        plan = (self.task / 'plan.md').read_text(encoding='utf-8')
+        for _ in range(2):
+            res = self.go()
+            self.assertEqual(self.first(res), 'check-commands: same tree: 0 run, 2 kept, 0 failed, 0 not run (Environment); '
+                                              f'record: {self.task}/checks.md')
+            self.assertEqual(self.refs(), [('carried', f'{id1}/01'), ('carried', f'{id1}/02')])
+            self.assertEqual(self.kept(), [id1])   # the middle record's folder is removed
+        self.assertEqual(self.record()['result'], '0 run, 0 failed, 0 not run, 2 kept')
+        self.assertEqual(ma_checks.status(self.task, self.root, 'dev', plan), 'current')
+
+    def test_after_a_failed_record_the_failed_and_timed_out_lines_run_again(self):
+        self.setup_task([('u1', [OK_A, BAD])])
+        self.full_run(1)
+        id1 = ma_checks.record_id(self.record())
+        res = self.go(1)
+        self.assertEqual(self.first(res), 'check-commands: same tree: 1 run, 1 kept, 1 failed, 0 not run (Environment); '
+                                          f'record: {self.task}/checks.md')
+        self.assertEqual(self.refs(), [('carried', f'{id1}/01'), ('exit', None)])
+        self.assertEqual(sum(1 for l in res.stdout.splitlines() if l.startswith('failed: ')), 1, res.stdout)
+        timed = re.sub(r'→ exit 1 \| .*', '→ timeout after 186 s | (no output) | 186 s | checks/02.log', self.record_text())
+        (self.task / ma_schema.CHECKS).write_text(timed, encoding='utf-8')
+        res = self.go(1)
+        self.assertTrue(self.first(res).startswith('check-commands: same tree: 1 run, 1 kept, 1 failed'), res.stdout)
+        self.assertEqual(self.record()['lines'][1]['kind'], 'exit')
+        self.assertEqual((self.task / 'checks' / '02.log').read_text(encoding='utf-8').splitlines()[2], 'time limit: 600 s')
+
+    def test_narrowed_and_carried_lines_are_kept_with_their_origins(self):
+        self.setup_task([('u1', [UT, LINT])])
+        self.full_run()
+        self.put('docs/guide.md', 'add one\n')
+        self.go()   # narrowed
+        self.put('docs/unread.md', 'u\n')
+        self.go()   # carried
+        rec3 = self.record()
+        self.assertEqual([l['kind'] for l in rec3['lines']], ['carried', 'exit'])
+        res = self.go()
+        self.assertEqual(self.first(res), 'check-commands: same tree: 0 run, 2 kept, 0 failed, 0 not run (Environment); '
+                                          f'record: {self.task}/checks.md')
+        rec4 = self.record()
+        first, second = rec4['lines']
+        self.assertEqual((first['kind'], first['ref'], first['log']),
+                         ('carried', rec3['lines'][0]['ref'], rec3['lines'][0]['log']))
+        self.assertEqual(second['kind'], 'carried')
+        self.assertTrue(second['ref'].startswith(ma_checks.record_id(rec3)) and second['ref'].endswith('/02'), second['ref'])
+        self.assertTrue(all((self.task / l['log']).is_file() for l in rec4['lines']))
+        plan = (self.task / 'plan.md').read_text(encoding='utf-8')
+        self.assertTrue(ma_checks.status(self.task, self.root, 'dev', plan).startswith('docs-only (checked; '))
+
+    def test_a_skipped_line_whose_cover_is_kept_stays_skipped_under_the_new_number(self):
+        single = f'{UT} -p test_guide.py'
+        self.setup_task([('u1', [single, UT])])
+        self.full_run()
+        self.assertEqual([l['kind'] for l in self.record()['lines']], ['skipped', 'exit'])
+        res = self.go()
+        self.assertEqual(self.first(res), 'check-commands: same tree: 0 run, 1 kept, 0 failed, 0 not run (Environment), '
+                                          f'1 skipped (covered); record: {self.task}/checks.md')
+        self.assertIn(f'- 01 `{single}` (u1) → skipped: covered by 02 `{UT}`\n', self.record_text())
+        self.assertEqual([l['kind'] for l in self.record()['lines']], ['skipped', 'carried'])
+        self.assertEqual(self.record()['result'], '0 run, 0 failed, 0 not run, 1 skipped, 1 kept')
+
+    def test_a_new_single_file_command_covered_by_a_kept_wider_one_is_skipped(self):
+        single = f'{UT} -p test_guide.py'
+        self.setup_task([('u1', [UT])])
+        self.full_run()
+        self.setup_task([('u1', [single, UT])])
+        res = self.go()
+        self.assertEqual(self.first(res), 'check-commands: same tree: 0 run, 1 kept, 0 failed, 0 not run (Environment), '
+                                          f'1 skipped (covered); record: {self.task}/checks.md')
+        self.assertIn(f'- 01 `{single}` (u1) → skipped: covered by 02 `{UT}`\n', self.record_text())
+
+    def test_changed_text_or_a_new_folder_keeps_nothing_for_the_command(self):
+        self.setup_task([('u1', [OK_A])])
+        self.full_run()
+        other = 'python3 -c "print(\'a2\')"'
+        self.setup_task([('u1', [other])])
+        res = self.go()
+        self.assertTrue(self.first(res).startswith('check-commands: same tree: 1 run, 0 kept, 0 failed'), res.stdout)
+        self.assertEqual(self.refs(), [('exit', None)])
+        (self.root / 'sub').mkdir()
+        self.raw([('u1', [f'- Check commands: `{other}` in `sub`'])])
+        res = self.go()
+        self.assertTrue(self.first(res).startswith('check-commands: same tree: 1 run, 0 kept, 0 failed'), res.stdout)
+        self.assertEqual([(l['kind'], l['folder']) for l in self.record()['lines']], [('exit', 'sub')])
+
+    def test_a_dropped_command_leaves_no_line_and_an_unreadable_log_runs_the_command_again(self):
+        self.full_run()
+        self.setup_task([('u1', [OK_A])])
+        res = self.go()
+        self.assertTrue(self.first(res).startswith('check-commands: same tree: 0 run, 1 kept, 0 failed'), res.stdout)
+        self.assertEqual([l['command'] for l in self.record()['lines']], [OK_A])
+        self.assertNotIn(OK_B, self.record_text())
+        (self.task / self.record()['lines'][0]['log']).unlink()
+        res = self.go()
+        self.assertTrue(self.first(res).startswith('check-commands: same tree: 1 run, 0 kept, 0 failed'), res.stdout)
+        self.assertEqual(self.refs(), [('exit', None)])
+
+    def test_fails_before_keeps_its_failed_line_and_reruns_a_timeout(self):
+        scope = [f'- Environment: `{BAD}` — fails before the task (test_x)']
+        self.setup_task([('u1', [OK_A, BAD])], scope=scope)
+        self.full_run(1)
+        id1 = ma_checks.record_id(self.record())
+        res = self.go(1)
+        self.assertEqual(self.first(res), 'check-commands: same tree: 0 run, 2 kept, 1 failed, 0 not run (Environment); '
+                                          f'record: {self.task}/checks.md')
+        failed = [l for l in res.stdout.splitlines() if l.startswith('failed: ')]
+        self.assertEqual(len(failed), 1, res.stdout)
+        self.assertIn(f'exit 1 (carried from {id1}/02)', failed[0])
+        self.assertIn(f'log: {self.task}/checks/kept/{id1}/02.log', failed[0])
+        line = self.record()['lines'][1]
+        self.assertEqual((line['kind'], line['code'], line['ref']), ('carried', 1, f'{id1}/02'))
+        self.assertEqual(self.record()['result'], '0 run, 1 failed, 0 not run, 2 kept')
+        timed = re.sub(r'→ carried from \S+: exit 1 \| .*', '→ timeout after 186 s | (no output) | 186 s | checks/02.log',
+                       self.record_text())
+        (self.task / ma_schema.CHECKS).write_text(timed, encoding='utf-8')
+        res = self.go(1)
+        self.assertTrue(self.first(res).startswith('check-commands: same tree: 1 run, 1 kept, 1 failed'), res.stdout)
+        self.assertEqual((self.task / 'checks' / '02.log').read_text(encoding='utf-8').splitlines()[2], 'time limit: 600 s')
+
+    def test_replaced_by_is_matched_by_the_replacement_and_not_run_stays_not_run(self):
+        scope = [f'- Environment: `{BAD}` — replaced by `{OK_B}`', f'- Environment: `{OK_C}` — not run here (no docker)']
+        self.setup_task([('u1', [OK_A, BAD, OK_C])], scope=scope)
+        self.full_run()
+        self.assertEqual([l['command'] for l in self.record()['lines']], [OK_A, OK_B, OK_C])
+        res = self.go()
+        self.assertEqual(self.first(res), 'check-commands: same tree: 0 run, 2 kept, 0 failed, 1 not run (Environment); '
+                                          f'record: {self.task}/checks.md')
+        self.assertEqual([l['kind'] for l in self.record()['lines']], ['carried', 'carried', 'not run'])
+
+    def test_a_moved_head_runs_in_full(self):
+        self.full_run()
+        self.put('docs/extra.md', 'e\n')
+        git(self.root, 'add', '-A')
+        git(self.root, 'commit', '-q', '-m', 'more')
+        self.assert_plain(self.go())
+
+    def test_a_changed_code_file_runs_in_full(self):
+        self.full_run()
+        self.put('calc.py', 'def add(a, b):\n    return b + a\n')
+        self.assert_plain(self.go())
+
+    def test_a_changed_settings_file_runs_in_full(self):
+        self.full_run()
+        self.put('.claude/my-agent/checks.json', '{"documents": ["notes/**"]}\n')
+        self.assert_plain(self.go())
+
+    def test_no_record_and_an_unreadable_record_run_in_full(self):
+        self.full_run()
+        (self.task / ma_schema.CHECKS).unlink()
+        self.assert_plain(self.go())
+        (self.task / ma_schema.CHECKS).write_text('not a record\n', encoding='utf-8')
+        self.assert_plain(self.go())
+
+
+class TimeLimitTest(Base):
+    """The limit is read from the log's `time limit:` line after a run that has to run the command (a record without a
+    fingerprint never keeps a line)."""
+    CMD = OK_A
+    NONE = 'Fingerprint: none (not a git location)'
+
+    def limit(self, line=None, explore=None, kept=None):
+        (self.task / 'explore.md').unlink(missing_ok=True)
+        self.setup_task([('u1', [self.CMD])], explore=explore)
+        rows = ['# Check record: t', self.NONE, 'Taken: 2026-12-03 10:00:00', 'Result: 1 run, 0 failed, 0 not run', '']
+        if line is not None:
+            rows.append(f'- 01 `{self.CMD}` (u1) → {line}')
+        (self.task / ma_schema.CHECKS).write_text('\n'.join(rows) + '\n', encoding='utf-8')
+        if kept:
+            folder = self.task / 'checks' / 'kept' / '261203-101502'
+            folder.mkdir(parents=True)
+            (folder / ma_schema.CHECKS).write_text(
+                '\n'.join(['# Check record: t', self.NONE, 'Taken: 2026-12-03 10:15:02', 'Result: 1 run, 0 failed, 0 not run', '',
+                           f'- 01 `{self.CMD}` (u1) → {kept}']) + '\n', encoding='utf-8')
+        res = self.run_cc()
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        text = (self.task / 'checks' / '01.log').read_text(encoding='utf-8').splitlines()[2]
+        self.assertRegex(text, r'^time limit: \d+ s$')
+        return int(text.split()[2])
+
+    def ok(self, secs):
+        return f'exit 0 | ok | {secs} s | checks/01.log'
+
+    def test_limit_from_the_record_the_explore_line_and_the_default(self):
+        self.assertEqual(self.limit(self.ok(291)), 582)
+        self.assertEqual(self.limit(explore=[f'- `{self.CMD}`: pass (25 s)']), 60)
+        self.assertEqual(self.limit(explore=[f'- `{self.CMD}`: pass (400 s)']), 800)
+        self.assertEqual(self.limit(explore=[f'- `{OK_B}`: pass (100 s)']), 600)   # never taken from another command
+        self.assertEqual(self.limit(self.ok(700)), 1200)
+        self.assertEqual(self.limit(self.ok(50), explore=[f'- `{self.CMD}`: pass (400 s)']), 100)   # the record first
+
+    def test_a_duration_in_prose_only_gives_the_default(self):
+        self.assertEqual(self.limit(explore=[f'- `{self.CMD}`: pass, about 40 s']), 600)
+        self.assertEqual(self.limit(self.ok(50), explore=[f'- `{self.CMD}`: pass, about 40 s']), 100)
+
+    def test_a_timed_out_line_gives_twice_its_limit_and_never_less_than_the_default(self):
+        self.assertEqual(self.limit('timeout after 186 s | (no output) | 186 s | checks/01.log'), 600)
+        self.assertEqual(self.limit('timeout after 700 s | (no output) | 700 s | checks/01.log'), 1200)
+        self.assertEqual(self.limit('timeout after 400 s | (no output) | 400 s | checks/01.log'), 800)
+
+    def test_a_failed_narrowed_not_run_or_covered_line_gives_no_measured_duration(self):
+        explore = [f'- `{self.CMD}`: pass (100 s)']
+        for line in ('exit 1 | bad | 400 s | checks/01.log',
+                     'narrowed to test_x.py: exit 0 | ok | 3 s | checks/01.log; rest carried from 261203-100000/01',
+                     'not run (scope: Environment: no docker)',
+                     'skipped: covered by 02 `W`'):
+            with self.subTest(line=line):
+                self.assertEqual(self.limit(line, explore=explore), 200)
+                self.assertEqual(self.limit(line), 600)
+
+    def test_a_carried_line_gives_the_seconds_of_the_run_it_names_if_that_run_was_full(self):
+        carried = 'carried from 261203-101502/01: exit 0 | ok | 3 s | checks/kept/261203-101502/01.log'
+        narrowed = 'narrowed to x.py: exit 0 | ok | 3 s | checks/01.log; rest carried from 261203-100000/01'
+        self.assertEqual(self.limit(carried, kept=narrowed), 600)   # a narrowed run: none, not the 60 s floor
+        self.assertEqual(self.limit(carried, kept=self.ok(100)), 200)
 
 
 if __name__ == '__main__':

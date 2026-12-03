@@ -10,7 +10,7 @@ from test_skill_md import SKILL, frontmatter
 DESIGN = REPO.parent.parent / 'docs' / 'specs' / 'my-agent'
 # The design files in reading order (the table in docs/specs/my-agent/README.md).
 FILES = ('overview.md', 'platform-facts.md', 'steps-and-profiles.md', 'gates.md', 'gates-guards.md', 'gates-g3.md',
-         'agents.md', 'delegation.md',
+         'check-run.md', 'agents.md', 'delegation.md',
          'file-layout.md', 'skill-layout.md', 'run-log.md', 'monitor.md', 'records-and-coder-notes.md',
          'failure-handling.md', 'change-requests.md', 'resume-and-task-location.md', 'maintenance.md',
          'security.md', 'testing.md', 'hosts.md', 'out-of-scope.md')
@@ -595,6 +595,15 @@ class ArchDocTest(unittest.TestCase):
         self.assertNotIn('g3-answer.py', generated)
         for script in ('permission-guard.py', 'g3-answer.py'):
             self.assertIn(script, registered)
+
+    def test_check_run_design_file_is_listed_and_has_detail(self):
+        readme = (DESIGN / 'README.md').read_text(encoding='utf-8')
+        self.assertIn('| `check-run.md` | Check run |', readme)
+        self.assertIn('check-run.md', FILES)
+        self.assertEqual(FILES.index('check-run.md'), FILES.index('gates-g3.md') + 1)
+        text = (DESIGN / 'check-run.md').read_text(encoding='utf-8')
+        self.assertTrue(any(l.startswith('Detail:') for l in text.splitlines()))
+        self.assertLessEqual(len(text), 15000)
 
     def test_every_design_file_is_at_most_15000_characters(self):
         for name in FILES:

@@ -8,7 +8,7 @@ Claude Code plugin marketplace: `my-agent` and `my-scaffold`.
 - `plugins/my-scaffold/`: one skill, `skills/my-scaffold/SKILL.md`, that sets up a project's Claude Code working structure; no code or tests. Its design files are in `docs/specs/my-scaffold/`.
 - `docs/`: GitHub Pages (`architecture.html` generated, `index.html` and `index-ko.html` by hand), `specs/` (the design files, one folder per plugin; `my-agent/` holds how my-agent is designed to work, `my-scaffold/` how my-scaffold is), `policy/` (principles for working here), `decisions/` (decision records) and `backlog/` (open work, one file per item), each with one folder per unit (`my-agent/`, `my-scaffold/`) and `common/`, and `archive/` (earlier documents, kept as they were).
 - `.claude/rules/`: rules Claude Code loads by path; `project-units.md` is the unit list (always loaded), the folder holds one folder per unit that has a rule file, and `common/`; `common/direct-change.md` is the order for changing a plugin in a normal session, without a my-agent task.
-- `.claude/my-agent/checks.json`: the path patterns of files that count as documents for the my-agent check run (`docs/specs/my-agent/gates-g3.md`, "Check run").
+- `.claude/my-agent/checks.json`: the path patterns of files that count as documents for the my-agent check run (`docs/specs/my-agent/check-run.md`).
 - `tools/`: `build-docs.py` and `docs-template.html` (the architecture page), `codex-probe/`, `claude-skill-check.py` (which skills a fresh session registers), `claude_mcp_server.py`. `tests/`: tests for `tools/`, the pages, the READMEs and the my-scaffold design files.
 
 ## Rules to read

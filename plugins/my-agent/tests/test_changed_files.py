@@ -751,7 +751,8 @@ class ChangedFilesTest(unittest.TestCase):
         git(self.root, 'add', '-A')
         git(self.root, 'commit', '-q', '-m', 'docs project')
         single, wide = 'python3 -m unittest discover -s tests -p test_guide.py', 'python3 -m unittest discover -s tests'
-        self.with_checks(PLAN_CHECKS.replace('python3 -c "print(1)"', f'{single}` (criterion 1), `{wide}'))
+        self.with_checks(PLAN_CHECKS.replace('`python3 -c "print(1)"` (criterion 1)',
+                                             f'`{single}` (criterion 1)\n  - `{wide}` (criterion 1)'))   # one command per line
         self.run_checks()
         record = self.task / ma_schema.CHECKS
         with_skips = record.read_text(encoding='utf-8')
@@ -782,6 +783,22 @@ class ChangedFilesTest(unittest.TestCase):
         (self.task / 'intake.md').write_text(f'Status: active\nLocation: {plain}\nProfile: general\nTask: {TASK}\n',
                                              encoding='utf-8')
         self.assertEqual(self.checks_status(), 'no fingerprint')
+
+    def test_a_same_tree_record_that_reaches_only_same_tree_records_is_current(self):
+        self.docs_project()
+        self.run_checks()
+        self.run_checks()   # the same tree: every line is kept from the first record
+        self.assertIn('→ carried from ', (self.task / ma_schema.CHECKS).read_text(encoding='utf-8'))
+        self.assertEqual(self.checks_status(), 'current')
+
+    def test_a_same_tree_record_that_reaches_a_record_differing_in_documents_is_docs_only_checked(self):
+        self.docs_project()
+        self.run_checks()
+        self.write('docs/guide.md', 'add two\n')
+        self.run_checks()   # narrowed
+        self.run_checks()   # the same tree: the narrowed line is kept, its record differs from the tree in a document
+        self.assertIn('→ carried from ', (self.task / ma_schema.CHECKS).read_text(encoding='utf-8'))
+        self.assertRegex(self.checks_status(), r'^docs-only \(checked; 1 document paths since \d{6}-\d{6}')
 
 
 if __name__ == '__main__':

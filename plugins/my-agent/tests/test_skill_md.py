@@ -2412,7 +2412,7 @@ class CheckScriptAndTogetherRulesTest(unittest.TestCase):
         item = self.merge[self.merge.index('\n5. Check run'):self.merge.index('\n6. Change `phase:`')]
         self.has(item, 'In a docs-only round (only files that count as documents changed since a passing record with the same HEAD', 'only the unittest files it selects for them',
                  'carries the rest', '`docs-only round`', 'its `docs-only:` line is shown as one chat line',
-                 'the rerun after a failure is a full run')
+                 'the rerun keeps the passing lines when the tree has not changed, and is a full run otherwise')
 
     def test_4b_item_3_documents_only_small_fix_route(self):
         """Q48 criterion 6 (exceptions: narrowed check fails on a light path; unmapped changed document)."""

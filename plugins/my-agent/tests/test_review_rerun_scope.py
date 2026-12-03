@@ -21,7 +21,7 @@ def section(text, start, end):
 
 class ReviewRerunScopeTest(unittest.TestCase):
     def design_scope(self):
-        return section(flat(GATES), "**Verify and Review scope**", "**Check run**")
+        return section(flat(GATES), "**Verify and Review scope**", "**Commit after G3**")
 
     def reviewer(self):
         return flat(REVIEWER)

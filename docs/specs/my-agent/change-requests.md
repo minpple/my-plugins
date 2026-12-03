@@ -91,7 +91,7 @@ The return to ③ Build on Verify FAIL, on a Review BLOCKER that a small fix by 
 | Fix by L1 instead of Back to Execute | Condition | Judged again by |
 |---|---|---|
 | Small fix | 2 files or fewer, about 10 lines; the NITPICK-only path is the exception: each fix about 10 lines, any number of files | Verify and Review, or Review only |
-| Documents-only small fix | Every changed file is a document (gates-g3.md, "Check run") | The narrowed checks; then the verifier (light judgment) and the reviewer when a fixed file maps to a criterion, else Review only |
+| Documents-only small fix | Every changed file is a document (check-run.md) | The narrowed checks; then the verifier (light judgment) and the reviewer when a fixed file maps to a criterion, else Review only |
 | NITPICK-only path after G3 `Rework` | Every item sent back is a NITPICK line of `review.md`: `Rework: fix all open items` with only NITPICKs open, or a typed `Rework` whose every item maps to exactly one NITPICK line by `<path>:<line>` or by quoting its text | None, the check script only |
 
 - Before a Review-only rerun the verdict files are archived as for Back to Execute. Afterwards L1 adds `## Applied after review` to the new `review.md`, one line per fix. The verdict freshness hook lets the G3 save or commit pass with a `verify.md` older than the change only when this section exists (gates-g3.md).
