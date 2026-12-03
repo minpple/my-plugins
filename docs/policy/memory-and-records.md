@@ -6,7 +6,7 @@ Where a piece of knowledge is kept, and how far to trust it when it is read back
 
 | What | Where | Committed |
 |---|---|---|
-| A personal preference, a correction to how a session should work, temporary context | The session's auto memory | no |
+| A personal preference, a correction to how a session should work | `CLAUDE.local.md` in the repository root | no |
 | How my-agent is designed to work | `docs/specs/` | yes |
 | Decisions later work must keep: constraints, non-goals, accepted limits | `docs/decisions/` | yes |
 | Open work | `docs/backlog/` | yes |
@@ -15,7 +15,8 @@ Where a piece of knowledge is kept, and how far to trust it when it is read back
 
 - Write a fact in one place. Another document that needs it points to that place.
 - A task that already writes the fact into its deliverable or a decision record does not write it into memory as well.
-- Memory holds what a later session could not learn from the repository or git: not code structure, not finished work.
+- `CLAUDE.local.md` holds what a later session could not learn from the repository or git: not code structure, not finished work.
+- Session auto memory is not used in this repository: it is not written, updated or read.
 
 ## Reading it back
 
