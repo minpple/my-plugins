@@ -1,6 +1,7 @@
 # Gates, popups and delegated approval
 
 - Status: accepted
+- Superseded in part by 2026-12-03-bundle-review-items-in-rework-rounds.md
 
 ## Context
 

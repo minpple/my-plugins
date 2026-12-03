@@ -452,6 +452,38 @@ class ChangedFilesTest(unittest.TestCase):
         self.assertEqual(len(self.findings()[1]), 2)
         self.assertTrue(first_line(res).endswith(', 2 criteria from findings'))
 
+    def test_rework_finding_relative_value_matches_absolute_review_location(self):
+        line = f'- SHOULD-FIX {self.root}/src/cli.py:30 exit code → return 2 [criterion 5]'
+        res = self.rerun([line], '--rework-finding', 'src/cli.py:30', first='BLOCKER 0')
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        self.assertEqual(self.table()[2], '3, 5')
+        self.assertEqual(self.findings()[1], [line])
+
+    def test_rework_finding_absolute_value_matches_relative_review_location(self):
+        res = self.rerun([self.S5], '--rework-finding', f'{self.root}/src/cli.py:30', first='BLOCKER 0')
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        self.assertEqual(self.table()[2], '3, 5')
+        self.assertEqual(self.findings()[1], [self.S5])
+
+    def test_rework_finding_relative_form_wrong_line_exits_2_without_map(self):
+        line = f'- SHOULD-FIX {self.root}/src/cli.py:30 exit code → return 2 [criterion 5]'
+        res = self.rerun([line], '--rework-finding', 'src/cli.py:30', first='BLOCKER 0')
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        path = self.task / ma_schema.CHANGED_FILES
+        before, mtime = path.read_text(encoding='utf-8'), path.stat().st_mtime_ns
+        res = self.run_cf('--previous', str(self.arch / ma_schema.CHANGED_FILES), '--review', str(self.arch / 'review.md'),
+                          '--rework-finding', 'src/cli.py:31')
+        self.assertEqual(res.returncode, 2)
+        self.assertIn('matches no SHOULD-FIX line', res.stdout)
+        self.assertEqual(path.read_text(encoding='utf-8'), before)
+        self.assertEqual(path.stat().st_mtime_ns, mtime)
+
+    def test_relative_value_on_untagged_should_fix_gives_all(self):
+        line = f'- SHOULD-FIX {self.root}/src/cli.py:30 x → y'
+        res = self.rerun([line], '--rework-finding', 'src/cli.py:30')
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        self.assertEqual(self.table()[2], 'all')
+
     def test_already_all_and_changed_none(self):
         res = self.rerun([self.B4], changed='README.md')
         self.assertEqual(self.table()[2], 'all')

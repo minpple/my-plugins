@@ -82,15 +82,15 @@ The return to ③ Build on Verify FAIL, on a Review BLOCKER that a small fix by 
 
 - The rev does not go up and the approval is kept.
 - The current verdict is archived first (`run<n>`), because the next verdict overwrites it.
-- Only the work units tied to the failed criteria, or to the shortfalls named at G3, go back to `pending`. The last writer unit that assembles a document does too when an earlier unit is `pending`.
+- Only the work units tied to the failed criteria, or to the shortfalls named at G3, go back to `pending`, as do the units tied to the files of bundled items. The last writer unit that assembles a document does too when an earlier unit is `pending`.
 - The Execute `step:` line carries `back=` (the reason) and `archive=`. For a G3 `Rework` the reason holds the shortfalls with their criterion numbers and the picked SHOULD-FIX locations, so they survive a context reset and reach the tally.
 - Each rerun of a unit is a new worker, never a resume. It gets the archived verdict paths and the failed criteria, and a coder also `coder-notes.md` (records-and-coder-notes.md, "Coder notes").
 - The repeated Execute does not redo the base point or the uncommitted-changes popup.
-- SHOULD-FIX and NITPICK items are fixed only after the person picks them at G3.
+- SHOULD-FIX and NITPICK items are fixed after the person picks them at G3, or bundled into a Verify FAIL or Review BLOCKER round under delegated approval (`gates-g3.md`, "Bundled review items").
 
 | Fix by L1 instead of Back to Execute | Condition | Judged again by |
 |---|---|---|
-| Small fix | 2 files or fewer, about 10 lines; the NITPICK-only path is the exception: each fix about 10 lines, any number of files | Verify and Review, or Review only |
+| Small fix | 2 files or fewer, about 10 lines, bundled items included; the NITPICK-only path is the exception: each fix about 10 lines, any number of files | Verify and Review, or Review only |
 | Documents-only small fix | Every changed file is a document (check-run.md) | The narrowed checks; then the verifier (light judgment) and the reviewer when a fixed file maps to a criterion, else Review only |
 | NITPICK-only path after G3 `Rework` | Every item sent back is a NITPICK line of `review.md`: `Rework: fix all open items` with only NITPICKs open, or a typed `Rework` whose every item maps to exactly one NITPICK line by `<path>:<line>` or by quoting its text | None, the check script only |
 
@@ -123,6 +123,7 @@ Back to Execute only reruns units the approved plan has. A finding whose fix nee
 
 - Before the 4th revision of the same task, L1 asks: `Keep revising (Recommended)` / `Restart as a new task` / `Abort`. This also applies to a plan-finding `Revise this task`.
 - A plan-finding round counts as one round of the loop it came from (the Review BLOCKER loop or the G3 fix loop), whatever the answer. `Revise this task` restarts neither count, and there is no new cap.
+- A bundling round counts as one round of its Verify FAIL or Review BLOCKER loop, not as a G3 `Rework` round.
 - A NITPICK-only round counts as one G3 `Rework` round (cap of 3 under delegated approval, failure-handling.md).
 - The Verify consecutive FAIL count starts again after an in-flight revision (failure-handling.md).
 

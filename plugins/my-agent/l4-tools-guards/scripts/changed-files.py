@@ -2,7 +2,7 @@
 """Changed-file map for Verify and Review (accept.md step 4A): each changed file with its work units, criteria and fingerprint.
 
 usage: changed-files.py --task TASK_FOLDER [--previous EARLIER_CHANGED_FILES_MD] [--review ARCHIVED_REVIEW_MD]
-                        [--rework-criterion "<n>: <shortfall>"]... [--rework-finding "<path>:<line>"]...
+                        [--rework-criterion "<n>: <shortfall>"]... [--rework-finding "<path>:<line>" (repository-relative or absolute)]...
 
 Writes <task folder>/changed-files.md and prints one line
 `changed-files: <N> files, <M> unmapped[, <K> changed since Run <r>][, <F> criteria from findings][, <k> finding(s) without a valid criterion tag (Re-judge: all)][, review not read (Verify FAIL in that run)]`
@@ -34,6 +34,9 @@ A --review whose sibling verify.md says `Verdict: FAIL` is a copy from an earlie
 the sibling changed-files.md (a round with a check record runs both judges, and the map is written before them: that review is fresh).
 exit: 0 written, 1 intake.md or plan.md missing (or the map could not be written), 2 bad arguments, --previous or --review names no file,
 a --rework-criterion that is no completion criterion or has no shortfall, a --rework-finding without --review or matching no SHOULD-FIX line.
+A --rework-finding value and a SHOULD-FIX location match in either form: both are made relative to the git root of the task
+location in the dev profile (to the task location itself in any other profile, or outside git), so `src/cli.py:30` matches `<root>/src/cli.py:30` and the reverse; an absolute path
+outside that root is compared as written.
 """
 import argparse
 import re
@@ -104,6 +107,21 @@ def review_lines(text: str):
     return out
 
 
+def repo_relative(loc: str, anchor: Path) -> str:
+    """A `<path>:<line>` location with its path relative to `anchor` (an absolute path below it; one outside stays as written)."""
+    path, sep, rest = loc.rpartition(':')
+    if not sep:
+        path, rest = loc, ''
+    if path.startswith('/'):
+        try:
+            path = Path(path).resolve().relative_to(anchor.resolve()).as_posix()
+        except ValueError:
+            pass
+    elif path.startswith('./'):
+        path = path[2:]
+    return f'{path}:{rest}' if sep else path
+
+
 def review_is_fresh(review: Path) -> bool:
     """A review written after the sibling changed-files.md of its round: that round ran both judges."""
     try:
@@ -168,12 +186,14 @@ def main(argv=None) -> int:
                 lines = review_lines(review.read_text(encoding='utf-8'))
             except (OSError, UnicodeDecodeError) as exc:
                 return say(f'cannot read review {review}: {exc}', 2)
-            picked = set(args.rework_finding)
-            unmatched = sorted(picked - {loc for sev, loc, _line, _tag in lines if sev == 'SHOULD-FIX'})
+            anchor = Path(top[0]) if top else location
+            picked = {repo_relative(v, anchor) for v in args.rework_finding}
+            known = {repo_relative(loc, anchor) for sev, loc, _line, _tag in lines if sev == 'SHOULD-FIX'}
+            unmatched = [v for v in args.rework_finding if repo_relative(v, anchor) not in known]
             if unmatched:
-                return say(f'--rework-finding {unmatched[0]} matches no SHOULD-FIX line of {review}', 2)
+                return say(f'--rework-finding {sorted(unmatched)[0]} matches no SHOULD-FIX line of {review}', 2)
             for sev, loc, line, tag in lines:
-                if sev == 'BLOCKER' or sev == 'SHOULD-FIX' and loc in picked:
+                if sev == 'BLOCKER' or sev == 'SHOULD-FIX' and repo_relative(loc, anchor) in picked:
                     nums = ma_schema.finding_tag_numbers(tag)
                     if nums == 'none':
                         continue

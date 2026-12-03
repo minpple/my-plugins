@@ -4,6 +4,7 @@
 - Superseded in part by 2026-12-01-nitpick-only-path-checked-without-judges.md
 - Superseded in part by 2026-12-01-wider-document-set-and-covered-check-skips.md
 - Superseded in part by 2026-12-03-check-run-kept-lines-and-time-limits.md
+- Superseded in part by 2026-12-03-bundle-review-items-in-rework-rounds.md
 
 ## Context
 

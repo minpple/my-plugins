@@ -2038,7 +2038,7 @@ class PlanFindingRouteTest(unittest.TestCase):
         """Criterion 11."""
         for text in (self.accept, (L1 / 'profiles' / 'dev.md').read_text(encoding='utf-8'), self.changes, self.plan):
             self.assertLess(len(text), 15000)
-        self.assertLessEqual(len(self.gates), 13100)   # 12,550 before the Q48 moves into gates.md; 13,000 before Q49 added one clause
+        self.assertLessEqual(len(self.gates), 14850)   # design changed (bundling): was 13,100; 15,000 less the 150 spare the room test keeps
         self.assertLessEqual(len(SKILL.read_text(encoding='utf-8')), SKILL_CHARS)
 
 
@@ -2377,7 +2377,7 @@ class CheckScriptAndTogetherRulesTest(unittest.TestCase):
         self.assertEqual(len(rows) - 1, 4)   # the header line, then the four rows
         self.has(self.v4a, '| ALL PASS | BLOCKER 0 | G3 |', '| ALL PASS | BLOCKERs that fit the small fix | 4B item 3 (small fix) |',
                  '| ALL PASS | a larger BLOCKER | Back to Execute |',
-                 'the coders fix the failed criteria and the review\'s BLOCKER lines only; SHOULD-FIX and NITPICK stay for the person at G3',
+                 'the coders fix the failed criteria, the review\'s BLOCKER lines and, under delegated approval, the bundled items (gates.md "Bundling"); the other SHOULD-FIX and NITPICK items stay for G3',
                  'A `[plan]` BLOCKER first takes changes.md "Plan findings (Review)"', '`changed-files.py --review`')
         back = self.accept.split('## Back to Execute')[1].split('\n## ')[0]
         self.has(back, 'the failed criteria and the review\'s BLOCKER locations')
@@ -2439,9 +2439,11 @@ class CheckScriptAndTogetherRulesTest(unittest.TestCase):
         self.assertNotIn('An open SHOULD-FIX or a larger fix', item7)
 
     def test_nothing_is_fixed_before_the_person_picks_it(self):
-        """Q48 criterion 6: item 3 (the BLOCKER route) never fixes SHOULD-FIX or NITPICK items; item 7 acts on picked items only."""
+        """Q48 criterion 6: the documents-only route fixes no SHOULD-FIX or NITPICK item except bundled SHOULD-FIX lines (design changed: bundling under delegated approval); item 7 acts on picked items only."""
         item3 = self.v4b[self.v4b.index('\n3. With 1 BLOCKER'):self.v4b.index('\n4. **G3 report')]
         route = item3[item3.index('**Documents-only small fix**'):item3.index('Any other small fix')]
+        self.assertIn('bundled SHOULD-FIX lines', route)
+        route = route.replace('bundled SHOULD-FIX lines', '')
         for word in ('SHOULD-FIX', 'NITPICK'):
             self.assertNotIn(word, route, word)
         item7 = self.v4b[self.v4b.index('7. **Rework:**'):self.v4b.index('8. **Abort:**')]
