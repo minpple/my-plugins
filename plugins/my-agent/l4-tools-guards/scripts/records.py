@@ -8,7 +8,7 @@ before: prints the record folders (`decisions:` / `backlog:` lines with `flat, <
   `.claude/rules/project-units.md`, and writes the snapshot `<task folder>/records-before.json`; a second run keeps the
   snapshot, prints `snapshot: kept` and the `wrote:` / `changed:` lines since it. Ends with `ok: decisions <n>, backlog
   <n>` without problems.
-after: compares the folders with the snapshot (no git), prints `wrote:` / `changed:` lines, `problem:` lines for what the
+after: compares the folders with the snapshot (no git), prints `wrote:` / `changed:` lines (`changed: <path> (status line)` or `(superseded in part)`), `problem:` lines for what the
   step caused and `old problem:` lines for what was there before, writes `<task folder>/records-step.json` (the allowed
   files and their sha256) and ends with `ok: decisions +<n>, backlog +<n>` when the step caused no problem.
 Location = the data folder: `records: off (...)`, nothing written. Files under `docs/blueprint/` are never read.

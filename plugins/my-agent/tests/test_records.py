@@ -51,7 +51,8 @@ class RecordsDesignTest(unittest.TestCase):
         sec = self.sec
         rewrite = bullet(sec, 'No rewrite')
         self.assertIn('sets only the old record\'s status line to `superseded (→ <file name>)`', rewrite)
-        self.assertIn('leaves the old record unchanged and says so in one chat line', rewrite)
+        self.assertIn('`Superseded in part by <file name>`', rewrite)
+        self.assertIn('never twice for the same record', rewrite)
         self.assertIn('docs/specs/my-scaffold/project-layout.md', sec)
         lang = bullet(sec, 'Language and paths')
         self.assertIn('English', lang)

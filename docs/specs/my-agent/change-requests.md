@@ -28,7 +28,7 @@ A change the person asks for before G3 acceptance is never applied at once. L1 f
 
 **Adjust within approved scope**
 
-- The `Scope change:` line is part of the approval: Verify and Review judge against it, and a coder unit's files to change include the files it adds for that unit.
+- The `Scope change:` line is part of the approval: Verify and Review judge against it, and a coder unit's files to change include the files it adds for that unit, and the changed-file map maps them to that unit.
 - No Verify run starts while an adjustment is still being built.
 - Small adjustments asked for after the G3 report are collected into one round and judged once.
 - A check the person defers is recorded as `Scope change: criterion <n> is checked by the user later`; a `[check: person]` criterion the person did check as `Scope change: criterion <n> checked by the person: <what they reported>`. The verifier judges such a criterion only from one of these lines, and FAILs it when both are missing. The G3 report lists the deferred criteria.

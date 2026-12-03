@@ -8,7 +8,9 @@ Reads `Location:` and `Profile:` from intake.md. Applies in the dev profile, and
 resolved folder): each plan unit's `- Check commands…:` (the first backticked span of the line and of each nested bullet, and
 the lines of a fenced block under it), then the commands under `## Check commands` of explore.md (the first span of each `- `
 line, and a fenced block). A later span on a line is prose: not run, printed on a `check-commands: not a command, not run:
-`<span>` (<source>)` line. A fence not closed before the next unit heading or the end of the section gives no command and a
+`<span>` (<source>)` line. A command that starts with `cd ` or has `...` or `…` as a word of its own (a placeholder) is
+not read as a command either: no record line, no count, no effect on the exit code; it is printed after the prose lines as
+`check-commands: not a command, not run: `<command>` (<file> line <n>: starts with cd | holds the placeholder ...)`. A fence not closed before the next unit heading or the end of the section gives no command and a
 `check-commands: unclosed fence: <source>; no command read from it` line. `in <folder>` right after a command's closing
 backtick (backticked or bare path) is the folder it runs in, relative to the task location or absolute inside it; a missing
 folder or one outside the task location gives the record line `failed: folder does not exist | is outside the task location`
@@ -343,6 +345,8 @@ def check(task: Path) -> int:
               'only the common document set counts')
     for span, source in notes['prose']:
         print(f'check-commands: not a command, not run: `{span}` ({source})')
+    for command, name, n, why in notes['refused']:
+        print(f'check-commands: not a command, not run: `{command}` ({name} line {n}: {why})')
     for source in notes['unclosed']:
         print(f'check-commands: unclosed fence: {source}; no command read from it')
     if narrowed:

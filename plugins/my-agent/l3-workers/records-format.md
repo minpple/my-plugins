@@ -8,7 +8,7 @@ The job `Project records` of `my-agent:writer`, once per task, after the take (t
 - **Items:** one item per piece of open work the task left, with the task ID in `From:`. Open work is exactly: a SHOULD-FIX or NITPICK of `review.md` still open at the take, a Scope Review or Plan Review finding declined in `## Decisions` as left for later work, and a criterion whose `Scope change:` line says it is checked by the user later.
 - **No double record:** no record twice that planned work already wrote: not a decision or open work that the task already recorded as a work unit.
 - **Only add:** add items and never edit an existing item. Never rewrite an accepted record.
-- **Whole `Change it`:** when a `Change it` answer replaced an accepted decision as a whole, write the new record and set only the old record's status line to `superseded (→ <file name>)`, naming the new one. When it changed only part of it, write the new record only, leave the old one unchanged and say so in one chat line.
+- **`Change it` and partial replacement:** when a `Change it` answer replaced an accepted decision as a whole, write the new record and set only the old record's status line to `superseded (→ <file name>)`, naming the new one. When a decision is replaced only in part (a `Change it` answer that changed only part of it, or a record the scope or the plan names as replaced in part), write the new record and add to the old record one line `- Superseded in part by <file name>`, naming the new one. Put it right below its `- Status:` line and any such lines already there. Change nothing else, and add no second line when the old record already names the same new record.
 - Nothing qualifies: write no file and say so in one chat line.
 - A top folder that is missing: write nothing there, never create it, say so in one chat line.
 
@@ -38,7 +38,7 @@ A record holds these lines in this order, also when `docs/decisions/_TEMPLATE.md
 ## Consequences
 ```
 
-There is no `- Date:` line and no number in the title: the date is in the file name. Keep one status value on the `- Status:` line. The contract's format for a record replaced only in part is the line `Superseded in part by <file name>`; the records step does not add it and leaves the old record unchanged.
+There is no `- Date:` line and no number in the title: the date is in the file name. Keep one status value on the `- Status:` line. The contract's format for a record replaced only in part is the line `Superseded in part by <file name>`; the records step adds it as the rule above says.
 
 ## Item format
 
@@ -50,4 +50,4 @@ Write in English. Write every path relative to the repository root, never an abs
 
 ## Report
 
-An `ok:` line and one line per file written or changed (`<path> (new)` or `<path> (status line)`), or the reason none was written. For a status line changed in the folder of a unit other than the task's, add the line `other unit: <path> (unit <name>)`.
+An `ok:` line and one line per file written or changed (`<path> (new)`, `<path> (status line)` or `<path> (superseded in part)`), or the reason none was written. For a status line changed or a line added in the folder of a unit other than the task's, add the line `other unit: <path> (unit <name>)`.

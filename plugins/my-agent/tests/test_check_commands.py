@@ -943,7 +943,7 @@ class CoveredSkipTest(Base):
         self.assertTrue(ma_checks.passed(self.record()))
 
     def test_equal_single_file_commands_run_the_first_and_skip_the_later(self):
-        first = f'cd {self.root} && python3 -m unittest discover -s tests -p test_a.py'
+        first = f'python3 -m unittest discover -s {self.root}/tests/ -p test_a.py'
         second = self.ut('test_a.py')
         self.setup_task([('u1', [first, second])])
         res = self.run_cc()
@@ -1217,6 +1217,55 @@ class ReadingCommandsTest(Base):
         lines = res.stdout.splitlines()
         self.assertEqual(lines[1:], ['check-commands: unclosed fence: u1; no command read from it',
                                      'check-commands: unclosed fence: explore; no command read from it'])
+
+    def test_explore_command_starting_with_cd_is_not_run(self):
+        cd = f'cd {self.root} && python3 -m unittest discover -s tests'
+        self.raw([('u1', [f'- Check commands: `{OK_A}`'])], explore=[f'- `{OK_B}`', f'- `{cd}`'])
+        res = self.run_cc()
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        self.assertEqual(self.commands(), [OK_A, OK_B])
+        self.assertFalse((self.task / 'checks' / '03.log').exists())
+        self.assertIn(f'check-commands: not a command, not run: `{cd}` (explore.md line 5: starts with cd)',
+                      res.stdout.splitlines())
+
+    def test_plan_command_with_placeholder_is_not_run(self):
+        dots, ell = 'python3 -m unittest discover -s tests -p ...', 'pytest tests -p …'
+        self.raw([('u1', [f'- Check commands: `{dots}` (criterion 1)', f'  - `{ell}` (criterion 1)'])],
+                 explore=[f'- `{OK_A}`'])
+        res = self.run_cc()
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        self.assertEqual(self.commands(), [OK_A])
+        lines = res.stdout.splitlines()
+        self.assertIn(f'check-commands: not a command, not run: `{dots}` (plan.md line 10: holds the placeholder ...)', lines)
+        self.assertIn(f'check-commands: not a command, not run: `{ell}` (plan.md line 11: holds the placeholder …)', lines)
+
+    def test_fenced_cd_command_is_not_run(self):
+        cd = f'cd {self.root} && python3 -m unittest discover'
+        self.raw([('u1', ['- Check commands:', f'  {FENCE}sh', f'  {cd}', f'  {OK_A}', f'  {FENCE}'])])
+        res = self.run_cc()
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        self.assertEqual(self.commands(), [OK_A])
+        self.assertIn(f'check-commands: not a command, not run: `{cd}` (plan.md line 12: starts with cd)', res.stdout.splitlines())
+
+    def test_dots_inside_a_word_still_run(self):
+        (self.root / 'more.txt').write_text('more\n', encoding='utf-8')
+        git(self.root, 'add', 'more.txt')
+        git(self.root, 'commit', '-q', '-m', 'more')
+        range_cmd, quoted = 'git log --oneline HEAD~1...HEAD', 'python3 -c "print(\'x...y\')"'
+        self.raw([('u1', [f'- Check commands: `{range_cmd}`', f'  - `{quoted}`'])])
+        res = self.run_cc()
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        self.assertEqual(self.commands(), [range_cmd, quoted])
+        self.assertNotIn('not a command', res.stdout)
+
+    def test_refused_command_changes_no_count_or_exit(self):
+        self.raw([('u1', [f'- Check commands: `{OK_A}`', '  - `cd /nowhere && false`'])])
+        res = self.run_cc()
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        self.assertEqual(res.stdout.splitlines()[0],
+                         f'check-commands: 1 run, 0 failed, 0 not run (Environment); record: {self.task}/checks.md')
+        self.assertEqual(self.record()['result'], '1 run, 0 failed, 0 not run')
+        self.assertEqual(self.commands(), [OK_A])
 
     def test_records_with_and_without_a_folder_part_parse(self):
         head = ('# Check record: t\nFingerprint: none (not a git location)\nTaken: 2026-11-27 14:02:11\n'

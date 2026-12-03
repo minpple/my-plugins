@@ -96,6 +96,7 @@ model: opus
 - `facts` is read-only: it prints the data folder, `<task_dir>`, the presets and, per candidate task location, the `.active`, git and `.gitignore` state. Its only side effect is the remote-tracking ref that the behind-count fetch updates (resume-and-task-location.md). L1 may rerun it.
 - `create` runs once, after every popup is answered. It validates everything before the first write and then writes in a fixed order: `.gitignore`, the task folder and `.active`, `intake.md`, the project list line, the monitor start, the run-log lines.
 - A refused create call writes nothing. A failure after the first write names what was written and undoes nothing; L1 then finishes the Abort procedure.
+- A request file inside the data folder that the create call read is removed after a successful create; a create call that fails leaves it, and a file outside the data folder is never removed.
 - `.active` exists before the first run-log line, and `intake.md` comes right after `.active`: a task with `.active` but without `intake.md` can be neither continued nor aborted.
 - The create call writes the popup lines after all answers, so their run-log times are the time of the call.
 - **Intake order:** the task location is worked out first and without a popup (resume-and-task-location.md). The running-task popup then comes before the other popups and covers every candidate location: the folder L1 ran in, the location the run index gives for it, and the picked location.

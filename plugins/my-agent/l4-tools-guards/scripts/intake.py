@@ -71,7 +71,9 @@ create: makes every Intake record in a fixed order and starts the monitor. Argum
   --request=LINE     the request as the person wrote it: always the `=` form, one line, not empty, kept as is
   --request-file PATH   the request from a UTF-8 file (for a request the command line cannot carry): exactly one of
                      --request and --request-file; one trailing newline is stripped, then the same checks as
-                     --request; a missing file is exit 2 (`--request-file: no such file <path>`)
+                     --request; a missing file is exit 2 (`--request-file: no such file <path>`); a file inside
+                     the data folder is removed after a successful create (`request file: removed <path>`), a
+                     failed call leaves it, a file outside the data folder is never removed
   --model MODEL      the main session model ID (the `step` line; MISMATCH check)
   --preset NAME      a preset of `agent-models.py presets --profile P`; adds `Models:` and the `models` line
   --gitignore ignore|commit   writes `<task_dir>/.gitignore` (`*` or `# my-agent: commit`); refused when that file
@@ -701,6 +703,18 @@ def create(args) -> int:
               file=sys.stderr)
         return 3
     print('\n'.join([f'task: {p["task"]}', f'folder: {p["folder"]}', monitor, *report, f'written: {", ".join(written)}']))
+    if args.request_file is not None:
+        try:
+            path = Path(args.request_file).resolve()
+            inside = path.is_relative_to(Path(p['data']).resolve())
+        except (OSError, ValueError):
+            inside = False
+        if inside:
+            try:
+                path.unlink()
+                print(f'request file: removed {args.request_file}')
+            except OSError as exc:
+                print(f'request file: not removed ({type(exc).__name__})')
     return 0
 
 

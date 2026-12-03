@@ -402,6 +402,128 @@ class RecordsCheckTest(unittest.TestCase):
         self.assertEqual(r.returncode, 1)
         self.assertIn('beyond its status line', r.stdout)
 
+    def partial_old(self, *lines, status='accepted'):
+        """The old record with the given extra lines right under its status line."""
+        text = record(status)
+        return text.replace(f'- Status: {status}\n', f'- Status: {status}\n' + ''.join(f'{l}\n' for l in lines), 1)
+
+    def test_partial_supersede_line_is_allowed(self):
+        self.units()
+        self.before()
+        old = f'docs/decisions/api/{A}'
+        self.put(old, self.partial_old(f'- Superseded in part by {C}'))
+        self.put(f'docs/decisions/common/{C}', record())
+        r = self.after()
+        self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertIn(f'changed: {old} (superseded in part)', r.stdout)
+        self.assertIn(old, self.step_files())
+        self.assertEqual(self.step_files()[old], hashlib.sha256((self.loc / old).read_bytes()).hexdigest())
+        self.assertIn(self.loc / old, ma_records.exempt(self.loc, self.task))
+
+    def test_partial_line_without_bullet_is_allowed(self):
+        self.units()
+        self.before()
+        old = f'docs/decisions/api/{A}'
+        self.put(old, self.partial_old(f'Superseded in part by {C}'))
+        self.put(f'docs/decisions/common/{C}', record())
+        r = self.after()
+        self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertIn(f'changed: {old} (superseded in part)', r.stdout)
+
+    def test_partial_line_naming_a_record_not_added(self):
+        self.units()
+        self.before()
+        old = f'docs/decisions/api/{A}'
+        self.put(f'docs/decisions/common/{C}', record())
+        for name in (B, '2026-12-09-nowhere.md'):
+            self.put(old, self.partial_old(f'- Superseded in part by {name}'))
+            r = self.after()
+            self.assertEqual(r.returncode, 1, r.stdout)
+            self.assertIn('not a record the step added', r.stdout)
+
+    def test_partial_line_with_another_change(self):
+        self.units()
+        self.before()
+        old = f'docs/decisions/api/{A}'
+        self.put(old, self.partial_old(f'- Superseded in part by {C}').replace('\nc\n', '\nchanged\n'))
+        self.put(f'docs/decisions/common/{C}', record())
+        r = self.after()
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn('beyond its status line', r.stdout)
+
+    def test_second_partial_line_for_the_same_record(self):
+        self.units()
+        old = f'docs/decisions/api/{A}'
+        self.put(old, self.partial_old(f'- Superseded in part by {C}'))
+        self.before()
+        self.put(old, self.partial_old(f'- Superseded in part by {C}', f'- Superseded in part by {C}'))
+        self.put(f'docs/decisions/common/{C}', record())
+        r = self.after()
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn('already names', r.stdout)
+
+    def test_two_inserted_partial_lines_for_one_record(self):
+        self.units()
+        self.before()
+        old = f'docs/decisions/api/{A}'
+        self.put(old, self.partial_old(f'- Superseded in part by {C}', f'Superseded in part by {C}'))
+        self.put(f'docs/decisions/common/{C}', record())
+        r = self.after()
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn('already names', r.stdout)
+
+    def test_partial_line_after_a_heading_is_beyond(self):
+        self.units()
+        self.before()
+        old = f'docs/decisions/api/{A}'
+        self.put(old, record().replace('## Consequences\n', f'## Consequences\n- Superseded in part by {C}\n', 1))
+        self.put(f'docs/decisions/common/{C}', record())
+        r = self.after()
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn('beyond its status line', r.stdout)
+
+    def test_invalid_status_with_a_valid_partial_line_is_not_exempt(self):
+        self.units()
+        self.before()
+        old = f'docs/decisions/api/{A}'
+        self.put(old, self.partial_old(f'- Superseded in part by {C}', status='proposed'))
+        self.put(f'docs/decisions/common/{C}', record())
+        r = self.after()
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn('something other than `superseded (→ <file name>)`', r.stdout)
+        self.assertNotIn(old, self.step_files())
+
+    def test_final_newline_removed_from_an_existing_record(self):
+        self.units()
+        self.before()
+        old = f'docs/decisions/api/{A}'
+        self.put(old, record().rstrip('\n'))
+        r = self.after()
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn('beyond its status line', r.stdout)
+
+    def test_partial_line_with_a_dropped_final_newline_is_beyond(self):
+        self.units()
+        self.before()
+        old = f'docs/decisions/api/{A}'
+        self.put(old, self.partial_old(f'- Superseded in part by {C}').rstrip('\n'))
+        self.put(f'docs/decisions/common/{C}', record())
+        r = self.after()
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn('beyond its status line', r.stdout)
+        self.assertNotIn(old, self.step_files())
+
+    def test_status_pointer_with_crlf_endings_is_beyond(self):
+        self.units()
+        self.before()
+        old = f'docs/decisions/api/{A}'
+        (self.loc / old).write_bytes(record(f'superseded (→ {C})').replace('\n', '\r\n').encode('utf-8'))
+        self.put(f'docs/decisions/common/{C}', record())
+        r = self.after()
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn('beyond its status line', r.stdout)
+        self.assertNotIn(old, self.step_files())
+
     def test_superseded_pointer_must_be_a_new_record(self):
         self.units()
         self.before()
@@ -547,8 +669,11 @@ class FormatFileTest(unittest.TestCase):
         self.assertIn('docs/specs/my-scaffold/project-layout.md', self.text)
         self.assertIn('relative to the repository root', self.text)
 
-    def test_format_file_partial_supersede_is_not_a_writer_instruction(self):
-        self.assertIn('the records step does not add it and leaves the old record unchanged', self.text)
+    def test_format_file_partial_supersede_rule(self):
+        self.assertIn('- Superseded in part by <file name>', self.text)
+        self.assertIn('add no second line', self.text)
+        self.assertIn('(superseded in part)', self.text)
+        self.assertNotIn('the records step does not add it', self.text)
         self.assertNotIn('keeps its status and gets the line', self.text)
         self.assertIn('in the folder of a unit other than the task\'s', self.text)
         self.assertNotIn('in another unit\'s folder than', self.text)

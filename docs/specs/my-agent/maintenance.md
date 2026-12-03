@@ -26,7 +26,7 @@ Every task ends with a retrospective in ④ Accept, after the G3 take, in every 
 | Order | What | Who |
 |---|---|---|
 | 1 | The `Delivered` and `deliver` records, then `Status: done` in `intake.md` | L1 |
-| 2 | Tally of the gate decisions and metrics into `gate-tally.md` | L4 `gate-report.py tally` |
+| 2 | An end-of-task `cost:` line, then the tally of the gate decisions and metrics into `gate-tally.md` | L4 `run-log.py cost`, `gate-report.py tally` |
 | 3 | Interpretation into `gate-report.md`: a 3-line summary, the decision table, 3–5 tendencies, suggested improvements | L2 `my-agent:gate-analyst` |
 | 4 | The check before anything leaves (security.md), then the copy to `<data folder>/gate-report/<task-id>.md`; the two paths and the summary are shown in the chat | L1, L4 `gate-report.py copy` |
 | 5 | Feedback: each suggestion marked `clear` (L1), other improvement points of the task at their level, each filed as a new item, recorded as a recurrence on an open item, or not filed; and one L2 item when `Judge misses` is above 0, always filed with `add L2` | L1, `feedback.py` |
@@ -57,7 +57,7 @@ Every task ends with a retrospective in ④ Accept, after the G3 take, in every 
 - gate-analyst copies four columns into `gate-report.md`: Gate, Question, Choice, Picked recommended.
 - The metrics count runs of the verifier, the scope-reviewer and the plan-reviewer, subagents, judge misses, model mismatches, L1 small fixes, adjustments within the approved scope, plan rewrites before approval, in-flight revisions and calls raised to opus, and list the reasons of each return to Execute.
 - A judge's runs are counted from its `start:` and `inline:` lines, not from step lines.
-- A stretch is cut at `cost:` lines. Its cost is an approximation (failure-handling.md), and `not recorded` without `cost:` lines and for the stretch before a session's first one.
+- A stretch is cut at `cost:` lines. Its cost is an approximation (failure-handling.md), and `not recorded` without `cost:` lines and for the stretch before a session's first one. The retrospective writes a `cost:` line right before the tally, so the last stretch has an end and a cost; without a readable cost it stays `not recorded`.
 
 **How to fix the system**
 

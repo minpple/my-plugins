@@ -426,6 +426,28 @@ class GateReportTest(unittest.TestCase):
             self.assertNotEqual(cells[2], 'not recorded', cells)
         self.assertIn('| 09:00–09:20 | 1A Intake, 1B Explore-Scope, 2A Plan | 0.60 | 0 |', out)
 
+    END_OF_TASK_LOG = (
+        '2026-11-01 09:00:00 step: n=1 name=Intake',
+        '2026-11-01 09:00:00 cost: session=s1 usd=0.40 baseline=1',
+        '2026-11-01 09:10:00 step: n=7 name=Verify',
+        '2026-11-01 09:10:01 cost: session=s1 usd=2.00',
+        '2026-11-01 09:30:00 step: n=8 name=Review-Deliver',
+        '2026-11-01 09:50:00 cost: session=s1 usd=3.00',
+        '2026-11-01 09:50:01 ask: gate=G3 q=Accept?',
+        '2026-11-01 10:00:00 answer: gate=G3 choice=Accept',
+        '2026-11-01 10:05:00 stop: id=w1 tokens=5')
+
+    def test_cost_line_after_last_g3_leaves_no_not_recorded_row(self):
+        out = self.tally(*self.END_OF_TASK_LOG, '2026-11-01 10:06:00 cost: session=s1 usd=3.40')
+        table = out.split('## Cost and tokens per stretch')[1]
+        self.assertNotIn('not recorded', table)
+        self.assertIn('| 09:50–10:06 | - | 0.40 | 5 |', table)
+
+    def test_no_cost_at_the_end_keeps_not_recorded(self):
+        out = self.tally(*self.END_OF_TASK_LOG)
+        table = out.split('## Cost and tokens per stretch')[1]
+        self.assertIn('| 09:50– | - | not recorded | 5 |', table)
+
     def agent_files(self, session, agent_id, agent_type='my-agent:coder', meta=True):
         folder = self.claude / '-proj' / session / 'subagents'
         folder.mkdir(parents=True, exist_ok=True)

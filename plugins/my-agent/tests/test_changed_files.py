@@ -328,6 +328,81 @@ class ChangedFilesTest(unittest.TestCase):
         self.assertEqual((rows['web/view.html']['units'], rows['web/new.js']['units']), ('u2', 'u2'))
         self.assertEqual(first_line(res), 'changed-files: 2 files, 0 unmapped')
 
+    def approval(self, *lines, work_units_line=None):
+        """PLAN with `lines` under `## Approval` (and `work_units_line` added to u2's prose, when given)."""
+        plan = PLAN + '\n'.join(lines) + '\n'
+        if work_units_line:
+            plan = plan.replace('- Status: done\n\n### u2', f'- Status: done\n{work_units_line}\n\n### u2')
+        (self.task / 'plan.md').write_text(plan, encoding='utf-8')
+
+    def units_of(self, rel):
+        self.assertEqual(self.run_cf().returncode, 0)
+        return self.table()[1][rel]['units']
+
+    def test_scope_change_file_maps_to_named_unit(self):
+        self.approval('- Scope change: u2 also changes `src/extra.py`: the view needs it')
+        self.write('src/extra.py', 'e = 1\n')
+        self.assertEqual(self.units_of('src/extra.py'), 'u2')
+        _t, rows, _r = self.table()
+        self.assertEqual(rows['src/extra.py']['criteria'], '3')
+        first = self.task / 'first.md'
+        first.write_text((self.task / ma_schema.CHANGED_FILES).read_text(encoding='utf-8'), encoding='utf-8')
+        self.write('src/extra.py', 'e = 2\n')
+        res = self.run_cf('--previous', str(first))
+        self.assertEqual(res.returncode, 0, res.stderr)
+        _t, rows, rejudge = self.table()
+        self.assertEqual(rows['src/extra.py']['since'], 'changed')
+        self.assertEqual(rejudge, '3')
+
+    def test_scope_change_line_with_several_files(self):
+        self.approval('- Scope change: u2 also changes `src/a.py` and `src/b.py`: both')
+        self.write('src/a.py', 'a = 1\n')
+        self.write('src/b.py', 'b = 1\n')
+        self.assertEqual(self.run_cf().returncode, 0)
+        _t, rows, _r = self.table()
+        self.assertEqual((rows['src/a.py']['units'], rows['src/b.py']['units']), ('u2', 'u2'))
+
+    def test_scope_change_file_also_in_another_unit(self):
+        self.approval('- Scope change: u2 also changes `plugins/demo/lib/parser.py`: shared')
+        self.write('plugins/demo/lib/parser.py', 'a = 2\n')
+        self.assertEqual(self.units_of('plugins/demo/lib/parser.py'), 'u1, u2')
+
+    def test_scope_change_without_unit_stays_unmapped(self):
+        self.approval('- Scope change: criterion 3 is checked by the user later',
+                      '- Scope change: also changes `src/extra.py`: no unit named')
+        self.write('src/extra.py', 'e = 1\n')
+        self.assertEqual(self.units_of('src/extra.py'), 'unmapped')
+
+    def test_scope_change_naming_a_missing_unit(self):
+        self.approval('- Scope change: u9 also changes `src/extra.py`: no such unit')
+        self.write('src/extra.py', 'e = 1\n')
+        self.assertEqual(self.units_of('src/extra.py'), 'unmapped')
+
+    def test_unit_word_inside_a_path_is_not_a_unit(self):
+        self.approval('- Scope change: also changes `work/u2.patch`: a path')
+        self.write('work/u2.patch', 'p\n')
+        self.assertEqual(self.units_of('work/u2.patch'), 'unmapped')
+
+    def test_unit_id_before_sentence_punctuation_is_a_unit(self):
+        for end in ('.', ',', ':', ';', ')'):
+            with self.subTest(end=end):
+                self.approval(f'- Scope change: `src/extra.py` is added to u2{end}')
+                self.write('src/extra.py', 'e = 1\n')
+                self.assertEqual(self.units_of('src/extra.py'), 'u2')
+
+    def test_scope_change_outside_approval_not_read(self):
+        self.approval('- Note: nothing here',
+                      work_units_line='- Scope change: u2 also changes `src/extra.py`: prose of a unit')
+        self.write('src/extra.py', 'e = 1\n')
+        self.assertEqual(self.units_of('src/extra.py'), 'unmapped')
+
+    def test_scope_change_in_a_non_git_location(self):
+        (self.task / 'intake.md').write_text(f'Status: active\nLocation: {self.root}\nProfile: general\nTask: {TASK}\n',
+                                             encoding='utf-8')
+        self.approval('- Scope change: u2 also changes `src/extra.py`: the view needs it')
+        self.write('src/extra.py', 'e = 1\n')
+        self.assertEqual(self.units_of('src/extra.py'), 'u2')
+
     def test_parser_tolerates_missing_text(self):
         self.assertEqual(ma_schema.changed_files_rows(None), ([], None))
         self.assertEqual(ma_schema.changed_files_rows(''), ([], None))

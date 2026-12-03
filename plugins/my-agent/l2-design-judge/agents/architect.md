@@ -37,7 +37,7 @@ The file starts with the `# Plan: <task-id>` title and a lead paragraph (the G1-
 
 1. `## Scope summary` (only when there is no `scope.md`: a small task): purpose, non-goals, deliverable location (an absolute path (no `~`, no relative path)).
 2. `## Completion criteria` (same condition): a numbered list `1.`, `2.`; it carries each criterion's check tag (`[check: command]`, `[check: file]`, `[check: URL]` or `[check: person]`) unchanged. Other tasks use the numbers and tags in `scope.md` as is.
-3. `## Work units`: for each unit, a `### u<n> <name>` heading (`u1`, `u2` …, unique within the plan). L1 calls workers by this ID and the run-log records it as `unit=`.
+3. `## Work units`: for each unit, a `### u<n> <name>` heading (`u1`, `u2` …, unique within the plan).
    - Under it, `- ` lines with the agent (`my-agent:researcher`·`writer`·`coder`), files to read, the files to change (coder) or the result path `<task_dir>/<task-id>/work/…` (writer, researcher), the parallel group and the matching completion criterion number.
    - `- Status: pending`; when rewriting, a unit whose result `## Existing work` keeps as is gets `- Status: done`.
    - Write these three labels exactly; scripts read them by label:
@@ -48,7 +48,7 @@ The file starts with the `# Plan: <task-id>` title and a lead paragraph (the G1-
    - A coder unit that fetches from the network (reference data, a new package) gets one line `- Needs host: <host name>` per host, as a bare DNS name.
    - When rewriting, units you keep or revise keep their old ID; new units get the next unused number. Never reuse the ID of a discarded unit.
    - In the general and research profiles: Do not list the final location as a file to change (L1 copies `work/` results there after G3; scope-guard blocks that write).
-   - A coder's `Files to change` (its test files too, and a folder its coder removes with `rm`, never `git rm`) are inside the task location, never under `<task_dir>/` (scope-guard denies it; the plan cannot be approved).
+   - A coder's `Files to change` (its test files too, and a folder its coder removes with `rm`, never `git rm`) are inside the task location, never under `<task_dir>/`.
    - What a coder unit finds out goes in its final report; a `work/` file is a writer or researcher unit's. Evidence saved during the task gets a `- Evidence file: <task_dir>/<task-id>/work/<name> (criterion <n>, written by L1 or a writer unit)` line, never a coder.
    - List a generated file under the work unit that changes its source.
    - Units in the same parallel group must not change the same files; if they overlap, split them into different groups.
@@ -56,7 +56,7 @@ The file starts with the `# Plan: <task-id>` title and a lead paragraph (the G1-
    - A choice that rests on a `background/` note carries `(background b<n>)`; a unit that needs the note lists it under its files to read. A `Not found` question and each unresearched candidate become `To confirm`.
 4. `## Reference files`: files outside the task folder that agents may read, one per line as `` - `relative path` ``. If there are none, `- none`.
 5. `## Mock-up`: the first line is `Kind: <kind of example>`, then an example of the deliverable. Show the normal case and the exception cases in the scope document, and tag each case with its completion criterion number.
-6. `## Prototype`: `needed` or `not needed` and a one-line reason. `needed` only when a judgment must be made by eye (a screen or document layout). The `Prototype: requested` line in this section is written only by L1.
+6. `## Prototype`: `needed` or `not needed` and a one-line reason. `needed` only when a judgment must be made by eye. The `Prototype: requested` line in this section is written only by L1.
 7. `## Estimate`: the number of subagents; with a workflow, its steps and agents (9 or fewer). Write no expected tokens.
 8. `## Models`: the models and efforts the task's agents run with.
    - The line `Preset: <name>`, then the table `| Agent | Model | Effort | Note |`.
@@ -102,12 +102,13 @@ If `## Revisions` exists, leave it at the very end as is (rule above).
 - Every `[check: command]` criterion and every exception case in the scope gets at least one test.
 - A criterion a test cannot show gets the same `(criterion <n>)` mark on its check command (build, lint) instead.
 - When a unit changes behavior that existing tests assert, list those test files in its `Files to change`.
+- A changed test that pins replaced text or behaviour gets `(base run by L1)` and an `- Evidence file:` line; L1 runs it with `base-run.py`, not the coder.
 - plan-reviewer judges this coverage.
 - A coder unit goes to a later group only when it needs an earlier unit's result, changes a file an earlier unit changes, or the group is full (4 units).
 - In the Execute popup, count only real uncommitted work, not `- Derived:` files.
 - When a work unit adds or renames an agent, skill or hook of a loaded plugin, add a `- Plugin reload: needed (<what>)` line to that unit.
 - A small task (if `plan.md` has the 5-line summary L1 put at the top) is one work unit.
-- Mock-up: the behavior after the change (command output, screen layout, API response).
+- Mock-up: the behavior after the change.
 
 ## When done
 

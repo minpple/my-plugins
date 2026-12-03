@@ -16,6 +16,13 @@ Tasks that change code in a git repository (feature, bug fix, refactoring). The 
 | 4A Verify | verifier judges each criterion from the changed-file map (`accept.md` step 4A) and the `git diff` of its files, `git status --porcelain`, new files and check command results; it reuses the current check record `checks.md` (written by the 3B check script) and otherwise runs the tests and check commands itself (once each per run); a rerun re-judges only the failed and touched criteria; in a docs-only round the 3B or rerun check ran only the unittest files selected for the changed documents, and the verifier judges the touched and failed criteria without running anything for the carried ones (Q48). The second line of `verify.md`, `Run:`, is the round. On 3 FAILs in a row, E. |
 | 4B Review → G3 | reviewer looks at the code review and the definition of done (`review.md`), citing `checks.md` (its narrowed and carried lines in a docs-only round) instead of running the suites again; it starts together with the verifier (`accept.md`). G3 is commit approval ("G3 in the dev profile" below: diff stat and commit message as table rows; the message lists the criterion numbers). |
 
+## Base run (3A Execute)
+
+For a test the plan marks `(base run by L1)`, or each new test of a unit whose report says its change was already in the tree, right after the unit and before Verify: `python3 "${CLAUDE_PLUGIN_ROOT}/l4-tools-guards/scripts/base-run.py" --task "<absolute task folder>" --out "<the unit's evidence file>" --test <absolute test path> -- <the unit's check command narrowed to that file>`.
+
+- Show its printed line. Exit 0 (the tests ran, failing or passing) and exit 1 (time-out, its line written) leave the written block as the evidence for the verifier.
+- On exit 2, fix the call and run it again. On exit 3 (no copy, or the run could not start): E.
+
 ## G3 in the dev profile (commit approval)
 
 The deliverable is a commit, so do this instead of `accept.md` step 4B items 4–6.

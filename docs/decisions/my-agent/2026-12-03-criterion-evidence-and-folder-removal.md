@@ -1,6 +1,7 @@
 # A criterion's evidence is never a report; a coder removes folders with rm
 
 - Status: accepted
+- Superseded in part by 2026-12-04-base-run-evidence-for-pinned-tests.md
 
 ## Context
 

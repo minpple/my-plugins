@@ -15,6 +15,7 @@ L1 owns failure handling. A failure is retried at most once or twice inside the 
 | Merge conflict | "Handling merge conflicts" below |
 | Delegated approval: 5 rounds of the same loop | E before a 6th round |
 | Delegated approval: 3 G3 fix rounds with items still open | E |
+| The person asks about a running background worker | L1 checks once how long ago the worker's output file (the file the host names for the background call) last changed, from its modification time only, and reports it. At 15 minutes or more it asks whether to stop the worker and rerun it as a new call, with `Stop and rerun` recommended; under delegated approval L1 answers it like the other non-gate popups. No output file found: L1 says so and asks nothing more. No monitor, interval check or background wait |
 | Change request during a task | change-requests.md |
 
 - E always goes to the person, also while delegated approval is on. Its choices are `Give direction` / `Change scope` / `Abort`, the fitting one first with `(Recommended)`.
@@ -39,7 +40,7 @@ L1 owns failure handling. A failure is retried at most once or twice inside the 
 
 - The amount is a reference figure and is used for no decision. It is a running total of the session: `/clear` resets it, other work in the same session is included, subagent cost is included (F32), and under a subscription it is not the bill.
 - **Source:** Claude Code computes the session amount from token counts and list prices and gives it only to the status line script. The script reads the `cost_usd` that the person's status line saves per session. Without that value (a cloud session has no status line) it uses tokens times list prices from the session's transcripts.
-- **Record:** `cost:` lines in the run-log (run-log.md), written only by a script; L1 never types a value. The `step` call that opens a phase writes one (the first is the baseline), and the G3 pre-gate call writes one before the G3 popup.
+- **Record:** `cost:` lines in the run-log (run-log.md), written only by a script; L1 never types a value. The `step` call that opens a phase writes one (the first is the baseline), and the G3 pre-gate call writes one before the G3 popup, and the retrospective writes one right before the tally.
 - The task cost is the sum, over sessions, of the last value minus the value when the task started in that session. A value that fell gets `reset=1`.
 - **Use:** one line in the G3 report, "about $N (reference, estimate at list prices)".
 - With no value from either source, no `cost:` line is written, the amount line is left out and the task goes on.
@@ -67,4 +68,4 @@ L1 owns failure handling. A failure is retried at most once or twice inside the 
 
 - **Record:** a `merge:` line with the files, how the conflict was resolved and who resolved it. Verify judges the merged result.
 
-Detail (under `plugins/my-agent/`): `skills/my-agent/SKILL.md`, `l1-orchestration/recorder.md`, `l1-orchestration/gates.md`, `l1-orchestration/unit-copies.md`, `l1-orchestration/phases/plan.md`, `l1-orchestration/phases/build.md`, `l1-orchestration/phases/accept.md`, `l1-orchestration/profiles/dev.md`, `l2-design-judge/agents/architect.md`, `l2-design-judge/agents/plan-reviewer.md`, `l3-workers/agents/explorer.md`, `l4-tools-guards/scripts/run-log.py`, `l4-tools-guards/scripts/pre-gate.py`, `l4-tools-guards/scripts/agent-models.py`, `l4-tools-guards/scripts/worktree.py`, `l4-tools-guards/lib/ma_prices.py`, `l4-tools-guards/lib/prices.json`
+Detail (under `plugins/my-agent/`): `skills/my-agent/SKILL.md`, `l1-orchestration/recorder.md`, `l1-orchestration/retro.md`, `l1-orchestration/gates.md`, `l1-orchestration/unit-copies.md`, `l1-orchestration/phases/plan.md`, `l1-orchestration/phases/build.md`, `l1-orchestration/phases/accept.md`, `l1-orchestration/profiles/dev.md`, `l2-design-judge/agents/architect.md`, `l2-design-judge/agents/plan-reviewer.md`, `l3-workers/agents/explorer.md`, `l4-tools-guards/scripts/run-log.py`, `l4-tools-guards/scripts/pre-gate.py`, `l4-tools-guards/scripts/agent-models.py`, `l4-tools-guards/scripts/worktree.py`, `l4-tools-guards/lib/ma_prices.py`, `l4-tools-guards/lib/prices.json`

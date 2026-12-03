@@ -6,10 +6,12 @@ of `common/` and the listed unit folders under each of the two folders; without 
 `before` takes a snapshot of both folders and every subfolder in them (`records-before.json` in the task folder: path,
 text and mtime of each file, the unit list and its problems); `after` compares the folders with it, without git, reports
 the problems the records step caused and writes `records-step.json` with each file the step wrote or changed in an allowed
-way and its sha256. The allowed changes are a new file (also in a unit or `common/` folder the step creates) and an old
-record's status line (to `superseded (→ <file name>)`). Files under `docs/blueprint/` are never read.
+way and its sha256. The allowed changes are a new file (also in a unit or `common/` folder the step creates) and, in an
+old record, its status line (to `superseded (→ <file name>)`), a `Superseded in part by <file name>` line inserted before
+its first `## ` heading naming a record the step added (once per record), or both. Files under `docs/blueprint/` are never read.
 """
 import datetime
+import difflib
 import hashlib
 import json
 import os
@@ -34,6 +36,7 @@ KINDS = ('next', 'review')
 FILE_NAME = r'[a-z0-9]+(?:-[a-z0-9]+)*\.md'
 STATUS_ANY = re.compile(rf'^- Status: (proposed|accepted|superseded \(→ {FILE_NAME}\))\s*$')
 STATUS_SUPERSEDED = re.compile(rf'^- Status: superseded \(→ ({FILE_NAME})\)\s*$')
+PARTIAL = re.compile(rf'^(?:- )?Superseded in part by ({FILE_NAME})\s*$')
 DATE = re.compile(r'^- Date:')
 TITLE = re.compile(r'^# \S')
 NUMBERED_TITLE = re.compile(r'^# \d+:')
@@ -120,7 +123,8 @@ def read_files(location) -> Dict[str, dict]:
                 q = base / name
                 rel = f'{d}/{q.relative_to(folder).as_posix()}'
                 try:
-                    out[rel] = {'text': q.read_text(encoding='utf-8', errors='replace'), 'mtime': q.stat().st_mtime}
+                    with q.open(encoding='utf-8', errors='replace', newline='') as f:     # keep the line endings
+                        out[rel] = {'text': f.read(), 'mtime': q.stat().st_mtime}
                 except OSError:
                     continue
     return out
@@ -230,6 +234,55 @@ def texts(snapshot_files: Dict[str, dict]) -> Dict[str, str]:
     return {rel: v['text'] for rel, v in snapshot_files.items()}
 
 
+def _record_edit(ol: List[str], nl: List[str]):
+    """How an old record's lines `ol` became `nl`, when only allowed edits were made, else None: `(status, partials)`
+    with `status` the `(line number, text, old index)` of a changed `- Status:` line or None, and `partials` the
+    `(line number, name, already named)` of each `Superseded in part by` line inserted before the first `## ` heading."""
+    head = next((i for i, l in enumerate(ol) if l.startswith('## ')), len(ol))
+    named = {m.group(1) for m in map(PARTIAL.match, ol[:head]) if m}
+    status, partials = None, []
+
+    def take(j1, j2):
+        for j in range(j1, j2):
+            m = PARTIAL.match(nl[j])
+            if not m:
+                return False
+            partials.append((j + 1, m.group(1), m.group(1) in named))
+            named.add(m.group(1))
+        return True
+
+    for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, ol, nl, autojunk=False).get_opcodes():
+        if tag == 'equal':
+            continue
+        if i2 > head or tag == 'delete':
+            return None
+        if tag == 'insert':
+            if not take(j1, j2):
+                return None
+            continue
+        if i2 - i1 != 1 or not ol[i1].startswith('- Status:') or status is not None:
+            return None
+        picked = [j for j in range(j1, j2) if nl[j].startswith('- Status:')]
+        if len(picked) != 1:
+            return None
+        status = (picked[0] + 1, nl[picked[0]], i1)
+        if not take(j1, picked[0]) or not take(picked[0] + 1, j2):
+            return None
+    return status, partials
+
+
+def _bytes_match(old: str, new: str, edit) -> bool:
+    """True when `new` is `old` byte for byte once the edited lines (the changed status line's text, the inserted
+    partial lines) are set aside: a changed line ending or a dropped final newline `splitlines()` hides is a difference."""
+    status, partials = edit
+    ol, nl = old.splitlines(True), new.splitlines(True)
+    drop = {line - 1 for line, _, _ in partials}
+    if status is not None:                         # the status line keeps only its line ending
+        ol[status[2]] = ol[status[2]][len(ol[status[2]].rstrip('\r\n')):]
+        nl[status[0] - 1] = nl[status[0] - 1][len(nl[status[0] - 1].rstrip('\r\n')):]
+    return ol == [l for j, l in enumerate(nl) if j not in drop]
+
+
 def compare(location, snap: dict) -> dict:
     """What changed in the record folders since the snapshot `snap`: files written, allowed changes, problems the
     step caused, problems that were already there, and the sha256 of every file the step wrote or changed."""
@@ -246,7 +299,8 @@ def compare(location, snap: dict) -> dict:
     for rel in sorted(before):
         if rel not in now and rel.endswith('.md'):
             problems.append(f'{rel} was deleted')
-    new_records, new_items, pointers = [], [], []
+    new_records, new_items, pointers, partial_lines = [], [], [], []
+    failed = set()
     for rel in sorted(now):
         d, sub, name = _split(rel)
         if not name.endswith('.md'):
@@ -267,19 +321,27 @@ def compare(location, snap: dict) -> dict:
             if rel == README:
                 problems.append(f'{rel} was changed')
             elif d == DECISIONS_DIR and is_record(rel, units):
-                ol, nl = before[rel].splitlines(), now[rel].splitlines()
-                diffs = [i for i in range(min(len(ol), len(nl))) if ol[i] != nl[i]]
-                if len(ol) == len(nl) and len(diffs) == 1 and ol[diffs[0]].startswith('- Status:') \
-                        and nl[diffs[0]].startswith('- Status:'):
-                    sup = STATUS_SUPERSEDED.match(nl[diffs[0]])
-                    if sup:
-                        pointers.append((rel, diffs[0] + 1, sup.group(1)))
-                        changed.append((rel, 'status line'))
-                    else:
-                        problems.append(f'{rel}:{diffs[0] + 1} the status line was changed to something other than '
-                                        '`superseded (→ <file name>)`')
-                else:
+                edit = _record_edit(before[rel].splitlines(), now[rel].splitlines())
+                if edit is not None and edit != (None, []) and not _bytes_match(before[rel], now[rel], edit):
+                    edit = None
+                if edit is None or edit == (None, []):
                     problems.append(f'{rel} an existing record was changed beyond its status line')
+                else:
+                    status, partials = edit
+                    if status is not None:
+                        line, text, _ = status
+                        sup = STATUS_SUPERSEDED.match(text)
+                        if sup:
+                            pointers.append((rel, line, sup.group(1)))
+                            changed.append((rel, 'status line'))
+                        else:
+                            problems.append(f'{rel}:{line} the status line was changed to something other than '
+                                            '`superseded (→ <file name>)`')
+                            failed.add(rel)
+                    if partials:
+                        changed.append((rel, 'superseded in part'))
+                    for line, name, dup in partials:
+                        partial_lines.append((rel, line, name, dup))
             elif d == BACKLOG_DIR and is_record(rel, units):
                 problems.append(f'{rel} an existing item was changed')
             else:
@@ -288,8 +350,17 @@ def compare(location, snap: dict) -> dict:
     for rel, line, target in pointers:
         if target not in added:
             problems.append(f'{rel}:{line} `superseded (→ {target})` names {target}, not a record the step added')
-        else:
-            step[rel] = _sha(now[rel])                     # exempt only a pointer that passed the check
+            failed.add(rel)
+    for rel, line, name, dup in partial_lines:
+        if dup:
+            problems.append(f'{rel}:{line} already names {name}')
+            failed.add(rel)
+        elif name not in added:
+            problems.append(f'{rel}:{line} `Superseded in part by {name}` names {name}, not a record the step added')
+            failed.add(rel)
+    for rel in {r for r, _, _ in pointers} | {r for r, _, _, _ in partial_lines}:
+        if rel not in failed:
+            step[rel] = _sha(now[rel])                     # exempt only a pointer or line that passed the check
     old_still = [p for p in now_problems if p in old]
     problems.extend(p for p in now_problems if p not in old)
     return {'wrote': wrote, 'changed': changed, 'problems': problems, 'old': old_still, 'step': step,
@@ -322,7 +393,8 @@ def exempt(location, task_dir) -> Dict[Path, Optional[float]]:
     for rel, sha in (step.get('files') or {}).items():
         p = Path(location) / rel
         try:
-            current = _sha(p.read_text(encoding='utf-8', errors='replace'))
+            with p.open(encoding='utf-8', errors='replace', newline='') as f:
+                current = _sha(f.read())
         except OSError:
             continue
         if current != sha:

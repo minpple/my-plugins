@@ -1222,7 +1222,7 @@ class SkillMdTest(unittest.TestCase):
     def test_cost_row_baseline_and_moments(self):
         row = next(l for l in self.recorder.splitlines() if l.startswith('|') and 'run-log.py" cost' in l)
         for word in ('baseline=1', '`pre-gate.py --gate G3` writes it before the G3 popup', '`n=2A`',
-                     '`n=3A` (also Back to Execute)', '`n=4A`', 'L1 runs no separate `cost` command'):
+                     '`n=3A` (also Back to Execute)', '`n=4A`', 'only at retro.md "Retrospective" item 1'):
             self.assertIn(word, row, word)
         self.assertNotIn('Right before the G3 popup', row)
 

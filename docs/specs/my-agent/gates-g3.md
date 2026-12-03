@@ -51,8 +51,9 @@ Part of gates.md. At G3 the person takes the deliverable (Accept, in the dev pro
 - **The transcript check:** the session transcript, which Claude Code writes, must show the popup call, the person's answer to it, no later G3 popup and no commit attempt after the answer.
 - **Qualifying commit:** `git commit` with `-m` options only, as one simple command without substitution.
 - **One answer, one commit:** the first commit attempt after the answer uses it up, allowed or asked.
-- **Still asked (on Claude Code):** every `git push`; a commit under delegated approval (no popup answer exists); a second commit; a commit after `Rework`, `Abort` or a typed answer that is no take label; a subagent's commit; any other commit form. Under `bypassPermissions` the commit is denied.
+- **Still asked (on Claude Code):** every `git push`; a commit after a G3 that L1 answered under delegated approval (no popup answer exists); a second commit; a commit after `Rework`, `Abort` or a typed answer that is no take label; a subagent's commit; any other commit form. Under `bypassPermissions` the commit is denied.
 - **Failure is an ask:** an unreadable record, an unconfirming transcript or an error inside the check makes the commit ask, never block or allow. The git guard and the freshness check judge the allowed commit too.
+- **Unprobed dependence:** the host's permission mode may resolve that `ask` without showing the person a dialog; the guard cannot tell.
 - **Record deny for the G3 answer:** only `g3-answer.py` and the guard's use-up step write `g3-answer.json`. `verdict-fresh-check.py` and `scope-guard.py` deny, for the main session and every subagent, a write of the file and a run of the hook by hand. While an answer is unused, a Bash command whose write targets cannot be told is denied too (`git add` and the commit itself pass).
 - **Hosts:** Claude Code only. On Codex and Antigravity the permission guard asks about the first commit after the G3 answer like any other commit, and neither reads nor uses up the G3 record (hosts.md). It depends on Claude Code letting a hook `allow` skip the dialog (security.md).
 

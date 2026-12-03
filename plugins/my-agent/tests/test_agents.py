@@ -81,10 +81,11 @@ class AgentsTest(unittest.TestCase):
         self.assertIn('Stop every process you start', coder)
         self.assertIn('Use no port from 8765 to 8775', coder)
         self.assertIn('Write no shared state outside your worktree', coder)
-        for s in ('`Worktree: <path>`', '`cd <path> && <command>`', 'write nothing in the task location itself',
+        for s in ('`Worktree: <path>`', "the copy's absolute paths (no `cd`)", 'write nothing in the task location itself',
                   'names a task-location path at the same path under the copy',
                   '`Not run in copy: <command> (<missing>)`'):
             self.assertIn(s, coder)
+        self.assertNotIn('cd <path> &&', coder)
 
     def test_coder_has_no_result_path(self):
         coder = (REPO / 'l3-workers' / 'agents' / 'coder.md').read_text(encoding='utf-8')

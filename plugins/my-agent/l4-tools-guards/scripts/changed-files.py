@@ -18,7 +18,9 @@ documents; never `current`), or `stale (kept record <id> missing)`. A checks pro
 Files: in the dev profile with a git task location, `git diff --name-only HEAD` plus the untracked files, without the
 task records folder; otherwise the files under <task folder>/work/ and deliverable/, plus each file a unit lists under
 `Files to change` that exists in the task location (code a coder changed in place where git cannot list it).
-A file maps to every plan unit that names it (`Files to change`, or any backticked path of the unit outside git; in git a path
+A file maps to every plan unit that names it (`Files to change`, or any backticked path of the unit outside git; the
+backticked files of a `Scope change: u<n> …` line under `## Approval` count as named by each plan unit `u<n>` it names, and
+a line naming no plan unit adds nothing; in git a path
 is made relative to the git root first: an absolute path, a `./` prefix and a task location below the root); a file
 no unit names is `unmapped`, a shared test helper or `ma_schema.py` is `shared`; both have the criteria `all`.
 The criteria come from the units that name the file only: a criterion that also leans on a file of another unit is
@@ -51,6 +53,7 @@ from ma_checks import file_fp  # noqa: E402
 
 PLUGIN_PREFIX = re.compile(r'^plugins/[^/]+/')
 BACKTICKED = re.compile(r'`([^`\s]+)`')
+UNIT_WORD = re.compile(r'(?<![\w/.-])(u\d+)(?![\w/-])(?!\.\w)')
 
 
 def say(text: str, code: int) -> int:
@@ -84,7 +87,15 @@ def unit_paths(plan: str) -> list:
             paths[current] = []
         elif current:
             paths[current] += BACKTICKED.findall(line)
-    return [(uid, u['criteria'], u['files'], paths.get(uid, [])) for uid, u in details.items()]
+    named = {uid: list(u['files']) for uid, u in details.items()}
+    for line in ma_schema.section_lines(plan, 'Approval') or []:   # `Scope change: u<n> also changes `<file>`: …`
+        if 'Scope change:' not in line:
+            continue
+        files = BACKTICKED.findall(line)
+        for uid in set(UNIT_WORD.findall(BACKTICKED.sub(' ', line))) & set(details):
+            named[uid] += [f for f in files if f not in named[uid]]
+            paths[uid] = paths.get(uid, []) + [f for f in files if f not in paths.get(uid, [])]
+    return [(uid, u['criteria'], named[uid], paths.get(uid, [])) for uid, u in details.items()]
 
 
 def shared(path: str) -> bool:

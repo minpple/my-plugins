@@ -1063,6 +1063,51 @@ class RequestFileTest(CreateBase):
         r = self.refused()   # neither
         self.assertIn('--request', r.stderr)
 
+    def data_request_file(self, text='do it\n'):
+        self.data.mkdir(parents=True, exist_ok=True)
+        path = self.data / 'request.txt'
+        path.write_text(text, encoding='utf-8')
+        return path
+
+    def test_request_file_in_data_folder_removed_after_create(self):
+        path = self.data_request_file()
+        r = self.create_from('--request-file', str(path))
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertFalse(path.exists())
+        self.assertIn(f'request file: removed {path}', r.stdout)
+        self.assertLess(r.stdout.index('written:'), r.stdout.index('request file: removed'))
+
+    def test_request_file_in_data_folder_kept_on_refusal(self):
+        path = self.data_request_file()
+        r = self.create_from('--request-file', str(path), slug='Bad Slug')
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertTrue(path.exists())
+        r = self.create_from('--request-file', str(path))
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        path = self.data_request_file()
+        r = self.create_from('--request-file', str(path), slug='second-task')   # .active exists now
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertTrue(path.exists())
+
+    def test_request_file_outside_data_folder_kept(self):
+        path = self.request_file('do it\n')
+        r = self.create_from('--request-file', str(path))
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertTrue(path.exists())
+        self.assertNotIn('request file:', r.stdout)
+
+    def test_missing_request_file_removes_nothing(self):   # pins current behaviour
+        self.data.mkdir(parents=True, exist_ok=True)
+        before = snapshot(self.data)
+        r = self.create_from('--request-file', str(self.data / 'request.txt'))
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertEqual(snapshot(self.data), before)
+
+    def test_new_task_says_request_file_removed(self):
+        text = (Path(SCRIPT).parents[2] / 'l1-orchestration' / 'new-task.md').read_text(encoding='utf-8')
+        item = next(x for x in text.splitlines() if x.startswith('6. '))
+        self.assertIn('After a successful create the call removes that file; a failed call leaves it.', item)
+
 
 class RefuseTest(CreateBase):
     def assertRefused(self, code, *args, **kw):

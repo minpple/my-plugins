@@ -227,21 +227,48 @@ def _read_line(text):
 
 
 def _fence_commands(lines) -> list:
-    """The commands of a fenced block's lines: each non-empty line not starting with `#`, a line ending in `\\` joined with
-    the next."""
-    out, parts = [], []
-    for raw in lines:
+    """The commands of a fenced block's lines, given as (line number, text): each non-empty line not starting with `#`, a
+    line ending in `\\` joined with the next. Returns [(number of the command's first line, command)]."""
+    out, parts, first = [], [], None
+    for n, raw in lines:
         s = raw.strip()
         if not parts and (not s or s.startswith('#')):
             continue
+        if not parts:
+            first = n
         cont = s.endswith('\\')
         parts.append(s[:-1].strip() if cont else s)
         if not cont:
-            out.append(' '.join(p for p in parts if p))
+            out.append((first, ' '.join(p for p in parts if p)))
             parts = []
     if parts:
-        out.append(' '.join(p for p in parts if p))
-    return [c for c in out if c]
+        out.append((first, ' '.join(p for p in parts if p)))
+    return [(n, c) for n, c in out if c]
+
+
+def _numbered(text, name):
+    """[(line number in `text`, line)] under the first `## <name>` heading, as `ma_schema.section_lines` reads it."""
+    out, inside = [], False
+    for n, line in enumerate((text or '').splitlines(), 1):
+        heading = ma_schema.heading_name(line)
+        if heading is not None:
+            if inside:
+                break
+            inside = heading == name
+            continue
+        if inside:
+            out.append((n, line))
+    return out
+
+
+def _refusal(command):
+    """Why a listed command is not run, or None: it starts with `cd ` or has `...` or `…` as a word of its own."""
+    if command.startswith('cd '):
+        return 'starts with cd'
+    for placeholder in ('...', '…'):
+        if placeholder in command.split():
+            return f'holds the placeholder {placeholder}'
+    return None
 
 
 def _fence_closes(line, fence) -> bool:
@@ -249,21 +276,26 @@ def _fence_closes(line, fence) -> bool:
     return bool(m) and m.group(1)[0] == fence[0] and len(m.group(1)) >= fence[1]
 
 
-def unit_commands(plan_text):
-    """([(unit id, command, folder text or None)], [(prose span, unit id)], [unit id with an unclosed fence]) from the
-    units' `- Check commands…:` parts: the first backticked span of the key line and of each nested `  - ` bullet is a
-    command, a later span is prose (not run), and a fenced block under the key is read line by line (`_fence_commands`).
-    A fence not closed before the next unit heading or the end of the section gives no command."""
-    items, prose, unclosed = [], [], []
+def _read_units(plan_text):
+    """(items, prose, unclosed, refused) of `unit_commands`, with the commands it leaves out as (command, `plan.md`, line
+    number, reason)."""
+    items, prose, unclosed, refused = [], [], [], []
     uid, in_check, fence = None, False, None   # fence: [char, length, lines, was it under the check-commands key]
 
-    def add(text):
+    def keep(command, folder, n):
+        why = _refusal(command)
+        if why:
+            refused.append((command, 'plan.md', n, why))
+        else:
+            items.append((uid, command, folder))
+
+    def add(text, n):
         read = _read_line(text)
         if read:
-            items.append((uid, read[0], read[1]))
+            keep(read[0], read[1], n)
             prose.extend((span, uid) for span in read[2])
 
-    for line in ma_schema.section_lines(plan_text, 'Work units') or []:
+    for n, line in _numbered(plan_text, 'Work units'):
         head = ma_schema.UNIT_HEAD.match(line)
         if head:
             if fence is not None and fence[3]:
@@ -275,10 +307,11 @@ def unit_commands(plan_text):
         if fence is not None:
             if _fence_closes(line, fence):
                 if fence[3]:
-                    items.extend((uid, c, None) for c in _fence_commands(fence[2]))
+                    for cn, c in _fence_commands(fence[2]):
+                        keep(c, None, cn)
                 fence = None
             else:
-                fence[2].append(line)
+                fence[2].append((n, line))
             continue
         opened = FENCE_OPEN.match(line)
         if opened:
@@ -288,31 +321,46 @@ def unit_commands(plan_text):
         key = CHECK_KEY.match(line) if top else None
         if key:
             in_check = True
-            add(key.group(1))
+            add(key.group(1), n)
         elif top and ma_schema.UNIT_KEY.match(line):
             in_check = False
         elif in_check:
             bullet = re.match(r'\s+-\s+(.*)$', line)
             if bullet:
-                add(bullet.group(1))
+                add(bullet.group(1), n)
     if fence is not None and fence[3]:
         unclosed.append(uid)
-    return items, prose, unclosed
+    return items, prose, unclosed, refused
 
 
-def explore_commands(explore_text):
-    """([(command, seconds or None, folder text or None)], [(prose span, 'explore')], ['explore' when a fence is unclosed])
-    from `## Check commands`: the first backticked span of each `- ` line is a command (with the first `(<n> s)` duration
-    after it), a later span is prose, and a fenced block is read line by line. A fence not closed before the end of the
-    section gives no command."""
-    items, prose, fence = [], [], None
-    for line in ma_schema.section_lines(explore_text, 'Check commands') or []:
+def unit_commands(plan_text):
+    """([(unit id, command, folder text or None)], [(prose span, unit id)], [unit id with an unclosed fence]) from the
+    units' `- Check commands…:` parts: the first backticked span of the key line and of each nested `  - ` bullet is a
+    command, a later span is prose (not run), and a fenced block under the key is read line by line (`_fence_commands`).
+    A fence not closed before the next unit heading or the end of the section gives no command. A command that
+    `_refusal` names is left out."""
+    return _read_units(plan_text)[:3]
+
+
+def _read_explore(explore_text):
+    """(items, prose, unclosed, refused) of `explore_commands`; refused as in `_read_units`, the file `explore.md`."""
+    items, prose, refused, fence = [], [], [], None
+
+    def keep(command, seconds, folder, n):
+        why = _refusal(command)
+        if why:
+            refused.append((command, 'explore.md', n, why))
+        else:
+            items.append((command, seconds, folder))
+
+    for n, line in _numbered(explore_text, 'Check commands'):
         if fence is not None:
             if _fence_closes(line, fence):
-                items.extend((c, None, None) for c in _fence_commands(fence[2]))
+                for cn, c in _fence_commands(fence[2]):
+                    keep(c, None, None, cn)
                 fence = None
             else:
-                fence[2].append(line)
+                fence[2].append((n, line))
             continue
         opened = FENCE_OPEN.match(line)
         if opened:
@@ -320,16 +368,25 @@ def explore_commands(explore_text):
         elif line.startswith('- '):
             read = _read_line(line[2:])
             if read:
-                items.append((read[0], read[3], read[1]))
+                keep(read[0], read[3], read[1], n)
                 prose.extend((span, 'explore') for span in read[2])
-    return items, prose, ['explore'] if fence is not None else []
+    return items, prose, ['explore'] if fence is not None else [], refused
+
+
+def explore_commands(explore_text):
+    """([(command, seconds or None, folder text or None)], [(prose span, 'explore')], ['explore' when a fence is unclosed])
+    from `## Check commands`: the first backticked span of each `- ` line is a command (with the first `(<n> s)` duration
+    after it), a later span is prose, and a fenced block is read line by line. A fence not closed before the end of the
+    section gives no command. A command that `_refusal` names is left out."""
+    return _read_explore(explore_text)[:3]
 
 
 def reading_notes(plan_text, explore_text) -> dict:
-    """What the script prints about the reading: {'prose': [(span, source)], 'unclosed': [source]}."""
-    _i, prose, unclosed = unit_commands(plan_text)
-    _j, more, open_explore = explore_commands(explore_text)
-    return {'prose': prose + more, 'unclosed': unclosed + open_explore}
+    """What the script prints about the reading: {'prose': [(span, source)], 'unclosed': [source], 'refused': [(command,
+    file, line number, reason)]} (the commands left out for a leading `cd ` or a `...`/`…` word)."""
+    _i, prose, unclosed, refused = _read_units(plan_text)
+    _j, more, open_explore, more_refused = _read_explore(explore_text)
+    return {'prose': prose + more, 'unclosed': unclosed + open_explore, 'refused': refused + more_refused}
 
 
 def resolve_folder(location, raw):
@@ -483,7 +540,7 @@ def notes_for(task: Path, profile, plan_text, strict=False) -> dict:
     """`reading_notes` of a task folder (the prose spans and unclosed fences the script prints); empty when the script does
     not apply."""
     if not applies(profile, plan_text):
-        return {'prose': [], 'unclosed': []}
+        return {'prose': [], 'unclosed': [], 'refused': []}
     return reading_notes(plan_text, _read(task / 'explore.md', strict))
 
 

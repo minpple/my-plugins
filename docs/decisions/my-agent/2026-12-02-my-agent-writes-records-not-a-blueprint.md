@@ -2,6 +2,7 @@
 
 - Status: accepted
 - Superseded in part by 2026-12-03-date-names-and-unit-folders-replace-numbered-records.md
+- Superseded in part by 2026-12-04-records-step-adds-partial-supersede-line.md
 
 ## Context
 
