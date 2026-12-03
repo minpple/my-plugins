@@ -6,7 +6,7 @@ A Claude Code plugin marketplace by minpple.
 
 | Plugin | Version | Description |
 |---|---|---|
-| `my-agent` | 0.43.0 | Multi-agent task skill with human approval (HITL): plan → execute → verify → review |
+| `my-agent` | 0.44.0 | Multi-agent task skill with human approval (HITL): plan → execute → verify → review |
 | `my-scaffold` | 0.3.0 | Skill that sets up a project's Claude Code working structure: CLAUDE.md, `.claude/rules`, specs, decisions, backlog, ref sources, library and tests (`/my-scaffold`) |
 
 ## Requirements
