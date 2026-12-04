@@ -1,7 +1,7 @@
 """Write run-log lines in the format of docs/specs/my-agent/run-log.md: `<YYYY-MM-DD HH:MM:SS> <kind>: <key=value ...>`.
 
 A value is double-quoted when it is empty or has whitespace, `"`, `'` or `\\`; inside the quotes
-`\\` → `\\\\` and `"` → `\\"`. Newlines become one space. The monitor reads lines with shlex.
+`\\` → `\\\\` and `"` → `\\"`. Newlines become one space. Readers split lines with shlex.
 """
 from datetime import datetime
 from pathlib import Path
@@ -61,7 +61,7 @@ def log_guard(active, *values) -> None:
 
 
 def parse_line(text: str):
-    """(kind, fields) of a run-log line, or None; the monitor reads with the same ma_schema.split_line."""
+    """(kind, fields) of a run-log line, or None; `read` and the gate-report and subagent-log code use the same ma_schema.split_line."""
     parsed = ma_schema.split_line(text)
     return parsed[1:] if parsed else None
 

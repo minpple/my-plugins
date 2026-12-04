@@ -100,7 +100,7 @@ class HostsTest(unittest.TestCase):
         row = self.find('`/my-agent`')
         self.assertEqual(row[1], 'the skill `my-agent:my-agent`')
         self.assertIn('Codex lists it from `skills/my-agent/SKILL.md`', row[2])
-        self.assertIn('`my-agent:monitor`', row[2])
+        self.assertNotIn('my-agent:monitor', row[2])
 
     def test_plugin_root_row_names_the_session_line(self):
         row = self.find('`${CLAUDE_PLUGIN_ROOT}`')
@@ -140,16 +140,19 @@ class HostsTest(unittest.TestCase):
 
     def test_intake_codex_agents_row(self):
         row = self.find('Intake item 9')
+        self.assertEqual(row[0], 'Intake item 9 (Record)')
         self.assertEqual(row[1], 'item 9, then the Codex agents check')
         note = row[2]
+        self.assertTrue(note.startswith('After the create call, run '))
         self.assertIn('build-codex.py --check-agents', note)
         self.assertIn('build-codex.py --install-agents', note)
-        self.assertIn('beyond its 7-line limit', note)   # the Intake report limit (new-task.md item 11)
+        self.assertIn('beyond its 7-line limit', note)   # the Intake report limit (new-task.md item 10)
         self.assertIn('`Install (Recommended)` / `Skip`', note)
         self.assertIn('This popup goes to the person: L1 never answers it, also under delegated approval.', note)
         self.assertNotIn('item 1\u20135', note)
         self.assertIn('Its popup is recorded after the create call as `run-log.py` ask/answer lines (the create call already wrote Intake\'s lines); the check line itself is not a run-log line.', note)
-        self.assertNotIn('recorded in item 10', note)
+        self.assertNotIn('recorded in item 9', note)
+        self.assertNotIn('monitor', note)
         self.assertIn('New agents show in a new Codex session.', note)
         self.assertIn('Codex agents: installed 10 (<version>)', note)
 
@@ -168,8 +171,9 @@ class HostsTest(unittest.TestCase):
         for text in ('header, id, question and options of label and description', 'Plan mode',
                      '`default_mode_request_user_input`', '`codex features enable default_mode_request_user_input`',
                      'new Codex session', '`request_user_input_async` is not used', 'plain text',
-                     'no question in chat text', 'G2 `ask` line'):
+                     'no question in chat text'):
             self.assertIn(text, note)
+        self.assertNotIn('G2 `ask` line', note)
         self.assertNotIn('Both Codex tools', note)
         self.assertNotRegex(note, r'request_user_input_async[^.]*shows the choices')
 
@@ -208,7 +212,7 @@ class HostsTest(unittest.TestCase):
                      'not a run-log line'):
             self.assertIn(text, note)
         rows_in_order = list(rows())
-        self.assertLess(rows_in_order.index(row[0]), rows_in_order.index('Intake item 9 (Monitor)'))
+        self.assertLess(rows_in_order.index(row[0]), rows_in_order.index('Intake item 9 (Record)'))
 
     def test_g2_row_describes_the_codex_flow(self):
         row = self.find('G2 permission dialog')
@@ -233,9 +237,10 @@ class HostsTest(unittest.TestCase):
 
     def test_rows_present(self):
         for word in ('AskUserQuestion', '`Workflow`', '`SendMessage`', 'hand-back', '`Bash`', 'WebFetch',
-                     'CLAUDE_CODE_SESSION_ID', 'G2', '/my-agent:monitor', '.claude/worktrees', 'isolation',
+                     'CLAUDE_CODE_SESSION_ID', 'G2', '.claude/worktrees', 'isolation',
                      'run_in_background'):
             self.find(word)
+        self.assertNotIn('monitor', HOSTS.read_text(encoding='utf-8'))
         self.assertNotRegex(HOSTS.read_text(encoding='utf-8'), re.compile('/Users/|/home/'))
 
 

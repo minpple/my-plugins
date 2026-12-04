@@ -40,7 +40,7 @@ def snapshot_skills(args, out: Path):
     home = codex_home(args)
     parts = (args.cache or 'my-plugins/my-agent').split('/')
     descs = my_agent_descriptions(home, *(parts if len(parts) == 2 and all(parts) else ['my-plugins', 'my-agent']))
-    skills = {'root': descs['root'], 'monitor': descs['monitor']}
+    skills = {'root': descs['root']}
     names, lines, total = [], [], 0
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / 'prompt-input.txt'
@@ -140,8 +140,6 @@ def check_install(args) -> int:
         problems.append('skills evidence is not from a hard source')
     skills = folder / 'skills-list.txt'
     listed = [l.strip() for l in skills.read_text(encoding='utf-8').splitlines() if l.strip()] if skills.is_file() else []
-    if listed.count('my-agent:monitor') != 1:
-        problems.append(f'skills-list.txt holds my-agent:monitor {listed.count("my-agent:monitor")} time(s), not exactly once')
     if listed.count('my-agent:my-agent') != 1:
         problems.append(f'skills-list.txt holds my-agent:my-agent {listed.count("my-agent:my-agent")} time(s), not exactly once')
     cached = folder / 'cache' / version / 'codex-plugin.json' if version else None
@@ -160,7 +158,7 @@ def check_install(args) -> int:
     for problem in problems:
         print(problem)
     if not problems:
-        print('listed: my-agent:my-agent, my-agent:monitor')
+        print('listed: my-agent:my-agent')
     return 1 if problems else 0
 
 
@@ -314,14 +312,14 @@ def frontmatter_description(path: Path):
 
 
 def my_agent_descriptions(codex: Path, market: str = 'my-plugins', plugin: str = 'my-agent') -> dict:
-    """Frontmatter descriptions of my-agent's root skill and monitor in the installed copies (every version)."""
+    """Frontmatter descriptions of my-agent's root skill in the installed copies (every version)."""
     base = codex / 'plugins' / 'cache' / market / plugin
-    out = {'root': [], 'monitor': []}
+    out = {'root': []}
     for version in sorted(p for p in base.glob('*') if p.is_dir()) if base.is_dir() else []:
-        for key, rels in (('root', ('skills/my-agent/SKILL.md', 'SKILL.md')), ('monitor', ('skills/monitor/SKILL.md',))):
-            desc = next((d for d in (frontmatter_description(version / rel) for rel in rels) if d), None)
-            if desc:
-                out[key].append(desc)
+        desc = next((d for d in (frontmatter_description(version / rel)
+                                 for rel in ('skills/my-agent/SKILL.md', 'SKILL.md')) if d), None)
+        if desc:
+            out['root'].append(desc)
     return out
 
 

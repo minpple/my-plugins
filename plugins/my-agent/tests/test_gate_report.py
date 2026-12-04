@@ -69,9 +69,9 @@ class GateReportTest(unittest.TestCase):
                                           ['2', 'G1-A', 'Scope confirmation', 'Confirm', 'Confirm', 'yes', '']])
 
     def test_old_ask_without_rec(self):
-        out = self.tally('2026-10-26 23:00:00 ask: gate=Q q="Open the monitor"',
+        out = self.tally('2026-10-26 23:00:00 ask: gate=Q q="Open the page"',
                          '2026-10-26 23:01:00 answer: gate=Q choice=Separate')
-        self.assertEqual(self.rows(out), [['1', 'Q', 'Open the monitor', '(not recorded)', 'Separate', 'unknown', '']])
+        self.assertEqual(self.rows(out), [['1', 'Q', 'Open the page', '(not recorded)', 'Separate', 'unknown', '']])
 
     def test_rec_dash_and_other(self):
         out = self.tally('2026-10-26 23:00:00 ask: gate=Q q="Location" rec=-',
@@ -632,8 +632,7 @@ class GateReportTest(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(self.rows(r.stdout), [['1', 'G1-B', 'Approve the plan?', '(not recorded)', 'Approve', 'unknown', '']])
 
-    def test_new_fields_keep_the_monitor_parsing(self):
-        from helpers import events
+    def test_new_fields_keep_the_line_parsing(self):
         r = run_script(L4 / 'scripts' / 'run-log.py', 'ask', 'gate=G3', 'q=Commit approval', 'rec=Commit', '--cwd', str(self.proj),
                        env=self.env)
         self.assertEqual(r.returncode, 0, r.stderr)
@@ -642,7 +641,23 @@ class GateReportTest(unittest.TestCase):
         last = (self.task / 'run-log.md').read_text(encoding='utf-8').splitlines()
         self.assertEqual(parse(last[0])['rec'], 'Commit')
         self.assertEqual(parse(last[-1])['other'], '1')
-        self.assertEqual(events(self.task).answered['G3'], 'Commit')
+        answers = [(k, f) for k, f in ma_logline.read(self.task / 'run-log.md') if k == 'answer']
+        self.assertEqual((answers[-1][1]['gate'], answers[-1][1]['choice']), ('G3', 'Commit'))
+
+    def test_run_log_from_before_the_removal_is_read(self):
+        """A run-log written before the removal (today's line format) is read as it is."""
+        lines = ['2026-11-27 23:00:00 step: n=1A name=Intake rev=0 session=s1',
+                 '2026-11-27 23:00:01 cost: session=s1 usd=1.00 baseline=1',
+                 '2026-11-27 23:05:00 call: agent=my-agent:coder model=sonnet',
+                 '2026-11-27 23:05:01 start: agent=my-agent:coder id=c1 configured=sonnet effort=low unit=u1',
+                 '2026-11-27 23:09:00 stop: id=c1 tokens=1200 result=DONE end=ok',
+                 '2026-11-27 23:10:00 ask: gate=G3 q="Commit approval" rec=Commit',
+                 '2026-11-27 23:11:00 answer: gate=G3 choice=Commit',
+                 '2026-11-27 23:12:00 cost: session=s1 usd=2.50']
+        out = self.tally(*lines)
+        self.assertEqual(self.rows(out)[0], ['1', 'G3', 'Commit approval', 'Commit', 'Commit', 'yes', ''])
+        self.assertIn('| 23:00–23:12 | 1A Intake | 1.50 | 1,200 |', out)
+        self.assertEqual(len(ma_logline.read(self.task / 'run-log.md')), len(lines))
 
     def test_copy_makes_folder_and_numbers_names(self):
         (self.task / 'gate-report.md').write_text('# Gate report\n', encoding='utf-8')

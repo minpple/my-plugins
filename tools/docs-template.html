@@ -242,7 +242,7 @@ function summary(id) {
   const a = agentById[id];
   return a ? `${a.model} · ${a.effort}` : '';
 }
-// Same letters as STEP_CODE in plugins/my-agent/monitor/web/index.html; change both together.
+// Same letters as `ma_schema.STEP_IDS` (`tests/test_step_labels.py` checks both).
 const STEP_CODE = {'1':'1A','2':'1B','3':'2A','4':'2B','5':'3A','6':'3B','7':'4A','8':'4B'};
 const stepCode = n => STEP_CODE[n] || n;
 const stepLetter = n => STEP_CODE[n] ? STEP_CODE[n].slice(1) : n;
@@ -399,7 +399,7 @@ function l4Detail(c) {
   if (c.id === 'scripts') {
     const list = xs => `<div class="tbl"><table><tbody>${xs.map(s => `<tr><td class="mono" style="white-space:nowrap">${esc(s.name)}</td><td>${esc(s.doc)}</td></tr>`).join('')}</tbody></table></div>`;
     return `<div class="panel"><div class="dhead"><span class="badge lv">L4</span><h1>scripts</h1></div><p class="desc">${esc(c.sub)} · <code>l4-tools-guards/scripts/</code></p>${list(L.scripts)}</div>
-      <div class="panel"><h2>Shared library <small>l4-tools-guards/lib/ — used by hooks, scripts and the monitor</small></h2>${list(L.lib)}</div>`;
+      <div class="panel"><h2>Shared library <small>l4-tools-guards/lib/ — used by hooks and scripts</small></h2>${list(L.lib)}</div>`;
   }
   const head = `<tr><th>Agent</th>${L.tools.map(t => `<th>${esc(t)}</th>`).join('')}<th>Agent</th></tr>`;
   const rows = D.agents.map(a => `<tr><td><a href="#levels/${a.id}">${a.call}</a></td>${L.tools.map(t => a.tools.includes(t) ? '<td class="yes">●</td>' : '<td class="nope">·</td>').join('')}<td class="nope">·</td></tr>`).join('');
@@ -465,7 +465,7 @@ function viewArtifacts(id) {
 /* ---------- shared words ---------- */
 function viewVocab() {
   return `<h1 class="page">Shared words and shapes</h1>
-  <p class="lede">The words hooks, scripts and the monitor parse — verdict lines, status values, gate names, run-log line shape, plan.md markers. They live in one place, <code>l4-tools-guards/lib/ma_schema.py</code>, and <code>test_schema.py</code> checks that each agent definition still spells them.</p>
+  <p class="lede">The words hooks and scripts parse — verdict lines, status values, gate names, run-log line shape, plan.md markers. They live in one place, <code>l4-tools-guards/lib/ma_schema.py</code>, and <code>test_schema.py</code> checks that each agent definition still spells them.</p>
   ${D.vocab.map(g => `<section class="panel"><h2>${esc(g.title)}</h2><div class="tbl"><table><thead><tr><th>Name</th><th>Value</th><th>Note</th></tr></thead><tbody>
     ${g.items.map(i => `<tr><td class="mono" style="white-space:nowrap">${esc(i.name)}</td><td><code>${esc(i.value)}</code></td><td>${esc(i.note)}</td></tr>`).join('')}</tbody></table></div></section>`).join('')}`;
 }

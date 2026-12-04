@@ -391,11 +391,11 @@ class SkillMdTest(unittest.TestCase):
         self.assertNotIn('does not ask', three)
         for text in ('Without a flag, the Router picks one from the request by the rules below and asks',
                      '`<profile> (Recommended)`', 'no `dev` outside a git repository',
-                     'the reason for the pick in one line', 'item 10 writes a `profile` line'):
+                     'the reason for the pick in one line', 'item 9 writes a `profile` line'):
             self.assertIn(text, three, text)
-        ten = self.intake_item(10)
-        self.assertIn("picked another profile than the Router's (item 3)", ten)
-        self.assertIn("from=<Router's pick> to=<choice> back=- archive=-", ten)
+        nine = self.intake_item(9)
+        self.assertIn("picked another profile than the Router's (item 3)", nine)
+        self.assertIn("from=<Router's pick> to=<choice> back=- archive=-", nine)
         row = next(l for l in self.recorder.splitlines() if l.startswith('| Profile change at the first gate'))
         self.assertIn("at Intake, a profile other than the Router's pick (`back=- archive=-`)", row)
         self.assertIn('run-log.py" profile from=<old> to=<new>', row)
@@ -815,7 +815,7 @@ class SkillMdTest(unittest.TestCase):
         self.assertLess(intake.index(path), intake.index('intake.py" create'))
         four = next(l for l in self.section('## continue', None, self.resume).splitlines() if l.startswith('4. '))
         self.assertIn(path, four)
-        self.assertIn('monitor-up.py" --data-dir "<data folder>" --task-dir "<task_dir>"', four)
+        self.assertNotIn('monitor-up.py', four)
 
     def test_inline_role_rule(self):
         """The Inline role bullet sits in the core rules and names the folders, the line and the no-run case."""
@@ -835,8 +835,7 @@ class SkillMdTest(unittest.TestCase):
             self.assertIn(word, rules, word)
 
     # --- data folder ---
-    DATA_SCRIPTS = ('run-log', 'usage-snapshot', 'gate-report', 'feedback', 'monitor-up', 'open-html', 'intake', 'pre-gate')
-    MONITOR_SKILL = REPO / 'skills' / 'monitor' / 'SKILL.md'
+    DATA_SCRIPTS = ('run-log', 'usage-snapshot', 'gate-report', 'feedback', 'intake', 'pre-gate')
 
     def command_spans(self, path):
         """Each backticked `python3 ".../<script>.py" ...` span in the file, with the script name."""
@@ -846,7 +845,7 @@ class SkillMdTest(unittest.TestCase):
 
     def test_data_scripts_carry_data_dir(self):
         seen = 0
-        for path in [SKILL, self.MONITOR_SKILL] + L1_FILES:
+        for path in [SKILL] + L1_FILES:
             for script, cmd in self.command_spans(path):
                 seen += 1
                 self.assertIn('--data-dir', cmd, f'{path.name}: {cmd}')
@@ -857,7 +856,7 @@ class SkillMdTest(unittest.TestCase):
         self.assertIn('data-dir.py', rule)
 
     def test_placeholder_single_quoted_where_substituted(self):
-        for path in (SKILL, self.MONITOR_SKILL):
+        for path in (SKILL,):
             text = path.read_text(encoding='utf-8')
             self.assertIn('${user_config.data_dir}', text, path.name)
             for m in re.finditer(r'.{0,1}\$\{user_config\.data_dir\}.{0,1}', text):
@@ -872,22 +871,6 @@ class SkillMdTest(unittest.TestCase):
             for n, line in enumerate(path.read_text(encoding='utf-8').splitlines(), 1):
                 for m in re.finditer(r'active-index\.json', line):
                     self.assertEqual(line[:m.start()][-14:], '<data folder>/', f'{path.name}:{n}')
-
-    def test_autostart_off_in_intake_and_monitor_skill(self):
-        item = self.intake_item(9)
-        self.assertTrue(item.startswith('9. **Monitor:**'))
-        self.assertIn('autostart off', item)
-        self.assertIn('<data folder>/monitor-config.json', item)
-        self.assertIn('autostart off', self.MONITOR_SKILL.read_text(encoding='utf-8'))
-
-    def test_autostart_true_needed_for_intake_start(self):
-        item = self.intake_item(9)
-        self.assertIn('`"autostart": true`', item)
-        self.assertIn('not started', item)
-        self.assertIn('start by hand', item)
-        text = self.MONITOR_SKILL.read_text(encoding='utf-8')
-        self.assertIn('starts the monitor whatever the `autostart` value', text)
-        self.assertIn('autostart off by default; start it with /my-agent:monitor', text)
 
     def test_intake_takes_location_without_popup(self):
         """Criterion 2: item 2 picks the task location by a fixed order and asks nothing."""
@@ -947,7 +930,7 @@ class SkillMdTest(unittest.TestCase):
     # --- codex review fixes ---
     def test_intake_items_in_order(self):
         section = self.section('## Intake (step 1A, Router)', None, self.new_task)
-        self.assertEqual(re.findall(r'^(\d+)\. \*\*', section, re.M), [str(n) for n in range(1, 12)])
+        self.assertEqual(re.findall(r'^(\d+)\. \*\*', section, re.M), [str(n) for n in range(1, 11)])
         self.assertIsNone(re.search(r'\.\d+\. \*\*', section))
 
     def test_intake_uses_two_calls(self):
@@ -961,10 +944,10 @@ class SkillMdTest(unittest.TestCase):
         self.assertIn('intake.py" facts', self.section('- Data folder:', None))
 
     def test_intake_md_follows_active(self):
-        """`intake.md` is written right after `.active`, before the project list and the monitor (a task with
+        """`intake.md` is written right after `.active`, before the project list and the record (a task with
         `.active` and no `intake.md` can be neither continued nor aborted)."""
         for n, head in ((6, '**`.active` and index:**'), (7, '**`intake.md`:**'), (8, '**Project list:**'),
-                        (9, '**Monitor:**')):
+                        (9, '**Record:**')):
             self.assertTrue(self.intake_item(n).startswith(f'{n}. {head}'), n)
 
     def test_intake_running_task_candidates(self):
@@ -1030,14 +1013,15 @@ class SkillMdTest(unittest.TestCase):
 
     def test_intake_report_names_location_and_reason(self):
         """Criterion 3: the report names the picked location and why, in one line, within 7 lines."""
-        eleven = self.section('\n11. **Report:**', '\n\n', self.new_task)
-        self.assertIn('7 lines or fewer', eleven)
-        self.assertIn('`Location: <path> (<reason>)`', eleven)
-        self.assertIn('the named target', eleven)
-        self.assertIn('the folder you ran in', eleven)
+        ten = self.section('\n10. **Report:**', '\n\n', self.new_task)
+        self.assertIn('7 lines or fewer', ten)
+        self.assertIn('`Location: <path> (<reason>)`', ten)
+        self.assertIn('the named target', ten)
+        self.assertIn('the folder you ran in', ten)
+        self.assertNotIn('monitor', ten)
         # every named target skipped: the reason says so, so it does not read like a request that named none
         self.assertIn('when every `target:` line was skipped, add `; skipped <target>: <missing | data folder | plugin cache>` '
-                      'for each', eleven)
+                      'for each', ten)
         self.assertIn('A person who wants another place names it in the request or runs the session from it.',
                       self.intake_item(2))
 
@@ -1090,7 +1074,7 @@ class SkillMdTest(unittest.TestCase):
             self.assertNotIn(gone, self.rules)
         row = next(l for l in self.text.splitlines() if l.startswith('| L4 |'))
         self.assertNotIn('monitor', row)   # the note stands on its own line under the table, not in the L4 cell
-        self.assertIn('\nThe monitor and the G2 dialog are outside the levels.\n', self.text)
+        self.assertIn('\nThe G2 dialog is outside the levels.\n', self.text)
 
     def test_tool_choice_rule(self):
         self.assertLess(self.text.index('### Tool choice'), self.text.index('## Arguments'))
@@ -1182,7 +1166,7 @@ class SkillMdTest(unittest.TestCase):
         self.assertIn('`New task in a worktree` (Intake item 1)', self.changes.split('\n## ')[0])
         self.assertLess(len(self.new_task), PROCEDURE_CHARS)
         self.assertIn('my-agent-task/', self.section('## continue', None, self.resume))
-        self.assertIn('baseline', self.intake_item(10))
+        self.assertIn('baseline', self.intake_item(9))
 
     def test_intake_git_check_any_profile(self):
         self.assertIn('**Git check**', self.intake_item(2))
@@ -1193,7 +1177,7 @@ class SkillMdTest(unittest.TestCase):
             self.assertIn(word, section, word)
         self.assertNotIn('$(', section)
         self.assertNotIn('rev-parse --is-inside-work-tree', self.new_task)
-        report = self.section('\n11. **Report:**', '**Git check (item 2)**', self.new_task)
+        report = self.section('\n10. **Report:**', '**Git check (item 2)**', self.new_task)
         self.assertIn('Git: <branch>, clean', report)
         for word in ('`behind:`', 'above 0', 'also when it is the only one', '`origin/<default>`', 'pull or merge',
                      '`not counted (<case>)`'):
@@ -1368,7 +1352,7 @@ class SkillMdTest(unittest.TestCase):
         self.assertIn('syntax check', row)
 
     def test_no_author_machine_paths(self):
-        for path in [SKILL, self.MONITOR_SKILL] + L1_FILES:
+        for path in [SKILL] + L1_FILES:
             text = path.read_text(encoding='utf-8')
             self.assertNotIn('~/dev/agent-tasks', text, path.name)
             self.assertNotIn('my-surrogate', text, path.name)
@@ -1376,16 +1360,16 @@ class SkillMdTest(unittest.TestCase):
 
     # --- agent model presets and report-style gate reports ---
     def test_intake_models_preset(self):
-        """Intake item 3 asks the preset only with 2 or more presets; item 7 and 10 carry it."""
-        self.assertIn('"Models preset" below item 11', self.intake_item(3))
+        """Intake item 3 asks the preset only with 2 or more presets; item 7 and 9 carry it."""
+        self.assertIn('"Models preset" below item 10', self.intake_item(3))
         item = self.section('**Models preset (item 3)**', None, self.new_task)
         for word in ('Models preset', 'presets <profile>:', '2 or more presets', '`standard` is used',
-                     'Use definition values (Recommended)', 'Abort', '(Recommended)', 'item 10'):
+                     'Use definition values (Recommended)', 'Abort', '(Recommended)', 'item 9'):
             self.assertIn(word, item, word)
         self.assertIn('Models: <preset>', self.intake_item(7))
-        ten = self.intake_item(10)
-        self.assertIn('models preset=<name> source=file', ten)
-        self.assertIn('only when `Models:` was written', ten)
+        nine = self.intake_item(9)
+        self.assertIn('models preset=<name> source=file', nine)
+        self.assertIn('only when `Models:` was written', nine)
 
     def test_profile_change_models_preset(self):
         """A profile change at the first gate asks the preset again with the Intake popup rule."""
@@ -1429,20 +1413,22 @@ class SkillMdTest(unittest.TestCase):
         """The prototype is a local file opened by open-html.py; the line replaces the full mock-up at G1-B."""
         plan = self.phase('plan')
         sec = self.section('2. If `## Prototype`', '3. **Hosts:**', plan)
-        for word in ('open-html.py', 'prototype/index.html', '--data-dir', 'opened in the browser', 'not opened',
+        for word in ('l4-tools-guards/scripts/open-html.py', 'prototype/index.html', 'opened in the browser', 'not opened',
                      '`failed:`', 'remake it only if the mock-up changed', 'Nothing is published',
                      'skills/mock-up', 'capture.sh'):
             self.assertIn(word, sec, word)
+        self.assertNotIn('--data-dir', sec[sec.index('open-html.py'):sec.index('open-html.py') + 200])
         self.assertNotIn('**Prototype**', self.gates)   # the rule lives in define.md and plan.md
 
-    def test_gate_reports_open_report_tab(self):
-        """The gate report is read on the Report tab; the chat keeps the pointer line `pre-gate.py` prints."""
+    def test_gate_reports_pointer_line(self):
+        """The chat keeps the pointer line `pre-gate.py` prints; no Report tab is opened."""
         sec = self.section('## Gate reports', None, self.gates)
         for word in ('`ask` line', 'Commit message', 'Diff', '+<a>/-<b>', 'Save path', 'the full diff is not printed',
-                     'report_open', 'the line the `pre-gate.py` call printed, as it is'):
+                     'the line the `pre-gate.py` call printed, as it is'):
             self.assertIn(word, sec, word)
-        self.assertNotIn('Opening the Report tab', sec)
-        # one call: the script writes the lines, opens the tab and prints the pointer line (criterion 1)
+        for gone in ('Opening the Report tab', 'Report tab', 'report_open', 'monitor'):
+            self.assertNotIn(gone, sec, gone)
+        # one call: the script writes the lines and prints the pointer line (criterion 1)
         self.assertIn('**Pre-gate call.**', sec)
         self.assertIn('pre-gate.py" --gate <G1-A|G1-B|G3> --task "<absolute task folder>" q="<question>" rec="<recommended choice>"', sec)
         self.assertIn('--report-text "<absolute task folder>/report/<gate>.md"', sec)
@@ -1450,18 +1436,20 @@ class SkillMdTest(unittest.TestCase):
         self.assertNotIn('open-html.py" --report', sec)
         self.assertNotIn('--url', sec)
 
-    def test_g1b_row_opens_report_tab(self):
+    def test_g1b_row_has_no_report_tab(self):
         row = next(l for l in self.text.splitlines() if l.startswith('| G1-B Plan approval'))
         self.assertNotIn('full mock-up', row)
-        self.assertIn("after opening the task's Report tab", row)
+        self.assertNotIn('Report tab', row)
+        self.assertIn('End of Plan Review |', row)
 
-    def test_open_html_spans_carry_data_dir_only(self):
-        spans = [c for name in ('plan', 'define') for s, c in self.command_spans(L1 / 'phases' / f'{name}.md') if s == 'open-html']
+    def test_open_html_spans_take_only_the_path(self):
+        spans = [m.group(1) for name in ('plan', 'define') for m in
+                 re.finditer(r'`(python3 "[^"`]*/open-html\.py"[^`\n]*)`', (L1 / 'phases' / f'{name}.md').read_text(encoding='utf-8'))]
         self.assertTrue(spans)
         for cmd in spans:
-            self.assertIn('--data-dir', cmd)
-            self.assertNotIn('--task-dir', cmd)
-            self.assertNotIn('--report', cmd)
+            self.assertIn('l4-tools-guards/scripts/open-html.py', cmd)
+            for gone in ('--data-dir', '--task-dir', '--report'):
+                self.assertNotIn(gone, cmd)
 
     def test_no_artifact_publishing(self):
         """No stale publishing wording in the gate reports or the leave check."""
@@ -1607,7 +1595,7 @@ class SkillMdTest(unittest.TestCase):
         self.assertIn('recorder.md "Popup label"', self.gates)
         for text in ('not the G2 permission dialog', 'first line `[<step ID>] <step name> · <gate>`',
                      '`G1-A`, `G1-B`, `G3`, `E` or `Q`', 'the question is on the next line', '`Explore → Scope`', '`Plan Review`',
-                     '`Merge`', 'without the gate or other words the monitor adds', 'also in a popup in another language',
+                     '`Merge`', 'the name alone, with no gate or other words, also in a popup in another language',
                      'outside a step\'s own procedure', 'task start, resume, retrospective, change request',
                      'the step the task is in (retrospective `[4B]`)', 'before the task exists uses `[1A] Intake`'):
             self.assertIn(text, label, text)
@@ -1981,7 +1969,8 @@ class PlanFindingRouteTest(unittest.TestCase):
     def test_trimmed_sentences_keep_their_meaning(self):
         """Criterion 11: shortening for the size limits keeps what a sentence says and why."""
         self.has(self.gates, 'At G3 show it too (see delegated approval).',
-                 "The Report tab's 한국어 mode shows the copy (English where not current).")
+                 'The English task files stay the source the judges read.')
+        self.assertNotIn('Report tab', self.gates)
         self.has(self.gates, '`Run:` is not that count: it also goes up after a PASS.')   # moved from accept.md item 6 (Q48)
         self.has(self.accept, 'items 1 and 2 (the step line is written; base point, uncommitted-changes popup)')
 
@@ -2044,9 +2033,8 @@ class PlanFindingRouteTest(unittest.TestCase):
 
 class TaskDirRulesTest(unittest.TestCase):
     """The rule texts say <task_dir>, resolved once at Intake, never the literal records folder."""
-    MONITOR_SKILL = REPO / 'skills' / 'monitor' / 'SKILL.md'
     AGENTS = [REPO / 'l2-design-judge' / 'agents' / 'architect.md'] + [REPO / 'l3-workers' / 'agents' / f'{n}.md' for n in ('coder', 'researcher', 'writer')]
-    TASK_SCRIPTS = ('run-log', 'usage-snapshot', 'gate-report', 'monitor-up')
+    TASK_SCRIPTS = ('run-log', 'usage-snapshot', 'gate-report')
 
     def spans(self, path, scripts):
         text = path.read_text(encoding='utf-8')
@@ -2055,7 +2043,7 @@ class TaskDirRulesTest(unittest.TestCase):
 
     def test_task_scripts_carry_task_dir(self):
         seen = 0
-        for path in [SKILL, self.MONITOR_SKILL] + L1_FILES:
+        for path in [SKILL] + L1_FILES:
             for script, cmd in self.spans(path, self.TASK_SCRIPTS):
                 seen += 1
                 self.assertIn('--task-dir', cmd, f'{path.name}: {cmd}')
@@ -2065,21 +2053,18 @@ class TaskDirRulesTest(unittest.TestCase):
         self.assertGreaterEqual(seen, 30)
 
     def test_task_dir_placeholder_single_quoted(self):
-        for path in (SKILL, self.MONITOR_SKILL):
+        for path in (SKILL,):
             text = path.read_text(encoding='utf-8')
             self.assertIn('${user_config.task_dir}', text, path.name)
             for m in re.finditer(r'.{0,1}\$\{user_config\.task_dir\}.{0,1}', text):
                 self.assertEqual(m.group(0), "'${user_config.task_dir}'", path.name)
 
     def test_no_fixed_records_folder(self):
-        for path in [SKILL, self.MONITOR_SKILL] + L1_FILES + self.AGENTS:
+        for path in [SKILL] + L1_FILES + self.AGENTS:
             self.assertNotIn('docs/agent', path.read_text(encoding='utf-8'), path.name)
         text = PROCEDURES['new-task'].read_text(encoding='utf-8')
-        i = text.index('11. **Report:**')
+        i = text.index('10. **Report:**')
         self.assertIn('Task folder: <task_dir>', text[i:text.index('\n', i)])
-
-    def test_monitor_skill_names_mismatch_case(self):
-        self.assertIn('(task folder mismatch', self.MONITOR_SKILL.read_text(encoding='utf-8'))
 
 
 class StepIdRulesTest(unittest.TestCase):

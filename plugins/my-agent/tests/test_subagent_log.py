@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 import unittest
 from pathlib import Path
 
-from helpers import CLAUDE_HOOK_ENV, REPO, events, log_lines, make_task, parse, run_hook
+from helpers import CLAUDE_HOOK_ENV, REPO, log_lines, make_task, parse, run_hook
 
 FIXTURE = REPO / 'tests' / 'fixtures' / 'agent-transcript.jsonl'
 CALL = {'hook_event_name': 'PreToolUse', 'tool_name': 'Agent',
@@ -156,8 +156,11 @@ class SubagentLogTest(unittest.TestCase):
                          {'id': 'ag1', 'actual': 'claude-haiku-5-5', 'tokens': '2180', 'in': '103', 'out': '27',
                           'cw': '1050', 'cr': '1000', 'secs': '12', 'result': 'DONE', 'end': 'ok'})
         self.assertNotIn('mismatch', f)
-        agent = [i for i in events(self.task).log if i['k'] == 'agent'][-1]
-        self.assertEqual((agent['res'], agent['live']), ('DONE', False))
+        lines = [parse(l) for l in log_lines(self.task)]
+        started = [f for f in lines if f.get('id') == 'ag1' and 'configured' in f]
+        stopped = [f for f in lines if f.get('id') == 'ag1' and 'end' in f]
+        self.assertEqual((len(started), len(stopped)), (1, 1))
+        self.assertEqual((stopped[-1]['result'], stopped[-1]['end']), ('DONE', 'ok'))
 
     def test_stop_mismatch(self):
         self.hook('call', dict(CALL, tool_input={'subagent_type': 'my-agent:probe-worker', 'model': 'sonnet'}))
@@ -219,8 +222,7 @@ class SubagentLogTest(unittest.TestCase):
         self.stop(permission_mode='auto', effort={'level': 'low'})
         f = self.last()
         self.assertEqual((f['mode'], f['effort']), ('auto', 'low'))
-        agent = [i for i in events(self.task).log if i['k'] == 'agent'][-1]
-        self.assertEqual((agent['res'], agent['live'], agent['effort']), ('DONE', False, 'low'))
+        self.assertEqual((f['result'], f['end'], f['effort']), ('DONE', 'ok', 'low'))
 
     def test_stop_written_once_per_id(self):
         self.start()

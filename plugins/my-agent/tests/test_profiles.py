@@ -377,10 +377,11 @@ class ProfilesTest(unittest.TestCase):
             self.assertIn(word, item2)
         self.assertNotIn('artifact-design', item2)
         self.assertIn('failed:', item2)
-        self.assertIn('--data-dir', item2)
+        self.assertNotIn('--data-dir', item2[item2.index('open-html.py'):item2.index('open-html.py') + 200])
+        self.assertIn('l4-tools-guards/scripts/open-html.py', item2)
         self.assertNotIn('Check before anything leaves', item2)
         self.assertIn('Nothing is published', item2)
-        # G1-A / G1-B chat reports open with Overview and Takeaway; the Report tab opens before the popup
+        # G1-A / G1-B chat reports open with Overview and Takeaway; the chat report ends with the pointer line before the popup
         self.assertIn('### Overview', g1a)
         self.assertIn('### Takeaway', g1a)
         self.assertIn('scope summary', g1a.split('### Takeaway')[1].split('###')[0] + g1a)

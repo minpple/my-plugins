@@ -6,14 +6,12 @@ import unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-WEB = REPO / 'plugins/my-agent/monitor/web/index.html'
 TEMPLATE = REPO / 'tools/docs-template.html'
 CODES = {1: '1A', 2: '1B', 3: '2A', 4: '2B', 5: '3A', 6: '3B', 7: '4A', 8: '4B'}
 
 DISPLAY_FILES = [
     'README.md', 'README-ko.md', 'docs/index.html', 'docs/index-ko.html',
-    'tools/docs-template.html', 'plugins/my-agent/monitor/web/index.html',
-    'plugins/my-agent/monitor/README.md',
+    'tools/docs-template.html',
 ]
 SWEEP = [
     re.compile(r'\b[1-8]\.? (Intake|Explore|Plan|Execute|Build|Merge|Verify|Review)\b'),
@@ -48,7 +46,6 @@ class StepLabels(unittest.TestCase):
         self.assertEqual(hits, [])
 
     def test_letter_tables_agree(self):
-        self.assertEqual(js_table(read(WEB)), CODES)
         self.assertEqual(js_table(read(TEMPLATE)), CODES)
 
     def test_schema_step_ids_equal_step_code(self):
@@ -56,7 +53,8 @@ class StepLabels(unittest.TestCase):
         import ma_schema
         ids = {i + 1: s for i, s in enumerate(ma_schema.STEP_IDS)}
         self.assertEqual(ids, CODES)
-        self.assertEqual(ids, js_table(read(WEB)))
+        self.assertEqual(ids, CODES)
+        self.assertEqual(ids, js_table(read(TEMPLATE)))
 
 
 if __name__ == '__main__':

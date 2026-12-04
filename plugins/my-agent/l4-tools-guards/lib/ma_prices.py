@@ -1,5 +1,5 @@
-"""List prices (USD per 1M tokens, keyed by model-ID prefix; monitor design 5.4) shared by the monitor and
-`usage-snapshot.py`, so both show the same cost.
+"""List prices (USD per 1M tokens, keyed by model-ID prefix) shared by `ma_usage`, `run-log.py` and
+`usage-snapshot.py`, so all show the same cost.
 
 There is no Codex row: the person gave no Codex list prices (Step S2 of the Codex port), so a Codex model id has no
 cost until a row for it is added here or in `<data folder>/prices.json`.
@@ -16,7 +16,7 @@ BUNDLED = Path(__file__).resolve().parent / 'prices.json'
 
 
 def prices_file(arg=None) -> Path:
-    """`prices.json` in the data folder when it exists, else the bundled one (monitor design 6.1)."""
+    """`prices.json` in the data folder when it exists, else the bundled one."""
     override = ma_data.data_dir(arg) / 'prices.json'
     return override if override.is_file() else BUNDLED
 

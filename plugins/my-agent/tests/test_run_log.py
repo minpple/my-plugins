@@ -5,7 +5,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from helpers import CLAUDE_HOOK_ENV, L4, events, log_lines, make_task, parse, run_hook, run_script
+from helpers import CLAUDE_HOOK_ENV, L4, log_lines, make_task, parse, run_hook, run_script
+
+import ma_schema
 
 SCRIPT = L4 / 'scripts' / 'run-log.py'
 
@@ -32,7 +34,8 @@ class RunLogTest(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         f = parse(log_lines(self.task)[-1])
         self.assertEqual((f['n'], f['name'], f['rev'], f['session']), ('2A', 'Plan', '1', 's-9'))
-        self.assertEqual(events(self.task).step_enter[-1][1], 3)   # the monitor reads 2A as step index 3
+        self.assertEqual(f['n'], '2A')
+        self.assertEqual(ma_schema.step_index(f['n']), 3)
         self.assertIn(log_lines(self.task)[-1], r.stdout)
 
     def test_task_dir_option_finds_docs_agent_task(self):
@@ -59,12 +62,15 @@ class RunLogTest(unittest.TestCase):
 
     def test_ask_answer_pair(self):
         self.assertEqual(self.run_log('ask', 'gate=G1-B', 'q=Approve the plan?').returncode, 0)
-        ev = events(self.task)
-        self.assertEqual(ev.gates.get('G1-B'), 'wait')
+        f = parse(log_lines(self.task)[-1])
+        self.assertEqual((f['gate'], f['q']), ('G1-B', 'Approve the plan?'))
+        self.assertEqual(len(log_lines(self.task)), 1)   # asked, nothing answered yet
         self.assertEqual(self.run_log('answer', 'gate=G1-B', 'choice=Approve').returncode, 0)
-        ev = events(self.task)
-        self.assertEqual(ev.answered['G1-B'], 'Approve')
-        self.assertNotEqual(ev.gates.get('G1-B'), 'wait')
+        lines = log_lines(self.task)
+        self.assertEqual(len(lines), 2)
+        f = parse(lines[-1])
+        self.assertIn(' answer: ', lines[-1])
+        self.assertEqual((f['gate'], f['choice']), ('G1-B', 'Approve'))
 
     def test_ask_answer_get_session(self):
         self.run_log('ask', 'gate=G3', 'q=x')

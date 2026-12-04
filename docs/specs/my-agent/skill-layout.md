@@ -9,7 +9,7 @@ my-agent is one skill. The main session that runs it becomes L1. `SKILL.md` hold
 - **Install:** the skill ships in the plugin, `skills/my-agent/SKILL.md`, found by the plugin's `skills/` folder scan. Nothing is installed apart from the plugin, and no link is made in `~/.claude/skills/`.
 - **Invocation:** the model may start the skill by itself and the person may call `/my-agent` (full name `/my-agent:my-agent`, F18). `disable-model-invocation` is not set.
 - **Description:** narrow, so that it matches only requests that need several steps: never a one-line fix, a typo, a short factual question or a request to explain code.
-- **Other skills of the plugin:** `skills/monitor/` (`/my-agent:monitor`, monitor.md) and `skills/mock-up/`.
+- **Other skills of the plugin:** `skills/mock-up/`.
 - **Not loaded with the skill:** agent definitions load because `plugin.json` lists them (agents.md, "Loading as a plugin"); `docs/` is never read automatically.
 
 **Arguments**
@@ -37,7 +37,7 @@ my-agent is one skill. The main session that runs it becomes L1. `SKILL.md` hold
 - No profile flag: the Router recommends a profile from the request and the person confirms it in an Intake popup (`dev` is not offered outside a git repository).
 - **Models preset:** when the profile has two or more presets (agents.md), an Intake popup asks which one; the choice is the `Models:` line of `intake.md`.
 - **Label:** the Intake report and the first gate popup show the profile as `(set by you)` when a profile flag leads `Request:` or the run-log has a `profile` line, else `(Router)`. The label is not stored; it is derived from these two records, so it survives compaction and `continue`.
-- `Request:` in `intake.md` keeps the leading valid flags as written. Accepted effect: the task title in the monitor and in `status` starts with the flag.
+- `Request:` in `intake.md` keeps the leading valid flags as written. Accepted effect: the task title in `status` starts with the flag.
 - The flag popups always go to the person, also under `--auto`. Under `--auto`, L1 answers these Intake popups with the recommended choice: profile (including `--dev` outside a git repository), models preset (including the preset error popup), `.gitignore`, the Git check, and the first item-failure `Retry` / `Abort` or create-call exit-3 popup of an item. A second failure of the same item goes to the person. The task-already-running popup is answered `Cancel`: nothing is created, and the chat names the running task. What follows `Fix it first` stays with the person as that choice defines it. Delegated approval turned on by message starts after Intake and never covers Intake popups. The Codex and Antigravity agents install popup is always the person's. For each Intake answer L1 shows one chat line, `<question> → <choice> (answered by L1)`. Intake popups are recorded only when a task is created.
 
 **Frontmatter**
@@ -94,7 +94,7 @@ model: opus
 
 - Intake is two calls of `intake.py` with the popups between them. The script asks nothing and decides nothing.
 - `facts` is read-only: it prints the data folder, `<task_dir>`, the presets and, per candidate task location, the `.active`, git and `.gitignore` state. Its only side effect is the remote-tracking ref that the behind-count fetch updates (resume-and-task-location.md). L1 may rerun it.
-- `create` runs once, after every popup is answered. It validates everything before the first write and then writes in a fixed order: `.gitignore`, the task folder and `.active`, `intake.md`, the project list line, the monitor start, the run-log lines.
+- `create` runs once, after every popup is answered. It validates everything before the first write and then writes in a fixed order: `.gitignore`, the task folder and `.active`, `intake.md`, the project list line, the run-log lines.
 - A refused create call writes nothing. A failure after the first write names what was written and undoes nothing; L1 then finishes the Abort procedure.
 - A request file inside the data folder that the create call read is removed after a successful create; a create call that fails leaves it, and a file outside the data folder is never removed.
 - `.active` exists before the first run-log line, and `intake.md` comes right after `.active`: a task with `.active` but without `intake.md` can be neither continued nor aborted.

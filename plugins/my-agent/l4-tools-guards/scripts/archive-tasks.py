@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Move finished task folders out of the monitor's list (docs/specs/my-agent/resume-and-task-location.md, "Task records over time").
+"""Move finished task folders out of the task list (docs/specs/my-agent/resume-and-task-location.md, "Task records over time").
 
 usage: archive-tasks.py [--days N] [--dry-run] [--projects FILE] [--data-dir DIR] [--task-dir DIR]
 For each project in the project list, a task folder `<project>/<task_dir>/<task-id>/` whose `intake.md` says
@@ -7,7 +7,7 @@ For each project in the project list, a task folder `<project>/<task_dir>/<task-
 old or more (default 30), moves to `<project>/<task_dir>/.archived/<task-id>/` (`-b`, `-c` … when the name is taken).
 The task named in that project's `.active` never moves. Before a move, a task without `main-usage.json` gets one
 (usage-snapshot) while its transcript still exists; a task whose transcript is gone moves anyway.
-The monitor and `/my-agent status` read only `<task_dir>/*/`, so moved tasks leave them without any
+`/my-agent status` reads only `<task_dir>/*/`, so moved tasks leave it without any
 change there. To bring a task back, move its folder back to `<task_dir>/`. --task-dir is the task subfolder (setting `task_dir`, default .my-agent).
 --dry-run prints what would move and changes nothing. The project list is $MA_PROJECTS_FILE, else
 <data folder>/projects.txt ($MA_DATA_DIR, else the setting (--data-dir or CLAUDE_PLUGIN_OPTION_DATA_DIR), else ~/.my-agent-data). Transcripts: $MA_CLAUDE_PROJECTS.

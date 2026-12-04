@@ -112,7 +112,7 @@ class PlanApprovedCheckTest(unittest.TestCase):
     def test_allows_index_and_projects(self):
         for name in ('active-index.json', 'projects.txt'):
             self.assertPassed(self.hook('Write', {'file_path': str(self.tasks_dir / name)}))
-        self.assertAsked(self.hook('Write', {'file_path': str(self.tasks_dir / 'monitor.json')}), str(self.tasks_dir / 'monitor.json'))
+        self.assertAsked(self.hook('Write', {'file_path': str(self.tasks_dir / 'notes.json')}), str(self.tasks_dir / 'notes.json'))
         self.assertAsked(self.hook('Write', {'file_path': str(self.tasks_dir / 'feedback.md')}), str(self.tasks_dir / 'feedback.md'))
         projects = self.tasks_dir / 'projects.txt'
         self.assertPassed(self.hook('Bash', {'command': f'mkdir -p {self.tasks_dir} && echo /p >> {projects}'}))

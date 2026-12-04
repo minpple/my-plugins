@@ -73,14 +73,6 @@ class ReadmePagesTest(unittest.TestCase):
             for name in ('.env.production', '.env.staging', '.env.<name>.local', '.env.prod', '.env.ci'):
                 self.assertIn(name, text, path.name)
 
-    def test_monitor_autostart_is_off_by_default(self):
-        """Every README that describes the monitor start names the setting that turns it on."""
-        docs = READMES + [REPO / 'plugins' / 'my-agent' / 'monitor' / 'README.md']
-        for path in docs:
-            self.assertIn('"autostart": true', read(path), str(path))
-        self.assertNotIn('default true', read(docs[2]))
-
-
     def test_readmes_say_hooks_and_rules_apply_only_during_a_task(self):
         """Plugin 0.26.0 (architecture Q44): nothing is merged into the user settings; permission-guard.py applies the
         list during a task, and a list merged for an earlier version is removed by hand."""

@@ -76,10 +76,9 @@ class AgentsTest(unittest.TestCase):
         self.assertIn('data folder', explorer)
 
     def test_coder_process_hygiene(self):
-        """Coder stops what it starts, avoids the monitor's ports and shared state."""
+        """Coder stops what it starts and avoids shared state."""
         coder = (REPO / 'l3-workers' / 'agents' / 'coder.md').read_text(encoding='utf-8')
         self.assertIn('Stop every process you start', coder)
-        self.assertIn('Use no port from 8765 to 8775', coder)
         self.assertIn('Write no shared state outside your worktree', coder)
         for s in ('`Worktree: <path>`', "the copy's absolute paths (no `cd`)", 'write nothing in the task location itself',
                   'names a task-location path at the same path under the copy',

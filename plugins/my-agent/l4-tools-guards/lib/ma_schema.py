@@ -1,8 +1,7 @@
 """One place for the words and shapes my-agent files share (docs/specs/my-agent/file-layout.md, "single source of formats").
 
-The L4 hooks and scripts and the monitor (`monitor/monitor/`, which puts this folder on sys.path) read files with
-these values; the agent definitions and L1 files write them. `test_schema` checks that each definition still
-spells the words its parser looks for.
+The L4 hooks and scripts read files with these values; the agent definitions and L1 files write them.
+`test_schema` checks that each definition still spells the words its parser looks for.
 """
 import hashlib
 import json
@@ -38,10 +37,6 @@ WORKER_PARTIAL = 'PARTIAL'
 APPLIED_AFTER_REVIEW = 'Applied after review'    # review.md section L1 adds after a fix that skips re-Verify
 
 
-def verify_failed(first_line) -> bool:
-    return isinstance(first_line, str) and first_line.startswith(VERIFY_FAIL)
-
-
 def plan_review_skipped(first_line) -> bool:
     return isinstance(first_line, str) and (first_line == PLAN_SKIPPED or first_line.startswith(PLAN_SKIPPED + ' '))
 
@@ -57,7 +52,6 @@ INTAKE_STATUS = ('active', 'done', 'aborted')          # intake.md `Status:` (fi
 UNIT_STATUS = ('pending', 'running', 'done', 'stale')  # plan.md work unit `Status:`
 UNIT_FINISHED = ('done', 'stale')                      # every unit ends in one of these (check-run)
 END = END_OK, END_PARTIAL, END_ERROR = ('ok', 'partial', 'error')   # stop: end=
-INTERRUPTED = (END_PARTIAL, END_ERROR)                 # an end that counts as a worker stop (E)
 GATES = ('G1-A', 'G1-B', 'G2', 'G3', 'E')
 POPUP_TAGS = GATES + ('Q',)                            # Q: an L1 popup that is not a gate
 PEOPLE_POPUPS = ('G1-A', 'G1-B', 'G3', 'E', 'Q')       # L1 popups (G2 is Claude Code's permission window)
@@ -218,8 +212,6 @@ UNIT_MARK = re.compile(r'(?m)^Work unit:\s*(u\d+)\b')                   # first 
 BACKGROUND_MARK = re.compile(r'(?m)^Background question:\s*(b\d+)\b')   # first prompt line of a Background research researcher
 BACKGROUND_ITEM = re.compile(r'^-\s*(b\d+):')                           # `- b<n>: <question> — …` under ## Background research
 CONFIRMED_LINE = re.compile(r'(?m)^Confirmed ')                         # under ## Confirmation, L1 only (G1-A Confirm)
-MOCKUP_KIND = re.compile(r'^Kind:\s*(.*)$')                            # first line of ## Mock-up
-DELIVERED_COMMIT = 'commit:'                                           # `Delivered: commit:<sha>` / deliver path=
 
 
 def approved_at(text: str):
@@ -272,19 +264,16 @@ def scope_confirmed(scope_text) -> bool:
     return bool(CONFIRMED_LINE.search(section(scope_text, 'Confirmation')))
 
 
-# --- report parsers (monitor Report tab; each returns None or [] for a missing or empty text) ---
+# --- report parsers (each returns None or [] for a missing or empty text) ---
 
 CRITERION_LINE = re.compile(r'^\s*(\d+)\.\s+(.*\S)\s*$')
 CHECK_TAG = re.compile(r'\s*\[check:\s*([^\]]*?)\s*\]\s*$')
-VERIFY_ROW = re.compile(r'^\s*-\s*(\d+)\.\s+([A-Z]+)\b\s*(.*)$')
 RUN_LINE = re.compile(r'(?m)^Run:\s*(\d+)\s*$')
 REVIEW_BLOCKERS = re.compile(r'^BLOCKER\s+(\d+)\b')
 SEVERITIES = ('BLOCKER', 'SHOULD-FIX', 'NITPICK')
 FINDING_LINE = re.compile(r'^-\s*(BLOCKER|SHOULD-FIX|NITPICK)\s+(\S+)\s*(.*)$')
 FINDING_MARK = re.compile(r'\s*\((new|carried)\)\s*$')
 FINDING_CRITERION = re.compile(r'\s*\[criterion\s*([^\]]*?)\s*\](?=\s*(?:\((?:new|carried)\)\s*)?$)')
-IMPROVEMENT_LINE = re.compile(r'^-\s*\[(L\d),\s*([a-z]+)\]\s*(.*\S)\s*$')
-SUMMARY_ITEM = re.compile(r'^\s*\d+\.\s+(.*\S)\s*$')
 UNIT_KEY = re.compile(r'^(?:-\s*)?([A-Z][A-Za-z ]*?):\s*(.*)$')
 PATH_TOKEN = re.compile(r'[\w./\-]+\.\w+(?::\d+(?:-\d+)?)?|/?[\w.\-]+(?:/[\w.\-]+)+/?|[\w.\-]+/')
 LOCATION = re.compile(r'^(.*?)(?::(\d+)(?:-(\d+))?)?$')
@@ -311,18 +300,6 @@ def purpose(text: str):
     """The paragraph under `## Purpose and users` (scope.md) or `## Scope summary` (plan.md), or None."""
     joined = ' '.join(l.strip() for l in section_lines(text, 'Purpose and users', 'Scope summary') or [] if l.strip())
     return joined or None
-
-
-def verify_rows(text: str) -> list:
-    """[(n, verdict, evidence)] of the `- <n>. PASS|FAIL <evidence>` rows before the first `## ` heading of verify.md."""
-    out = []
-    for line in (text or '').splitlines():
-        if heading_name(line) is not None:
-            break
-        m = VERIFY_ROW.match(line)
-        if m:
-            out.append((int(m.group(1)), m.group(2), m.group(3).strip()))
-    return out
 
 
 def run_number(text: str):
@@ -434,31 +411,6 @@ def finding_applied(where: str, applied_lines) -> bool:
                                             or (hi != lo and t_hi == t_lo and lo <= t_lo <= hi)):
                 return True
     return False
-
-
-def plan_review(text: str):
-    """{verdict, run, blockers, should_fix, nitpicks} of a plan-review.md or scope-review.md, or None when the text is empty."""
-    lines = [l for l in (text or '').splitlines() if l.strip()]
-    if not lines:
-        return None
-    counts = {s: 0 for s in SEVERITIES}
-    for line in section_lines(text, 'Findings') or []:
-        m = FINDING_LINE.match(line.strip())
-        if m:
-            counts[m.group(1)] += 1
-    return {'verdict': lines[0].strip(), 'run': run_number(text), 'blockers': counts['BLOCKER'],
-            'should_fix': counts['SHOULD-FIX'], 'nitpicks': counts['NITPICK']}
-
-
-def gate_report_summary(text: str) -> list:
-    """The numbered items under `## Summary` of gate-report.md."""
-    return [m.group(1) for m in map(SUMMARY_ITEM.match, section_lines(text, 'Summary') or []) if m]
-
-
-def gate_report_improvements(text: str) -> list:
-    """[(level, strength, text)] of the `- [L1, weak] …` bullets under `## Suggested improvements`."""
-    lines = (l.strip() for l in section_lines(text, 'Suggested improvements') or [])
-    return [m.groups() for m in map(IMPROVEMENT_LINE.match, lines) if m]
 
 
 def criterion_numbers(line: str) -> list:
@@ -574,14 +526,11 @@ def plan_gaps(scope_text, plan_text, profile, records=None) -> list:
     return gaps
 
 
-# --- gate view parsers (monitor Report tab; same rule: None or [] for a missing text, never raise) ---
+# --- overview and decision parsers (same rule: None or [] for a missing text, never raise) ---
 
 LABEL_LINE = re.compile(r'^(?:-\s*)?(Background|Purpose):\s*(.*)$')
 UNLABELED_SKIP = re.compile(r'^(?:Users:|-\s*Non-goals:|-\s*Deliverable location:)')
-VERDICT_LINE = re.compile(r'^Verdict:\s*(ALL PASS|FAIL)\b')
 DECISION_LINE = re.compile(r'^-\s*(BLOCKER|SHOULD-FIX|NITPICK)\s+(\S+)\s*(.*)$')
-ABORTED_LINE = re.compile(r'(?m)^Status:\s*aborted\b(?:[ \t]+\d{4}-\d{2}-\d{2} \d{2}:\d{2})?[ \t]*(.*?)[ \t]*$')
-MODELS_KEYS = ('agent', 'model', 'effort', 'note')
 
 
 def _blocks(lines) -> list:
@@ -630,64 +579,6 @@ def background_purpose(text):
     return kept[0], ' '.join(kept[1:]) or None
 
 
-def section_bullets(text, name) -> list:
-    """The top-level `- ` bullet texts under `## <name>` (indented lines of a bullet are joined to it)."""
-    out = []
-    for line in section_lines(text, name) or []:
-        if line.startswith('- '):
-            out.append(line[2:].strip())
-        elif out and line.strip() and line[:1].isspace():
-            out[-1] += ' ' + line.strip()
-    return out
-
-
-def plan_lead(text):
-    """The paragraph between the `# ` title line of a plan.md and its first `## ` heading, or None."""
-    lead, titled = [], False
-    for line in (text or '').splitlines():
-        if not titled:
-            titled = line.startswith('# ')
-            continue
-        if line.startswith('#'):
-            break
-        if line.strip():
-            lead.append(line.strip())
-        elif lead:
-            break
-    return ' '.join(lead) or None
-
-
-def models_table(text):
-    """{preset, rows: [{agent, model, effort, note}], recommendation} from `## Models` of a plan.md, or None without it."""
-    lines = section_lines(text, 'Models')
-    if lines is None:
-        return None
-    preset = recommendation = None
-    rows = []
-    for line in lines:
-        s = line.strip()
-        if s.startswith('|'):
-            cells = [c.strip() for c in s.strip('|').split('|')]
-            if not cells[0] or cells[0].lower() == 'agent' or re.fullmatch(r':?-+:?', cells[0]):
-                continue
-            cells += [''] * (len(MODELS_KEYS) - len(cells))
-            rows.append(dict(zip(MODELS_KEYS, cells)))
-        elif s.startswith('Preset:') and preset is None:
-            preset = s[len('Preset:'):].strip() or None
-        elif s.startswith('Recommendation:') and recommendation is None:
-            recommendation = s[len('Recommendation:'):].strip() or None
-    return {'preset': preset, 'rows': rows, 'recommendation': recommendation}
-
-
-def verify_verdict(text):
-    """`ALL PASS`, `FAIL` or None from the first non-empty line `Verdict: …` of verify.md."""
-    for line in (text or '').splitlines():
-        if line.strip():
-            m = VERDICT_LINE.match(line.strip())
-            return m.group(1) if m else None
-    return None
-
-
 def plan_review_decisions(text) -> list:
     """[(severity, where, outcome)] of the `## Decisions` bullets of plan-review.md; outcome is `applied`, `declined` or None."""
     out = []
@@ -698,12 +589,6 @@ def plan_review_decisions(text) -> list:
             outcome = 'applied' if tail.startswith('applied') else 'declined' if tail.startswith('declined') else None
             out.append((m.group(1), m.group(2), outcome))
     return out
-
-
-def aborted_reason(intake_text):
-    """The reason of `Status: aborted <YYYY-MM-DD HH:MM> <reason>` in intake.md, '' without a reason, None when not aborted."""
-    m = ABORTED_LINE.search(intake_text or '')
-    return m.group(1) if m else None
 
 
 # --- changed-file map (`changed-files.py` writes it; the verifier and the reviewer read it, accept.md step 4A) ---
@@ -739,7 +624,7 @@ def changed_files_rows(text):
     return rows, (m.group(1) if m else None)
 
 
-# --- Korean copy of the report texts (`report-ko.py` lists what to translate; L1 writes it; the Report tab reads it) ---
+# --- Korean copy of the report texts (`report-ko.py` lists what to translate; L1 and the writer write it) ---
 
 KO_COPY = 'report-ko.json'
 
@@ -795,7 +680,7 @@ def ko_current(sources: dict, items: dict) -> dict:
     return {k: items[k]['ko'] for k, en in sources.items() if k in items and items[k]['sha'] == text_sha(en)}
 
 
-# --- findings: Found, Fixed and Open of review.md, plan-review.md and scope-review.md (Report tab and findings.py) ---
+# --- findings: Found, Fixed and Open of review.md, plan-review.md and scope-review.md (findings.py) ---
 
 PLAN_REVIEW_FIX = re.compile(r'^Plan Review (BLOCKER|SHOULD-FIX|NITPICK)\s+(.*)$')   # `fix: what=` of a plan edit before G1-B
 

@@ -15,6 +15,19 @@ SNAP = L4 / 'scripts' / 'usage-snapshot.py'
 ARCHIVE = L4 / 'scripts' / 'archive-tasks.py'
 
 
+def snapshot_usage(task_dir):
+    """{(rev, step): {model: usage}} from `<task>/main-usage.json`, or None when the file is missing."""
+    try:
+        data = json.loads((Path(task_dir) / ma_usage.SNAPSHOT).read_text(encoding='utf-8'))
+    except OSError:
+        return None
+    out = {}
+    for row in data['windows']:
+        usage = {k: int(row['usage'].get(k) or 0) for k in ma_usage.KEYS}
+        out.setdefault((int(row['rev']), int(row['step'])), {})[row.get('model')] = usage
+    return out
+
+
 def entry(ts, mid, model='claude-opus-5-5', inp=10, out=5):
     stamp = datetime.strptime(ts, '%Y-%m-%d %H:%M:%S').astimezone().isoformat()
     return json.dumps({'type': 'assistant', 'timestamp': stamp,
@@ -123,8 +136,8 @@ class UsageTest(Base):
         self.transcript(entry('2026-10-01 10:01:00', 'a'), entry('2026-10-01 10:11:00', 'b'))
         code, _ = ma_usage.write_snapshot(d, self.claude, datetime(2026, 10, 2))
         self.assertEqual(code, 0)
-        self.assertEqual(ma_usage.read_snapshot(d), ma_usage.measure(d, self.claude)[2])
-        self.assertIsNone(ma_usage.read_snapshot(self.root))
+        self.assertEqual(snapshot_usage(d), ma_usage.measure(d, self.claude)[2])
+        self.assertIsNone(snapshot_usage(self.root))
 
     def snap_message(self, *lines, prices=TP):
         d = self.task()
@@ -138,10 +151,10 @@ class UsageTest(Base):
                                  entry('2026-10-01 10:11:00', 'b', inp=1_000_000, out=0))
         self.assertEqual(m, f'saved: {d / ma_usage.SNAPSHOT} (2 rows, \u2248 $8.00); L1 calls 2 (single tool 0, run-log 0)')
 
-    def test_snapshot_message_same_rates_as_monitor(self):
+    def test_snapshot_message_uses_the_price_table(self):
         d, m = self.snap_message(entry('2026-10-01 10:01:00', 'a', inp=333_333, out=1_234_567),
                                  entry('2026-10-01 10:11:00', 'b', inp=777_777, out=0))
-        total = sum(ma_prices.cost(TP, model, u) for models in ma_usage.read_snapshot(d).values()
+        total = sum(ma_prices.cost(TP, model, u) for models in snapshot_usage(d).values()
                     for model, u in models.items())
         self.assertIn(f'\u2248 ${round(total, 2):.2f}); ', m)
 
@@ -200,8 +213,8 @@ class UsageTest(Base):
         code, m = ma_usage.write_snapshot(d, self.claude, datetime(2026, 10, 2), TP)
         self.assertEqual(code, 0, m)
         self.assertEqual(json.loads((d / ma_usage.SNAPSHOT).read_text(encoding='utf-8'))['calls'], CALLS)
-        self.assertEqual(ma_usage.read_snapshot(d), ma_usage.measure(d, self.claude)[2])
-        self.assertEqual(sorted(ma_usage.read_snapshot(d)), [(0, 1), (0, 2)])
+        self.assertEqual(snapshot_usage(d), ma_usage.measure(d, self.claude)[2])
+        self.assertEqual(sorted(snapshot_usage(d)), [(0, 1), (0, 2)])
 
     def test_snapshot_reads_each_transcript_once(self):
         d = self.task()

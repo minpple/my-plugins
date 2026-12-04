@@ -11,7 +11,7 @@ DESIGN = REPO.parent.parent / 'docs' / 'specs' / 'my-agent'
 # The design files in reading order (the table in docs/specs/my-agent/README.md).
 FILES = ('overview.md', 'platform-facts.md', 'steps-and-profiles.md', 'gates.md', 'gates-guards.md', 'gates-g3.md',
          'check-run.md', 'agents.md', 'delegation.md',
-         'file-layout.md', 'skill-layout.md', 'run-log.md', 'monitor.md', 'records-and-coder-notes.md',
+         'file-layout.md', 'skill-layout.md', 'run-log.md', 'records-and-coder-notes.md',
          'failure-handling.md', 'change-requests.md', 'resume-and-task-location.md', 'maintenance.md',
          'security.md', 'testing.md', 'hosts.md', 'out-of-scope.md')
 PROFILES = REPO / 'l1-orchestration' / 'profiles'
@@ -293,11 +293,6 @@ class ArchDocTest(unittest.TestCase):
         self.assertNotIn('no G2 dialog', sec)
         self.assertIn('my-agent on Codex: plugin folder', sec)
 
-    def test_monitor_section_names_gate_view(self):
-        section = self.section('\n### Running the monitor', '\n### Failure handling')
-        for word in ('gate', '/api/tasks/<key>/prototype', '--report'):
-            self.assertIn(word, section, word)
-
     def test_prototype_uses_mock_up_skill(self):
         a = self.text.index('**What G1-B shows: mock-up and prototype**')
         section = self.text[a:self.text.index('**What a prototype is**')]
@@ -321,11 +316,6 @@ class ArchDocTest(unittest.TestCase):
     def test_retry_beats_the_preset(self):
         section = self.section('\n### Failure handling', '\n### Change requests during a task')
         self.assertIn('beats the preset', section)
-
-    def test_monitor_section_names_report_tab_and_open_html(self):
-        section = self.section('\n### Running the monitor', '\n### Failure handling')
-        for word in ('Report', '/api/tasks/<key>/report', 'open-html.py', 'monitor-up.py'):
-            self.assertIn(word, section, word)
 
     def test_gate_reports_open_with_overview_and_takeaway(self):
         self.assertIn('### Overview', self.text)

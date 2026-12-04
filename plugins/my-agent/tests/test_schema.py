@@ -5,12 +5,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from helpers import L4, REPO, events  # noqa: F401  (helpers puts lib/ and monitor/ on sys.path)
+from helpers import L4, REPO  # noqa: F401  (helpers puts lib/ on sys.path)
 import ma_logline
 import ma_schema
-from monitor import events as monitor_events
-from monitor.events import build_events
-from monitor.runlog import parse_line
+
 
 class StepAndGateNameTest(unittest.TestCase):
     def test_step_index_and_id_read_both_forms(self):
@@ -58,7 +56,8 @@ class SchemaTest(unittest.TestCase):
         manifest = json.loads((REPO / '.claude-plugin' / 'plugin.json').read_text(encoding='utf-8'))
         self.assertEqual(sorted(Path(a).stem for a in manifest['agents']), sorted(ma_schema.AGENTS))
         self.assertLessEqual(set(ma_schema.UNIT_AGENTS) | set(ma_schema.BEFORE_APPROVAL), set(ma_schema.AGENTS))
-        self.assertEqual(monitor_events.WORKERS, set(ma_schema.UNIT_AGENTS))
+        handed_a_unit = {n for n in ma_schema.AGENTS if '`Work unit: u<n> ' in definition(n)}
+        self.assertEqual(handed_a_unit, set(ma_schema.UNIT_AGENTS))
 
     def test_scope_guard_has_rules_for_every_agent(self):
         guard = hook_module('scope-guard')
@@ -70,7 +69,7 @@ class SchemaTest(unittest.TestCase):
         self.assertEqual(set(guard.OWN_FILE), {n for n, lv in ma_schema.AGENTS.items() if lv == 'L2'})
 
     def test_definitions_spell_the_parsed_verdicts(self):
-        """A1: what each judge is told to write first is what the hooks, scripts and monitor compare against."""
+        """A1: what each judge is told to write first is what the hooks and scripts compare against."""
         self.assertIn(f'{ma_schema.VERIFY_PASS} | {ma_schema.VERIFY_FAIL}', definition('verifier'))
         self.assertIn(f'{ma_schema.PLAN_READY} | {ma_schema.PLAN_REVISE}', definition('plan-reviewer'))
         self.assertIn(f'{ma_schema.SCOPE_READY} | {ma_schema.PLAN_REVISE}', definition('scope-reviewer'))
@@ -81,16 +80,6 @@ class SchemaTest(unittest.TestCase):
             self.assertIn(f'`{ma_schema.WORKER_DONE}` or `{ma_schema.WORKER_PARTIAL} <reason>`', definition(name), name)
         plan_phase = (REPO / 'l1-orchestration' / 'phases' / 'plan.md').read_text(encoding='utf-8')
         self.assertIn(f'`{ma_schema.PLAN_SKIPPED} <reason>`', plan_phase)
-
-    def test_verifier_fail_counts_in_monitor(self):
-        """A1 regression: a real verifier stop line (`result="Verdict: FAIL"`) is a FAIL for the E counter."""
-        lines = []
-        for i in range(3):
-            lines.append(ma_logline.format_line('start', [('agent', 'my-agent:verifier'), ('id', f'v{i}')]))
-            lines.append(ma_logline.format_line('stop', [('id', f'v{i}'), ('result', ma_schema.VERIFY_FAIL),
-                                                         ('end', 'ok')]))
-        e = build_events([parse_line(l) for l in lines])
-        self.assertEqual((e.vfail, e.vfail_max), (3, 3))
 
     def test_guard_kind(self):
         self.assertEqual(ma_schema.GUARD, 'guard')
@@ -114,7 +103,7 @@ class SchemaTest(unittest.TestCase):
 
     def test_one_line_parser(self):
         line = ma_logline.format_line('ask', [('gate', 'G3'), ('q', 'a "b" c'), ('rec', 'Accept')])
-        self.assertEqual(ma_logline.parse_line(line), (parse_line(line).kind, parse_line(line).f))
+        self.assertEqual(ma_logline.parse_line(line), ('ask', {'gate': 'G3', 'q': 'a "b" c', 'rec': 'Accept'}))
         self.assertEqual(ma_schema.unreadable_lines(line + '\n2026-10-25 10:00:00 ask: q="x\n# heading'), [2])
 
     def test_sections(self):
@@ -156,19 +145,10 @@ class ReportParsersTest(unittest.TestCase):
             self.assertEqual(ma_schema.criteria(empty), [])
             self.assertIsNone(ma_schema.purpose(empty))
 
-    def test_verify(self):
+    def test_run_number(self):
         text = 'Verdict: FAIL\nRun: 2\n- 1. PASS a.py:3 ok\n- 2. FAIL broken\n## Commands run\n- 3. PASS late\n'
-        self.assertEqual(ma_schema.verify_rows(text), [(1, 'PASS', 'a.py:3 ok'), (2, 'FAIL', 'broken')])
         self.assertEqual(ma_schema.run_number(text), 2)
-        self.assertEqual((ma_schema.verify_rows(None), ma_schema.run_number('')), ([], None))
-
-    def test_verify_carried_row_reads_as_pass(self):
-        """A rerun's carried line is a PASS row; the verdict and the run stay readable."""
-        text = ('Verdict: ALL PASS\nRun: 2\n- 1. PASS (carried from Run 1) a.py:3 ok\n- 2. PASS b.py:9 fixed\n'
-                '\n## Commands run\n- python3 -m unittest discover -s /x/tests → Ran 9 tests … OK\n')
-        self.assertEqual(ma_schema.verify_rows(text),
-                         [(1, 'PASS', '(carried from Run 1) a.py:3 ok'), (2, 'PASS', 'b.py:9 fixed')])
-        self.assertEqual((ma_schema.verify_verdict(text), ma_schema.run_number(text)), ('ALL PASS', 2))
+        self.assertIsNone(ma_schema.run_number(''))
 
     def test_review(self):
         text = ('BLOCKER 0\n\n## Findings\n- SHOULD-FIX /p/SKILL.md:104 glued bullets → fix\n'
@@ -216,20 +196,6 @@ class ReportParsersTest(unittest.TestCase):
         self.assertFalse(applied('general', ['fixed general']))
         self.assertEqual(ma_schema.PATH_TOKEN.findall('see work/final.md:28-30 and tests/fixtures/x/ and docs/a'),
                          ['work/final.md:28-30', 'tests/fixtures/x/', 'docs/a'])
-
-    def test_plan_review(self):
-        text = ('REVISE\nRun: 1\n\n## Findings\n- BLOCKER plan.md:1 a\n- SHOULD-FIX plan.md:2 b\n- SHOULD-FIX x c\n'
-                '- NITPICK y d\n\n## Run 1 resolution\n- R1 BLOCKER done\n')
-        self.assertEqual(ma_schema.plan_review(text), {'verdict': 'REVISE', 'run': 1, 'blockers': 1, 'should_fix': 2, 'nitpicks': 1})
-        self.assertIsNone(ma_schema.plan_review(''))
-        self.assertIsNone(ma_schema.plan_review(None))
-
-    def test_gate_report(self):
-        text = ('# G\n\n## Summary\n1. one\n2. two\n\n## Tendencies\n- (weak) x\n\n## Suggested improvements\n'
-                '- [L1, weak] First.\n- [L3, clear] Second.\n')
-        self.assertEqual(ma_schema.gate_report_summary(text), ['one', 'two'])
-        self.assertEqual(ma_schema.gate_report_improvements(text), [('L1', 'weak', 'First.'), ('L3', 'clear', 'Second.')])
-        self.assertEqual((ma_schema.gate_report_summary(None), ma_schema.gate_report_improvements('')), ([], []))
 
     def test_unit_details_and_criterion_numbers(self):
         line = '1, 6, 7; the SKILL.md parts of 2 (…), 4 (… item 10 …) and 8 (…)'
@@ -281,46 +247,6 @@ class ReportParsersTest(unittest.TestCase):
         self.assertEqual(ma_schema.background_purpose('## Other\nx\n'), (None, None))
         self.assertEqual(ma_schema.background_purpose('## Purpose and users\n\nUsers: x.\n'), (None, None))
 
-    def test_section_bullets(self):
-        text = ('## Non-goals\n- No change to the file format.\n- A wrapped bullet\n  that goes on.\n  - nested\n\n'
-                '- Last.\n\n## Estimate\n- Subagents: 6.\n')
-        self.assertEqual(ma_schema.section_bullets(text, 'Non-goals'),
-                         ['No change to the file format.', 'A wrapped bullet that goes on. - nested', 'Last.'])
-        self.assertEqual(ma_schema.section_bullets(text, 'Estimate'), ['Subagents: 6.'])
-        self.assertEqual(ma_schema.section_bullets(text, 'Missing'), [])
-        self.assertEqual(ma_schema.section_bullets(None, 'Estimate'), [])
-
-    def test_plan_lead(self):
-        self.assertEqual(ma_schema.plan_lead('# Plan: x\n\nTwo coder units:\nthe name, then the docs.\n\nSecond para.\n\n## Work units\n'),
-                         'Two coder units: the name, then the docs.')
-        self.assertIsNone(ma_schema.plan_lead('# Plan: x\n\n## Work units\n\nText.\n'))
-        self.assertIsNone(ma_schema.plan_lead('# Plan: x\n## Work units\n'))
-        self.assertEqual(ma_schema.plan_lead('# Plan: x\n\nProfile: dev. Completion criteria 1-3 are in scope.md.\n\n## A\n'),
-                         'Profile: dev. Completion criteria 1-3 are in scope.md.')
-        self.assertIsNone(ma_schema.plan_lead(None))
-        self.assertIsNone(ma_schema.plan_lead(''))
-
-    def test_models_table(self):
-        text = ('## Models\nPreset: standard (definition values)\n\n| Agent | Model | Effort | Note |\n|---|---|---|---|\n'
-                '| architect | opus | high | |\n| coder | sonnet | medium | cheaper here |\n| newbie | haiku | low | |\n\n'
-                'Recommendation: economy fits this plan.\n\n## Approval\n')
-        self.assertEqual(ma_schema.models_table(text), {
-            'preset': 'standard (definition values)', 'recommendation': 'economy fits this plan.',
-            'rows': [{'agent': 'architect', 'model': 'opus', 'effort': 'high', 'note': ''},
-                     {'agent': 'coder', 'model': 'sonnet', 'effort': 'medium', 'note': 'cheaper here'},
-                     {'agent': 'newbie', 'model': 'haiku', 'effort': 'low', 'note': ''}]})
-        bare = ma_schema.models_table('## Models\nPreset: economy\n')
-        self.assertEqual(bare, {'preset': 'economy', 'rows': [], 'recommendation': None})
-        self.assertIsNone(ma_schema.models_table('## Approval\nx\n'))
-        self.assertIsNone(ma_schema.models_table(None))
-
-    def test_verify_verdict(self):
-        self.assertEqual(ma_schema.verify_verdict('\nVerdict: ALL PASS\nRun: 1\n'), 'ALL PASS')
-        self.assertEqual(ma_schema.verify_verdict('Verdict: FAIL\n- 1. FAIL x\n'), 'FAIL')
-        self.assertIsNone(ma_schema.verify_verdict('Something else\nVerdict: FAIL\n'))
-        self.assertIsNone(ma_schema.verify_verdict(''))
-        self.assertIsNone(ma_schema.verify_verdict(None))
-
     def test_plan_review_decisions(self):
         text = ('REVISE\nRun: 1\n\n## Findings\n- BLOCKER plan.md:1 a\n\n## Decisions\n'
                 '- BLOCKER plan.md:1 fix the thing → applied by L1\n'
@@ -347,15 +273,6 @@ class ReportParsersTest(unittest.TestCase):
     def test_plan_review_decisions_keep_the_written_location(self):
         short = '## Decisions\n- SHOULD-FIX scope.md:14 x → applied by L1\n'
         self.assertEqual(ma_schema.plan_review_decisions(short), [('SHOULD-FIX', 'scope.md:14', 'applied')])
-
-    def test_aborted_reason(self):
-        self.assertEqual(ma_schema.aborted_reason('Status: aborted 2026-11-03 10:20 person stopped it\nTask: x\n'), 'person stopped it')
-        self.assertEqual(ma_schema.aborted_reason('Status: aborted 2026-11-03 10:20\n'), '')
-        self.assertEqual(ma_schema.aborted_reason('Status: aborted\n'), '')
-        self.assertIsNone(ma_schema.aborted_reason('Status: done\n'))
-        self.assertIsNone(ma_schema.aborted_reason('Status: active\n'))
-        self.assertIsNone(ma_schema.aborted_reason(None))
-        self.assertIsNone(ma_schema.aborted_reason(''))
 
     def test_review_findings_criterion_tag(self):
         text = ('BLOCKER 1\n\n## Findings\n- BLOCKER a.py:1 first → fix [criterion 2, 5]\n'
@@ -439,19 +356,11 @@ class ReportParsersTest(unittest.TestCase):
                                                            ('SHOULD-FIX', 'b.py:2', 'y', None),
                                                            ('NITPICK', 'c.py:3', 'z', 'new'), ('NITPICK', 'd.py:4', 'w', None)])
 
-    def test_plan_review_ignores_tags(self):
-        pr = 'REVISE\nRun: 2\n\n## Findings\n- BLOCKER p:1 a [criterion 2]\n- NITPICK q b\n'
-        self.assertEqual(ma_schema.plan_review(pr), {'verdict': 'REVISE', 'run': 2, 'blockers': 1, 'should_fix': 0, 'nitpicks': 1})
-        sr = 'READY FOR APPROVAL\nRun: 1\n\n## Findings\n- SHOULD-FIX scope.md:3 c [criterion 2]\n'
-        self.assertEqual(ma_schema.plan_review(sr), {'verdict': 'READY FOR APPROVAL', 'run': 1, 'blockers': 0, 'should_fix': 1, 'nitpicks': 0})
-
     def test_existing_parsers_unchanged(self):
         text = '## Purpose and users\n\nFirst.\nSecond line.\n\nUsers: x\n'
         self.assertEqual(ma_schema.purpose(text), 'First. Second line. Users: x')
         rv = '## Findings\n- SHOULD-FIX a.py:3 text (new)\n- NITPICK b.py:4 other\n'
         self.assertEqual(ma_schema.review_findings(rv), [('SHOULD-FIX', 'a.py:3', 'text', 'new'), ('NITPICK', 'b.py:4', 'other', None)])
-        pr = 'REVISE\nRun: 2\n\n## Findings\n- BLOCKER p:1 a\n- NITPICK q b\n'
-        self.assertEqual(ma_schema.plan_review(pr), {'verdict': 'REVISE', 'run': 2, 'blockers': 1, 'should_fix': 0, 'nitpicks': 1})
 
 
 if __name__ == '__main__':

@@ -6,7 +6,7 @@ usage: report-ko.py --task TASK_FOLDER todo    print {key: {sha, en}} of the ite
        report-ko.py --task TASK_FOLDER check   print only the count line; exit 0 when nothing is left, else 1
 
 The items are the overview (`background`, `purpose`), each completion criterion (`c<n>`) and each work unit title (`u<n>`),
-read from scope.md and plan.md with the parsers the Report tab uses. L1 writes <task folder>/report-ko.json as
+read from scope.md and plan.md with the parsers of `ma_schema`. L1 writes <task folder>/report-ko.json as
 {"items": {"<key>": {"sha": "<printed sha>", "ko": "<Korean text>"}}}, keeping the other items; an item whose English
 source changed gets a new sha, so it shows in English until the copy is updated.
 exit: 0 (todo; check with nothing left), 1 check with items left, 2 bad arguments or no such task folder.

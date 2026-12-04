@@ -23,6 +23,18 @@ FIXTURE = Path(__file__).resolve().parent / 'fixtures' / 'codex' / 'session-with
 SESSION = '019a0000-0000-7000-8000-000000000001'
 SUB = '019a0000-0000-7000-8000-0000000000b2'
 SNAP = L4 / 'scripts' / 'usage-snapshot.py'
+
+
+def snapshot_usage(task_dir):
+    """{(rev, step): {model: usage}} from `<task>/main-usage.json`."""
+    data = json.loads((Path(task_dir) / ma_usage.SNAPSHOT).read_text(encoding='utf-8'))
+    out = {}
+    for row in data['windows']:
+        usage = {k: int(row['usage'].get(k) or 0) for k in ma_usage.KEYS}
+        out.setdefault((int(row['rev']), int(row['step'])), {})[row.get('model')] = usage
+    return out
+
+
 GATE = L4 / 'scripts' / 'gate-report.py'
 ARCHIVE = L4 / 'scripts' / 'archive-tasks.py'
 RUNLOG = L4 / 'scripts' / 'run-log.py'
@@ -158,7 +170,7 @@ class UsageTest(Base):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertEqual(r.stdout.strip(), f'saved: {d / ma_usage.SNAPSHOT} (1 rows); '   # no price: no cost shown
                                            f'calls not counted for Codex session {SESSION}')
-        self.assertEqual(ma_usage.read_snapshot(d)[(0, 1)]['gpt-6-luna']['cache_read_input_tokens'], 800)
+        self.assertEqual(snapshot_usage(d)[(0, 1)]['gpt-6-luna']['cache_read_input_tokens'], 800)
         calls = json.loads((d / ma_usage.SNAPSHOT).read_text(encoding='utf-8'))['calls']
         self.assertEqual(calls, {'l1': 0, 'single_tool': 0, 'run_log': 0, 'tools': {}})   # nothing counted from Codex
 
@@ -193,7 +205,7 @@ class UsageTest(Base):
         r = run_script(SNAP, '--task-folder', str(d), env=self.env)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertRegex(r.stdout, r'^saved: .*main-usage\.json \(1 rows, ≈ \$\d+\.\d\d\); L1 calls 1 \(single tool 0, run-log 0\)$')
-        self.assertEqual(ma_usage.read_snapshot(d)[(0, 1)]['claude-opus-5-5']['input_tokens'], 10)
+        self.assertEqual(snapshot_usage(d)[(0, 1)]['claude-opus-5-5']['input_tokens'], 10)
 
 
 class RunLogTest(Base):

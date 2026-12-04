@@ -63,7 +63,7 @@ work-branch: runs `git switch -c my-agent-task/<id>` at the location (uncommitte
   `work-branch: not switched: <first stderr line of git>` for any other git failure (exit 1, HEAD unchanged).
   An invalid argument or a location that is not a git work tree is exit 2 (stderr, nothing changed).
 
-create: makes every Intake record in a fixed order and starts the monitor. Arguments:
+create: makes every Intake record in a fixed order. Arguments:
   --loc DIR          the task location (an absolute, existing folder)
   --profile P        general, research or dev (dev needs a git work tree at the location)
   --slug SLUG | --task-id ID   exactly one. SLUG is lowercase letters, digits and hyphens, 30 characters or fewer; the
@@ -86,11 +86,10 @@ create: makes every Intake record in a fixed order and starts the monitor. Argum
   --loc is the run folder's git root, or (outside git) the run folder, when no index line is needed; otherwise the line
   {"<run folder>": "<location>"} is added to `<data folder>/active-index.json` (other entries are kept).
 Order: validate and check the refusals (nothing written), then write: `.gitignore`, the task folder, `.active` (task,
-phase 1, session, started), the index line, `intake.md`, the `projects.txt` line (when not listed), start the monitor
-(`monitor-up.py`; a failure is only reported), then the run-log lines through `run-log.py`: `step n=1A` (with the
-baseline `cost` line when a statusline value exists), the asks and answers, `delegate`, `models`, `profile`.
-Output: `task:`, `folder:`, the monitor line, every `MISMATCH:` and `PARTIAL:` line of run-log.py, `written:` (what was
-written). Exit 0 done; 1 the location has `<task_dir>/.active` or the task folder exists; 2 an invalid argument (both
+phase 1, session, started), the index line, `intake.md`, the `projects.txt` line (when not listed), then the run-log
+lines through `run-log.py`: `step n=1A` (with the baseline `cost` line when a statusline value exists), the asks and
+answers, `delegate`, `models`, `profile`.
+Output: `task:`, `folder:`, every `MISMATCH:` and `PARTIAL:` line of run-log.py, `written:` (what was written). Exit 0 done; 1 the location has `<task_dir>/.active` or the task folder exists; 2 an invalid argument (both
 nothing written); 3 a failure after the first write (stderr `intake: stopped at <what>: <cause>; written: <list>`,
 nothing is undone).
 """
@@ -598,16 +597,6 @@ def plan(args):
             'popups': popups, 'index_key': index_key, 'index': index, 'request': request}
 
 
-def monitor_line(data, task_dir):
-    code, out, err = run([sys.executable, str(SCRIPTS.parents[1] / 'monitor' / 'monitor-up.py'), '--data-dir', str(data),
-                          '--task-dir', task_dir])
-    lines = [x for x in out.splitlines() if x.startswith('monitor:')]
-    if code == 0 and lines:
-        return lines[-1]
-    cause = (err.strip().splitlines() or out.strip().splitlines() or [f'exit {code}'])[0]
-    return f'monitor: not started ({cause})'
-
-
 def run_log(p, kind, fields, model=None):
     """One `run-log.py` call; (stdout lines, None), or a Stop on a failure."""
     cmd = [sys.executable, str(SCRIPTS / 'run-log.py'), kind, *fields]
@@ -621,7 +610,7 @@ def run_log(p, kind, fields, model=None):
 
 
 def write(p, args):
-    """Write the records in the order of new-task.md items 5-10. Returns (written, monitor, report lines)."""
+    """Write the records in the order of new-task.md items 5-9. Returns (written, report lines)."""
     written, stage = [], 'start'
     try:
         stage = '.gitignore'
@@ -669,7 +658,6 @@ def write(p, args):
             written.append('projects.txt line')
     except OSError as exc:
         raise Stop(stage, exc, written) from None
-    monitor = monitor_line(p['data'], p['task_dir'])
     report, count = [], 0
     calls = [('step', ['n=1A', 'name=Intake'], args.model)]
     calls += [(kind, fields, None) for kind, fields in p['popups']]
@@ -687,7 +675,7 @@ def write(p, args):
     except Stop as stop:
         raise Stop(stop.what, stop.cause, written + ([f'run-log {count} lines'] if count else [])) from None
     written.append(f'run-log {count} lines')
-    return written, monitor, report
+    return written, report
 
 
 def create(args) -> int:
@@ -697,12 +685,12 @@ def create(args) -> int:
         print(f'intake: {refusal}; nothing written', file=sys.stderr)
         return refusal.code
     try:
-        written, monitor, report = write(p, args)
+        written, report = write(p, args)
     except Stop as stop:
         print(f'intake: stopped at {stop.what}: {stop.cause}; written: {", ".join(stop.written) or "nothing"}',
               file=sys.stderr)
         return 3
-    print('\n'.join([f'task: {p["task"]}', f'folder: {p["folder"]}', monitor, *report, f'written: {", ".join(written)}']))
+    print('\n'.join([f'task: {p["task"]}', f'folder: {p["folder"]}', *report, f'written: {", ".join(written)}']))
     if args.request_file is not None:
         try:
             path = Path(args.request_file).resolve()

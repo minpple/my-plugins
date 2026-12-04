@@ -28,7 +28,7 @@ The rules (`SKILL.md`, the phase, profile and procedure files, the agent definit
 | Skill text variables | `${CLAUDE_PLUGIN_ROOT}` and `${user_config.*}` expanded | passed literally. `session-notice.py` prints one line at session start, `my-agent on Codex: plugin folder …, data folder …, task folder …`, and L1 reads the variables as those folders. Without the line: the plugin folder is two levels above the folder of `SKILL.md`, and the data and task folders come from `$MA_DATA_DIR` and `$MA_TASK_DIR` or the defaults. Plugin options are not passed. |
 | Session id | `$CLAUDE_CODE_SESSION_ID` | `$CODEX_THREAD_ID` |
 | Usage and cost | transcripts under the Claude projects folder | the Codex session record; a model id without a price is shown as not priced. |
-| Skills | `/my-agent`, `/my-agent:monitor` | the skills `my-agent:my-agent` and `my-agent:monitor`, listed from `skills/<name>/SKILL.md`. Codex drops symlinks from its install copy, so a skill is never a link. |
+| Skills | `/my-agent` | the skill `my-agent:my-agent`, listed from `skills/my-agent/SKILL.md`. Codex drops symlinks from its install copy, so a skill is never a link. |
 
 **Codex G2 grants.** A grant keeps one share per asking hook, with no time limit. A share a hook did not use on the retry stays open and can release a later call with the same tool and key; this is accepted. For `apply_patch` the key covers the patch's paths only, so the next patch to the same paths counts as the same call.
 
@@ -78,7 +78,7 @@ Antigravity (`agy`) is the third host, with the same three parts as Codex. The s
 
 **Limitations**
 
-- There is no `SubagentStart`, `SubagentStop` or `PermissionRequest` event. A task has `call:` lines but no `start:`, no `stop:` and no G2 `ask:` line, so whatever reads those lines (run-log.md, monitor.md, maintenance.md) finds none.
+- There is no `SubagentStart`, `SubagentStop` or `PermissionRequest` event. A task has `call:` lines but no `start:`, no `stop:` and no G2 `ask:` line, so whatever reads those lines (run-log.md, maintenance.md) finds none.
 - Usage and cost are not read: there is no reader for Antigravity session records.
 - `maxTurns` is not available in an agent file.
 - `WebFetch` in an agent's `tools` becomes `search_web`, so the researcher's rule that a quote comes from a page it opened (agents.md) and the verifier's quote check rest on what `search_web` returns.

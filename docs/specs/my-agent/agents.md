@@ -80,7 +80,7 @@ Detail (under `plugins/my-agent/`): `l2-design-judge/agents/*.md`, `l3-workers/a
 - `agents` lists the ten definition files by path. A listed file is called `my-agent:<name>` without its folder, and the default `agents/` folder is not read.
 - `hooks` points to `./l4-tools-guards/hooks/hooks.json`, not the default location.
 - `userConfig` declares `data_dir` (required) and `task_dir`.
-- There is no `skills` key: the three skills come from the scan of `skills/` (F18): `my-agent` (`/my-agent`), `monitor` (monitor.md) and `mock-up`.
+- There is no `skills` key: the two skills come from the scan of `skills/` (F18): `my-agent` (`/my-agent`) and `mock-up`.
 
 **Marketplace file (`.claude-plugin/marketplace.json` at the repository root)**
 

@@ -10,7 +10,7 @@ from datetime import datetime
 from pathlib import Path
 from unittest import mock
 
-from helpers import CLAUDE_HOOK_ENV, L4, clean_task_env, events, log_lines, parse, run_hook, run_script
+from helpers import CLAUDE_HOOK_ENV, L4, clean_task_env, log_lines, parse, run_hook, run_script
 
 sys.path.insert(0, str(L4 / 'scripts'))
 
@@ -679,7 +679,6 @@ class BehindTest(FactsBase):
 class CreateBase(FactsBase):
     def setUp(self):
         super().setUp()
-        (self.data / 'monitor-config.json').write_text('{"autostart": false}', encoding='utf-8')
         self.repo = init_repo(self.root / 'repo', branch='work')
         self.today = datetime.now().strftime('%y%m%d')
 
@@ -743,7 +742,6 @@ class CreateTest(CreateBase):
         out = dict(line.partition(': ')[::2] for line in r.stdout.splitlines())
         self.assertEqual(out['task'], f'{self.today}-probe-task')
         self.assertEqual(out['folder'], str(folder))
-        self.assertEqual(out['monitor'], 'not started (autostart off)')
         self.assertIn('.gitignore', out['written'])
         self.assertIn('run-log 9 lines', out['written'])
         self.assertEqual(list(self.data.glob('active-index.json')), [])
@@ -821,15 +819,20 @@ class CreateTest(CreateBase):
         (self.repo / TASK_DIR / '.active').unlink()
         return self.ok('--slug', 'opus-task').stdout
 
-    def test_monitor_line_order(self):
+    def test_report_line_order(self):
         lines = self.ok().stdout.splitlines()
-        self.assertEqual([x.split(':')[0] for x in lines], ['task', 'folder', 'monitor', 'written'])
+        self.assertEqual([x.split(':')[0] for x in lines], ['task', 'folder', 'written'])
 
-    def test_no_monitor_config_reports_default_and_starts_nothing(self):
-        (self.data / 'monitor-config.json').unlink()
-        out = dict(line.partition(': ')[::2] for line in self.ok().stdout.splitlines())
-        self.assertEqual(out['monitor'], 'not started (autostart off by default; start it with /my-agent:monitor)')
-        self.assertFalse((self.data / 'monitor.json').exists())
+    def test_old_monitor_files_are_left_alone(self):
+        """A data folder that still holds the old monitor configuration file or monitor state files."""
+        config = self.data / 'monitor-config.json'
+        state = self.data / 'monitor.json'
+        config.write_text('{"autostart": true}', encoding='utf-8')
+        state.write_text('{"pid": 1}', encoding='utf-8')
+        lines = self.ok().stdout.splitlines()
+        self.assertEqual([x for x in lines if x.startswith('monitor')], [])
+        self.assertEqual(config.read_text(encoding='utf-8'), '{"autostart": true}')
+        self.assertEqual(state.read_text(encoding='utf-8'), '{"pid": 1}')
         self.assertFalse((self.data / 'monitor.log').exists())
 
     def test_custom_task_dir(self):
@@ -1298,25 +1301,24 @@ class RoundTripTest(CreateBase):
         r = hook(folder / 'plan.md')
         self.assertEqual((r.returncode, r.stdout), (0, ''))
 
-    def test_monitor_readers(self):
-        from monitor.mdfiles import read_intake
-        from monitor.registry import Registry
-        from monitor.runlog import read_lines
+    def test_status_and_continue_readers(self):
+        import ma_active
+        import ma_logline
+        import ma_schema
         self.statusline()
         self.write_models({'general': {'standard': {}}})
         _, folder = self.make(None, None, '--request=my request', '--auto', '--preset', 'standard',
                               '--ask', 'gate=Q q=x rec=y', '--answer', 'gate=Q choice=y')
-        d = read_intake(folder / 'intake.md')
-        self.assertEqual((d['status'], d['profile'], d['title']), ('active', 'general', 'my request'))
-        lines = read_lines(folder / 'run-log.md')
-        self.assertEqual(len(lines), len(log_lines(folder)))
-        self.assertEqual(len(lines), 6)
-        self.assertIsNotNone(events(folder))
+        intake_lines = (folder / 'intake.md').read_text(encoding='utf-8').splitlines()
+        for line in ('Status: active', 'Profile: general', 'Request: my request'):
+            self.assertIn(line, intake_lines)
+        parsed = ma_logline.read(folder / 'run-log.md')
+        self.assertEqual(len(parsed), len(log_lines(folder)))
+        self.assertEqual(len(parsed), 6)
+        self.assertEqual(ma_schema.unreadable_lines((folder / 'run-log.md').read_text(encoding='utf-8')), [])
         with clean_task_env():
-            tasks = Registry(projects_file=self.data / 'projects.txt', claude_root=self.root / 'projects',
-                             prices_file=self.root / 'prices.json').list_tasks()
-        self.assertEqual([t['id'] for t in tasks], [folder.name])
-        self.assertEqual(tasks[0]['profile'], 'general')
+            found = ma_active.find_active(str(self.repo), self.data)
+        self.assertEqual((found.task, found.phase), (folder.name, '1'))
 
     def test_archive_works(self):
         _, folder = self.make()

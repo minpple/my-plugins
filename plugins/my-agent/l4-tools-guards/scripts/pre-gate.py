@@ -4,7 +4,7 @@
 usage: pre-gate.py --gate G1-A|G1-B|G3 --task TASK_FOLDER q=TEXT rec=TEXT [--report-text FILE] [--data-dir DIR] [--task-dir DIR]
 
 Every input is checked before the first write: `prose=`, `other=` and `pre=` are refused as run-log.py refuses them (exit 1,
-nothing written, nothing opened); a --report-text file that is missing or lacks `### Overview`, `### Takeaway` or a
+nothing written); a --report-text file that is missing or lacks `### Overview`, `### Takeaway` or a
 `| Item | Value |` table gives exit 3, nothing written. Then, in order, each through its own script:
 1. `run-log.py ask gate=<gate> q= rec=` is written first (a failing `ask` leaves no cost line, prints its line, exits with its code);
 2. G3 only: `run-log.py cost` (without cost data its one `run-log: no cost line (...)` line is printed and the call goes on);
@@ -13,7 +13,7 @@ nothing written, nothing opened); a --report-text file that is missing or lacks 
 3. the report text as it is (when given);
 4. the findings heading (`### Scope Review findings` G1-A, `### Plan Review findings` G1-B, `### Review findings` G3) and
    the `findings.py` output; on a `findings: FAIL` line only that line is printed;
-5. the `open-html.py --report <task> --pointer` line.
+5. the pointer line `Report: <absolute path>` (`report/<gate>.md`, at G1-A `scope.md`), with ` (missing)` when that file does not exist.
 exit: 0 the gate can go on (also without cost data, with a findings FAIL or a missing judgment file), 1 refused input or no
 active task, 2 bad arguments, 3 invalid report text.
 """
@@ -28,7 +28,6 @@ import ma_active  # noqa: E402
 import ma_data  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
-OPEN_HTML = HERE.parents[1] / 'monitor' / 'open-html.py'
 FINDINGS = {'G1-A': ('### Scope Review findings', 'scope-review'), 'G1-B': ('### Plan Review findings', 'plan-review'),
             'G3': ('### Review findings', 'review')}
 REFUSED = ('prose', 'other', 'pre')
@@ -109,9 +108,8 @@ def main(argv=None) -> int:
     fails = [ln for ln in out.splitlines() if ln.startswith('findings: FAIL')]
     print(f'\n{heading}\n')
     print(fails[0] if fails else (out or err))
-    pointer = ['--report', str(task), '--pointer'] + (['--data-dir', args.data_dir] if args.data_dir else [])
-    _, out, err = run(OPEN_HTML, *pointer)
-    print(f'\n{out or err}')
+    report = task / 'scope.md' if args.gate == 'G1-A' else task / 'report' / f'{args.gate}.md'
+    print(f'\nReport: {report}' + ('' if report.is_file() else ' (missing)'))
     return 0
 
 

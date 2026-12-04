@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from helpers import events, log_lines, make_task, parse, run_hook
+from helpers import log_lines, make_task, parse, run_hook
 
 FIX = Path(__file__).resolve().parent / 'fixtures' / 'codex'
 CMD = 'echo "a\\b" > x'
@@ -39,7 +39,8 @@ class PermissionLogTest(unittest.TestCase):
         self.ask()
         f = parse(log_lines(self.task)[-1])
         self.assertEqual((f['gate'], f['tool'], f['q'], f['agent'], f['id']), ('G2', 'Bash', CMD, 'main', '-'))
-        self.assertEqual(events(self.task).waiting, {'gate': 'G2', 'q': CMD})
+        self.assertIn(' ask: ', log_lines(self.task)[-1])   # the last line is the ask; no answer follows it
+        self.assertEqual(f['gate'], 'G2')
 
     def test_ask_uses_input_agent(self):
         self.ask(agent_type='my-agent:coder', agent_id='a7')
@@ -72,7 +73,8 @@ class PermissionLogTest(unittest.TestCase):
         self.answer()
         f = parse(log_lines(self.task)[-1])
         self.assertEqual((f['gate'], f['id'], f['result']), ('G2', '-', 'allowed'))
-        self.assertEqual(events(self.task).answered['G2'], 'allowed')
+        self.assertIn(' answer: ', log_lines(self.task)[-1])
+        self.assertEqual(f['gate'], 'G2')
 
     def test_answer_once(self):
         self.ask()

@@ -18,7 +18,6 @@ A change to my-agent's behavior changes the design file here first, then the run
 | `file-layout.md` | File layout | Plugin and task-folder files |
 | `skill-layout.md` | Skill layout (`SKILL.md`) | `SKILL.md`, arguments, profile flags |
 | `run-log.md` | run-log records: hooks record subagent calls automatically, Task ID rules | Run-log records, task IDs |
-| `monitor.md` | Running the monitor | Running the monitor |
 | `records-and-coder-notes.md` | Project records, Coder notes | The project records, coder notes |
 | `failure-handling.md` | Failure handling | Failure handling |
 | `change-requests.md` | Change requests during a task | Change requests during a task |

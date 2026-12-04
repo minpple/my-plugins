@@ -54,7 +54,7 @@ Read the lines the command prints:
 
 Every popup L1 asks (not the G2 permission dialog) has the first line `[<step ID>] <step name> · <gate>`, the gate being `G1-A`, `G1-B`, `G3`, `E` or `Q`; the question is on the next line.
 
-- The step name is the short English name (`Explore → Scope`, `Plan Review`, `Merge`), without the gate or other words the monitor adds, also in a popup in another language.
+- The step name is the short English name (`Explore → Scope`, `Plan Review`, `Merge`), the name alone, with no gate or other words, also in a popup in another language.
 - A popup asked outside a step's own procedure (task start, resume, retrospective, change request) uses the step the task is in (retrospective `[4B]`). A popup asked before the task exists uses `[1A] Intake`.
 
 ## Revision records and archive

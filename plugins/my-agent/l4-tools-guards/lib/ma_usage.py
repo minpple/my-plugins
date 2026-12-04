@@ -2,11 +2,11 @@
 
 The usage of each assistant response in `<projects>/*/<session>.jsonl` (counted once per response ID) is summed per
 model inside each step window: from a `step:` line to the next `step:` line; the last window of a finished task ends
-1 second after the last run-log line (monitor design 5.3). Claude Code deletes transcripts after `cleanupPeriodDays`
+1 second after the last run-log line. Claude Code deletes transcripts after `cleanupPeriodDays`
 (default 30 days), so at the end of a task L1 runs `usage-snapshot.py`, which writes the same sums to
-`<task>/main-usage.json` (docs/specs/my-agent/resume-and-task-location.md, "Task records over time"). The monitor reads that file for a finished task.
-The monitor also uses `parse_entry` and `windows` here, so both count the same way.
-`write_snapshot` returns a message with the cost from `ma_prices` (the same table and override as the monitor); the
+`<task>/main-usage.json` (docs/specs/my-agent/resume-and-task-location.md, "Task records over time").
+`run-log.py` uses `parse_entry` here, so every count reads a transcript line the same way.
+`write_snapshot` returns a message with the cost from `ma_prices` (the bundled table, or the data folder override); the
 scripts print it.
 
 A Codex session's record (`ma_host.codex_record`) is read when no Claude transcript exists for the session id. Its
@@ -163,11 +163,6 @@ def find_transcripts(root: Path, session) -> list:
     return sorted(Path(root).glob(f'*/{session}.jsonl')) if session else []
 
 
-def find_transcript(root: Path, session):
-    hits = find_transcripts(root, session)
-    return hits[0] if hits else None
-
-
 def raw_lines(path, cache=None) -> list:
     """The lines of a transcript as bytes. With a `cache` dict the file is read once and later calls reuse the lines."""
     if cache is not None and path in cache:
@@ -308,19 +303,6 @@ def to_json(sessions, usage, now: datetime, calls=None) -> dict:
     if calls is not None:
         data['calls'] = calls
     return data
-
-
-def read_snapshot(task_dir: Path):
-    """{(rev, step): {model: usage}} from `<task>/main-usage.json`, or None when it is missing or unreadable."""
-    try:
-        data = json.loads((Path(task_dir) / SNAPSHOT).read_text(encoding='utf-8'))
-        out = {}
-        for row in data['windows']:
-            usage = {k: int(row['usage'].get(k) or 0) for k in KEYS}
-            out.setdefault((int(row['rev']), int(row['step'])), {})[row.get('model')] = usage
-        return out
-    except (OSError, ValueError, KeyError, TypeError, AttributeError):
-        return None
 
 
 def write_snapshot(task_dir: Path, root: Path, now: datetime, prices=None):

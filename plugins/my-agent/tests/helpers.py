@@ -1,4 +1,4 @@
-"""Shared test helpers: temp task folders, hook runner, and the monitor parser as the oracle for run-log lines."""
+"""Shared test helpers: temp task folders, hook runner, and the shared log-line parser (`ma_logline`) as the oracle for run-log lines."""
 import atexit
 import contextlib
 import json
@@ -26,11 +26,9 @@ _isolate_git()
 REPO = Path(__file__).resolve().parents[1]
 L4 = REPO / 'l4-tools-guards'
 sys.path.insert(0, str(L4 / 'lib'))
-sys.path.insert(0, str(REPO / 'monitor'))
 
 import ma_data  # noqa: E402
-from monitor.events import build_events  # noqa: E402  (monitor oracle)
-from monitor.runlog import parse_line, read_lines  # noqa: E402
+import ma_logline  # noqa: E402
 
 CLAUDE_HOOK_ENV = {'MA_HOST': '', 'CLAUDECODE': '1'}   # a Claude Code hook run: no host override, Claude Code marker set
 
@@ -69,18 +67,14 @@ def make_task(root, task='261025-probe-task', phase='1', session='s-test', git=T
 
 
 def parse(line: str) -> dict:
-    parsed = parse_line(line)
-    assert parsed is not None, f'monitor cannot parse: {line!r}'
-    return parsed.f
+    parsed = ma_logline.parse_line(line)
+    assert parsed is not None, f'ma_logline cannot parse: {line!r}'
+    return parsed[1]
 
 
 def log_lines(task_dir) -> list:
     p = Path(task_dir) / 'run-log.md'
     return p.read_text(encoding='utf-8').splitlines() if p.exists() else []
-
-
-def events(task_dir):
-    return build_events(read_lines(Path(task_dir) / 'run-log.md'))
 
 
 _STRIP_HOST_ENV = ('ANTIGRAVITY_AGENT', 'ANTIGRAVITY_CONVERSATION_ID', 'PLUGIN_ROOT', 'PLUGIN_DATA')

@@ -20,9 +20,9 @@ The run-log is `run-log.md` in the task folder: one append-only file per task, t
 
 - One record per line: `<YYYY-MM-DD HH:MM:SS> <kind>: <key=value ...>`, local time.
 - A value that is empty or holds whitespace, a quote or a backslash is wrapped in double quotes, with `\` written as `\\` and `"` as `\"` (readable with Python `shlex`). A line break in a value becomes one space.
-- Every writer formats through `ma_logline` and every reader, the monitor included, parses with `ma_schema.split_line`. A reader skips a line it cannot parse; `run-log.py` names such lines.
+- Every writer formats through `ma_logline` and every reader parses with `ma_schema.split_line`. A reader skips a line it cannot parse; `run-log.py` names such lines.
 - A line without `rev=` belongs to the rev of the latest `revision:` line (0 if there is none).
-- A `step:` line is written on every entry into a step (`1A`–`4B`), with the session ID and the main session model. The monitor uses its time and session to count main-session tokens per step.
+- A `step:` line is written on every entry into a step (`1A`–`4B`), with the session ID and the main session model. The usage snapshot uses its time and session to count main-session tokens per step.
 - Readers accept lines lacking newer fields.
 
 | Kind | Fields |
@@ -77,7 +77,7 @@ The run-log is `run-log.md` in the task folder: one append-only file per task, t
 - Claude Code shows the G2 window, so L1 cannot record it; `permission-log.py` does.
 - The `ask:` line names the requesting agent from the hook input (F24). Without an `agent_id` the request is the main session's (`agent=main id=-`); the hook never guesses a subagent.
 - The `answer:` line is written only when the tool call matches the newest unanswered G2 `ask:`.
-- Accepted gap: a G2 denial has no event and is not recorded; the monitor infers it ("not run").
+- Accepted gap: a G2 denial has no event and is not recorded.
 - The hook records only for the session that owns the active task.
 
 **Codex G2 lines**
@@ -92,7 +92,7 @@ The run-log is `run-log.md` in the task folder: one append-only file per task, t
 
 - An `inline:` line records a role the main session ran itself (agents.md). `result=` is the first non-empty line of the role's result file; only coder, which has no result file, gives it as an argument.
 - No `inline:` line is written without the result file.
-- The tally and the monitor count an `inline:` line as one finished run.
+- The tally counts an `inline:` line as one finished run.
 
 **hook design**
 
@@ -111,7 +111,7 @@ The run-log is `run-log.md` in the task folder: one append-only file per task, t
 - **E count:** "a work unit stopped twice" counts `end=partial` and `end=error` of workers (researcher, writer, coder) with the same rev and the same `unit=`, a `b<n>` included. A line without `unit=` is counted per agent id.
 - **Missing-call check:** in the retrospective, `gate-report.py check` lists each my-agent subagent transcript with no `start:` line; each is filed as an L4 improvement point.
 
-Detail: `plugins/my-agent/l1-orchestration/recorder.md`, `plugins/my-agent/l1-orchestration/retro.md`, `plugins/my-agent/l4-tools-guards/lib/ma_schema.py`, `plugins/my-agent/l4-tools-guards/lib/ma_logline.py`, `plugins/my-agent/l4-tools-guards/lib/ma_subagent.py`, `plugins/my-agent/l4-tools-guards/lib/ma_g2.py`, `plugins/my-agent/l4-tools-guards/lib/ma_gate_report.py`, `plugins/my-agent/l4-tools-guards/scripts/run-log.py`, `plugins/my-agent/l4-tools-guards/scripts/pre-gate.py`, `plugins/my-agent/l4-tools-guards/scripts/gate-report.py`, `plugins/my-agent/l4-tools-guards/hooks/subagent-log.py`, `plugins/my-agent/l4-tools-guards/hooks/permission-log.py`, `plugins/my-agent/l4-tools-guards/hooks/hooks.json`, `plugins/my-agent/monitor/monitor/runlog.py`, `plugins/my-agent/monitor/monitor/events.py`
+Detail: `plugins/my-agent/l1-orchestration/recorder.md`, `plugins/my-agent/l1-orchestration/retro.md`, `plugins/my-agent/l4-tools-guards/lib/ma_schema.py`, `plugins/my-agent/l4-tools-guards/lib/ma_logline.py`, `plugins/my-agent/l4-tools-guards/lib/ma_subagent.py`, `plugins/my-agent/l4-tools-guards/lib/ma_g2.py`, `plugins/my-agent/l4-tools-guards/lib/ma_gate_report.py`, `plugins/my-agent/l4-tools-guards/scripts/run-log.py`, `plugins/my-agent/l4-tools-guards/scripts/pre-gate.py`, `plugins/my-agent/l4-tools-guards/scripts/gate-report.py`, `plugins/my-agent/l4-tools-guards/hooks/subagent-log.py`, `plugins/my-agent/l4-tools-guards/hooks/permission-log.py`, `plugins/my-agent/l4-tools-guards/hooks/hooks.json`
 
 ### Task ID rules
 

@@ -450,7 +450,7 @@ footer li { margin-top: 4px; overflow-wrap: anywhere; }
         <p class="sum">Questions are few, short and hard to miss.</p>
         <ul>
           <li>Every question is an <code>AskUserQuestion</code> popup with 2 to 4 choices, the recommended one first, so nothing gets lost in the chat.</li>
-          <li>The scope and plan reports open with an Overview (background and goal) and a Takeaway, then a table of 5 to 8 rows; the details are in the monitor's Report tab.</li>
+          <li>The scope and plan reports open with an Overview (background and goal) and a Takeaway, then a table of 5 to 8 rows; the details are in the gate's report file, whose local path ends the chat report.</li>
           <li>The structure comes in groups of about four (Cowan's 4±1 working-memory limit), so a person can hold it at a glance.</li>
           <li>Delegated approval (<code>--auto</code>) answers routine popups with the recommended choice. At G3 it has every open review item fixed (up to 3 rounds) and accepts when none is left; G2 and E still come to you. The recommended permission mode is auto, with the ask and deny rules and the hooks still in force. The hooks and the rules apply only while the skill is running a task, in the session that runs it.</li>
         </ul>
@@ -472,12 +472,11 @@ footer li { margin-top: 4px; overflow-wrap: anywhere; }
         <h3>Easy to look after</h3>
         <p class="sum">Every task leaves a trail you can read later.</p>
         <ul>
-          <li>A read-only local monitor shows each task as it runs; its Report tab puts one task on one page, with the phase timeline, the gate marks and the G3 wait.</li>
           <li>run-log records phases, popups and subagent calls with the model, tokens and time; the retrospective tallies gate decisions and cost per stretch.</li>
           <li>Improvements pile up in a feedback list, each marked with its level, L1 to L4.</li>
           <li>In dev, the coder writes the tests first, and the commit carries the code with its tests.</li>
         </ul>
-        <p class="src"><b>Source:</b> <span class="mono">plugins/my-agent/monitor/README.md, plugins/my-agent/l4-tools-guards/scripts/run-log.py, plugins/my-agent/l4-tools-guards/scripts/gate-report.py, plugins/my-agent/l4-tools-guards/scripts/feedback.py, plugins/my-agent/l3-workers/agents/coder.md</span></p>
+        <p class="src"><b>Source:</b> <span class="mono">plugins/my-agent/l4-tools-guards/scripts/run-log.py, plugins/my-agent/l4-tools-guards/scripts/gate-report.py, plugins/my-agent/l4-tools-guards/scripts/feedback.py, plugins/my-agent/l3-workers/agents/coder.md</span></p>
       </article>
     </div>
   </section>
@@ -722,7 +721,7 @@ claude plugin install my-agent@my-plugins</pre>
      `<p>The main session (L1) has four jobs: Router, which classifies the request; Orchestrator, which leads the phases and delegates; Gatekeeper, which guards every question and gate; and Recorder, which keeps the record. Subagents cannot ask the person; they return only result files and reports.</p>` +
      src('plugins/my-agent/skills/my-agent/SKILL.md')],
     ['Codex support',
-     `<p>my-agent also runs in Codex. The rules stay the same Claude Code text; a name table (<code>l1-orchestration/hosts.md</code>), one code adapter for the gate hooks (<code>l4-tools-guards/lib/ma_host.py</code>) and generated Codex files carry the difference. The gate questions go through Codex's question tool, and <code>my-agent:monitor</code> is listed as a Codex skill. The main skill is listed too, as <code>my-agent:my-agent</code> from <code>skills/my-agent/SKILL.md</code>. At session start the my-agent hook gives Codex one line with the plugin, data and task folders. Codex shows no permission dialog, so a risky action stops the call (exit 2), my-agent asks in its own G2 popup (<code>Allow once</code> / <code>Deny</code>), and after <code>Allow once</code> the same call goes through once. Codex loads agent definitions from <code>~/.codex/agents/</code>, not from the plugin. At the start of a task Intake checks the nine my-agent roles there and, when they are missing or stale, asks before installing them as <code>my-agent-&lt;role&gt;</code> (<code>build-codex.py --install-agents</code>); a file without the my-agent version comment is never overwritten, and new agents show in a new Codex session. Until they are installed, Codex refuses the names, and the subagent start and stop records and the role-based checks do not apply. Model presets apply on Codex through the <code>codex</code> section of <code>agent-models.json</code>. There are no coder unit copies and no background start in Codex, and agent <code>tools</code> and <code>maxTurns</code> are not available.</p>` +
+     `<p>my-agent also runs in Codex. The rules stay the same Claude Code text; a name table (<code>l1-orchestration/hosts.md</code>), one code adapter for the gate hooks (<code>l4-tools-guards/lib/ma_host.py</code>) and generated Codex files carry the difference. The gate questions go through Codex's question tool. The main skill is listed as <code>my-agent:my-agent</code> from <code>skills/my-agent/SKILL.md</code>. At session start the my-agent hook gives Codex one line with the plugin, data and task folders. Codex shows no permission dialog, so a risky action stops the call (exit 2), my-agent asks in its own G2 popup (<code>Allow once</code> / <code>Deny</code>), and after <code>Allow once</code> the same call goes through once. Codex loads agent definitions from <code>~/.codex/agents/</code>, not from the plugin. At the start of a task Intake checks the nine my-agent roles there and, when they are missing or stale, asks before installing them as <code>my-agent-&lt;role&gt;</code> (<code>build-codex.py --install-agents</code>); a file without the my-agent version comment is never overwritten, and new agents show in a new Codex session. Until they are installed, Codex refuses the names, and the subagent start and stop records and the role-based checks do not apply. Model presets apply on Codex through the <code>codex</code> section of <code>agent-models.json</code>. There are no coder unit copies and no background start in Codex, and agent <code>tools</code> and <code>maxTurns</code> are not available.</p>` +
      src('docs/specs/my-agent/, plugins/my-agent/l1-orchestration/hosts.md, README.md')],
     ['Antigravity support',
      `<p>my-agent also installs in Antigravity (<code>agy</code>), by the same pattern as Codex: a name table (<code>l1-orchestration/hosts-antigravity.md</code>), the same code adapter (<code>l4-tools-guards/lib/ma_host.py</code>) and generated files (<code>build-antigravity.py</code>: the Antigravity manifest, a <code>hooks.json</code> at the plugin root and the ten agents). A rule file only Antigravity loads (<code>rules/AGENTS.md</code>) sends the session to the name table, so the skill text is unchanged. Antigravity loads agent definitions from <code>~/.gemini/config/agents/</code>; Intake checks the ten my-agent roles there and asks before installing them (<code>build-antigravity.py --install-agents</code>). A gate hook's ask becomes Antigravity's own one-time prompt (<code>force_ask</code>). Model presets apply through the <code>antigravity</code> section of <code>agent-models.json</code>. Antigravity has no subagent start and stop events and no permission-request event, so those run-log lines are not written, and tokens and cost are not read. As of 0.23.0 this is checked with <code>agy plugin validate --strict</code> and unit tests only: no task has yet been run end to end in Antigravity.</p>` +
@@ -752,7 +751,7 @@ claude plugin install my-agent@my-plugins</pre>
       text: `If the request relates to existing files or a project, the explorer looks at the relevant files and current behavior and reports back; if the request is enough on its own, nothing is delegated. Then L1 asks, by popup, for the purpose, the completion criteria, what will not be done, and where the deliverable goes. Items the request already answers are not asked. Before G1-A, the scope-reviewer judges the scope against the request, and L1 fixes what it finds. If a plan choice depends on a fact only the web can give, L1 lists up to 4 questions in the scope, and right after G1-A one researcher per confirmed question writes a note before the plan (Background research).`,
       src: 'plugins/my-agent/l1-orchestration/phases/define.md, plugins/my-agent/l1-orchestration/profiles/general.md' },
     { n: 'G1-A', title: 'G1-A Scope confirmation', gate: true,
-      text: `L1 opens the task's Report tab, which shows the purpose, the completion criteria and what will not be done, and keeps the chat report short. Then the person answers in a popup (confirm / revise / stop). Nothing is planned before this answer.`,
+      text: `L1 writes the purpose, the completion criteria and what will not be done to the task's scope file, and the chat report ends with its local path. Then the person answers in a popup (confirm / revise / stop). Nothing is planned before this answer.`,
       src: 'plugins/my-agent/l1-orchestration/phases/define.md, plugins/my-agent/l2-design-judge/agents/scope-reviewer.md' },
     { n: '②', title: '② Plan', gate: false,
       text: `The architect writes a <code>plan.md</code> split into work units. Each work unit carries its agent, parallel group, and status, and a mock-up, a sample of the deliverable, is always included.`,
@@ -761,7 +760,7 @@ claude plugin install my-agent@my-plugins</pre>
       text: `The plan-reviewer reviews the plan separately. L1 does not pass along the explanation of the architect, who wrote it. If the files changed by all work units add up to fewer than 3, this review can be skipped. Small findings are fixed by L1; a large BLOCKER or SHOULD-FIX makes the architect rewrite. A NITPICK never goes to the architect on its own: L1 fixes it, or declines it with a one-line reason when its own fix is larger than about 10 lines.`,
       src: 'plugins/my-agent/l1-orchestration/phases/plan.md, plugins/my-agent/l1-orchestration/profiles/general.md' },
     { n: 'G1-B', title: 'G1-B Plan approval', gate: true,
-      text: `L1 opens the task's Report tab in the monitor, which shows the plan summary, work units, estimate and, if one exists, a link to the prototype, and keeps the chat report short. Then the person answers in a popup (approve / request changes / stop). If the deliverable has to be seen to be judged, like a screen, a prototype made by the writer can be viewed first.`,
+      text: `The plan summary, work units, estimate and, if one exists, a link to the prototype are in the gate's report file, and the chat report ends with its local path. Then the person answers in a popup (approve / request changes / stop). If the deliverable has to be seen to be judged, like a screen, a prototype made by the writer can be viewed first.`,
       src: 'plugins/my-agent/l1-orchestration/phases/plan.md, plugins/my-agent/l2-design-judge/agents/architect.md' },
     { n: '③', title: '③ Build', gate: false,
       text: `After approval, L1 hands the approved work units to subagents (researcher, writer, and so on) in parallel-group order. The working agent gets only the plan path, the work unit, the files to read, and the result path. If a risky action comes up, Claude Code's permission dialog (G2) appears. General uses only subagents, not workflows.`,
@@ -822,7 +821,7 @@ claude plugin install my-agent@my-plugins</pre>
        'Coordination (L1), design and judgment (L2), work (L3), and tools and defense (L4) each do a different job.',
        ['L1 is the main session; L2 has 6 agents and L3 has 4. The design document keeps components to four per level, and explains two exceptions in L2: the gate-analyst is called only in the retrospective, so it is counted separately as a fifth, and the scope-reviewer is a sixth added so the scope written by L1 also gets a separate judge.',
         'The plugin registers 10 agents in <code>plugin.json</code> and calls them.',
-        'L4 (tools and MCP, hooks, permission rules, scripts) does not judge. The monitor and the Claude Code permission dialog (G2) sit outside the levels.'],
+        'L4 (tools and MCP, hooks, permission rules, scripts) does not judge. The Claude Code permission dialog (G2) sits outside the levels.'],
        'plugins/my-agent/skills/my-agent/SKILL.md, plugins/my-agent/.claude-plugin/plugin.json, docs/specs/my-agent/'],
       ['The main session delegates directly to L2 and L3.',
        'L2 does not manage L3; L1 gives work to each directly.',
@@ -958,7 +957,7 @@ claude plugin install my-agent@my-plugins</pre>
         'A worker that ended by hitting the limit has no normal-stop event, so the logging step catches it separately as <code>partial</code> (see the \'run-log\' item in 3.4). If the same work unit stops twice, an escalation (E) to the person opens.'],
        'plugins/my-agent/l3-workers/agents/ · plugins/my-agent/l1-orchestration/phases/accept.md']
     ]},
-    { name: 'Records, monitor, and feedback', feats: [
+    { name: 'Records and feedback', feats: [
       ['run-log: L1 and hooks record automatically, splitting the work.',
        'Phases, questions, and subagent calls pile up in time order in the task folder\'s <code>run-log.md</code>.',
        ['Lines are written only by the <code>run-log.py</code> script and are not edited by hand. The script takes the time from the clock. L1 uses this script to record phase entry, popup questions and answers, cost at phase transitions, and so on.',
@@ -966,12 +965,6 @@ claude plugin install my-agent@my-plugins</pre>
         'The G2 permission popup is also recorded by a hook, just before asking and right after allowing (a denial has no event, so it is not recorded).',
         'If the configured model differs from the actual model, it is reported as a mismatch, and if the main session is not on opus, it says so once. The logging hooks always end in success so they never block the session, and on failure they try to leave an error in the log line.'],
        'plugins/my-agent/skills/my-agent/SKILL.md · plugins/my-agent/l4-tools-guards/scripts/run-log.py · plugins/my-agent/l4-tools-guards/hooks/subagent-log.py · plugins/my-agent/l4-tools-guards/hooks/permission-log.py · plugins/my-agent/l4-tools-guards/hooks/hooks.json'],
-      ['A read-only monitor.',
-       'A local web page shows all my-agent tasks; it only reads and writes nothing.',
-       ['The screens are Dashboard, Architecture, Deliverables, Log replay, and Report (one task on one page). It does not write to the project\'s task folder (<code>.my-agent/</code> by default), the conversation records, or the data folder.',
-        'The server listens only on 127.0.0.1, and the page refreshes every 2 seconds. The monitor does not start when a task starts unless <code>monitor-config.json</code> has <code>&quot;autostart&quot;: true</code>; <code>/my-agent:monitor</code> always starts it.',
-        'The main-session tokens of a finished task are read from a file saved at the end of the task (<code>main-usage.json</code>), because Claude Code deletes conversation records after a while. Old finished tasks can be moved into the <code>.archived/</code> folder by a script the person runs, which takes them out of the monitor list (tasks in progress are not moved).'],
-       'plugins/my-agent/monitor/README.md · plugins/my-agent/l4-tools-guards/scripts/archive-tasks.py'],
       ['The retrospective\'s gate tally and gate report.',
        'When a task ends, the choices the person made at the gates are tallied in a table, and a separate agent leaves a report interpreting the trends.',
        ['A script tallies the decision table, counters, and per-segment cost and tokens from the run-log and saves them to <code>gate-tally.md</code>. It only produces numbers and does not interpret.',
@@ -993,6 +986,12 @@ claude plugin install my-agent@my-plugins</pre>
         'This notice is only guidance, not enforcement. The design document records, as a remaining risk, that nothing blocks you if you do not follow it.',
         'Before taking over, <code>continue</code> checks the session, checks for rule changes, and cleans up the state of work units that were being delegated, then leaves a <code>resume</code> record.'],
        'plugins/my-agent/l4-tools-guards/hooks/session-notice.py · plugins/my-agent/l4-tools-guards/hooks/hooks.json · docs/specs/my-agent/ · plugins/my-agent/skills/my-agent/SKILL.md']
+ ,
+      ['Saved main-session tokens and archiving of old tasks.',
+       'The main-session tokens of a finished task are saved in a file, and finished tasks can be moved out of the way by a script the person runs.',
+       ['The main-session tokens of a finished task are saved to a file at the end of the task (<code>main-usage.json</code>), because Claude Code deletes conversation records after a while.',
+        'Old finished tasks (done or aborted, 30 days or more by default) can be moved into the <code>.archived/</code> folder of the task folder by <code>archive-tasks.py</code>, which the person runs; tasks in progress are not moved, and moving a folder back brings it back.'],
+       'plugins/my-agent/l4-tools-guards/scripts/usage-snapshot.py · plugins/my-agent/l4-tools-guards/scripts/archive-tasks.py']
  ,
       ['Project records carry decisions and open work from one task to the next.',
        'Decision records in <code>docs/decisions/</code> and backlog items in <code>docs/backlog/</code> hold what the project decided and what is still open; every task reads the settled ones at the start, and a records step adds to them after final acceptance.',
@@ -1037,7 +1036,7 @@ claude plugin install my-agent@my-plugins</pre>
        ['The explorer always goes first and looks at the relevant files, the places that call them, the check commands, and uncommitted changes, and the scope interview settles seven things: purpose, completion criteria, constraints, exceptions, data, what will not be done, and UX preferences. Before G1-A the scope-reviewer judges <code>scope.md</code> against the request, and L1 fixes what it finds.',
         'There is a small-task exception: if fewer than 3 files will change and the request already answered the purpose, completion criteria, and what will not be done, the scope interview, scope review, G1-A, and plan review are skipped.',
         'One work unit is one piece of code (coder). The coders of a parallel group each work in their own unit copy, and the copies are merged one after another into the main tree. After merging, the check commands are run.',
-        'At G3 it opens the task\'s Report tab, shows the one-line diff stat and the proposed commit message as table rows, and asks commit / rework / stop. The commit message carries the completion criterion numbers.'],
+        'At G3 the chat report shows the one-line diff stat and the proposed commit message as table rows and ends with the local path of the report file of the gate; then it asks commit / rework / stop. The commit message carries the completion criterion numbers.'],
        'plugins/my-agent/l1-orchestration/profiles/dev.md'],
       ['Each profile calls different agents.',
        'The "Agents used" table in each profile file sets who is in charge of each phase.',
@@ -1087,7 +1086,7 @@ claude plugin install my-agent@my-plugins</pre>
     `plugins/my-agent/l4-tools-guards/hooks/plan-approved-check.py · plugins/my-agent/l4-tools-guards/hooks/verdict-fresh-check.py · plugins/my-agent/l4-tools-guards/hooks/scope-guard.py · plugins/my-agent/l4-tools-guards/permissions/permissions.json · plugins/my-agent/l4-tools-guards/hooks/hooks.json`,
     `plugins/my-agent/skills/my-agent/SKILL.md · plugins/my-agent/l2-design-judge/agents/plan-reviewer.md · plugins/my-agent/l2-design-judge/agents/verifier.md · plugins/my-agent/l2-design-judge/agents/reviewer.md · plugins/my-agent/l1-orchestration/phases/accept.md`,
     `plugins/my-agent/l1-orchestration/phases/build.md · plugins/my-agent/skills/my-agent/SKILL.md`,
-    `plugins/my-agent/skills/my-agent/SKILL.md · plugins/my-agent/l4-tools-guards/hooks/subagent-log.py · plugins/my-agent/monitor/README.md · plugins/my-agent/l4-tools-guards/scripts/gate-report.py · plugins/my-agent/l4-tools-guards/scripts/feedback.py`,
+    `plugins/my-agent/skills/my-agent/SKILL.md · plugins/my-agent/l4-tools-guards/hooks/subagent-log.py · plugins/my-agent/l4-tools-guards/scripts/gate-report.py · plugins/my-agent/l4-tools-guards/scripts/feedback.py`,
     `https://code.claude.com/docs/en/sub-agents · https://code.claude.com/docs/en/agent-teams`,
     `https://code.claude.com/docs/en/sub-agents · https://code.claude.com/docs/en/workflows`,
     `https://code.claude.com/docs/en/workflows · https://code.claude.com/docs/en/sub-agents`,
@@ -1167,7 +1166,7 @@ claude plugin install my-agent@my-plugins</pre>
       `Hooks reject delegation and writing before plan approval, commits and delivery without a fresh verdict, and out-of-scope paths per agent`,
       `The plan-reviewer, verifier, and reviewer are separate agents; the author's explanation is not passed along`,
       `Passed as files in the task folder, and resumed with <code>continue</code>`,
-      `run-log (L1 script + hooks), read-only monitor, gate tally`] },
+      `run-log (L1 script + hooks), gate tally`] },
     { name: 'Claude Code built-in (subagents / Workflow)', kind: 'cc', kindLabel: 'Claude Code built-in feature', base: 8, cells: [
       `Subagents can re-delegate up to 3 levels by default; in agent teams the lead coordinates and teammates cannot re-delegate`,
       `Claude delegates to a subagent based on its description; a workflow is a script Claude writes for each task`,
@@ -1314,7 +1313,7 @@ claude plugin install my-agent@my-plugins</pre>
     { tags: ['A1'], title: 'The main session delegates directly to L2 and L3, and they cannot delegate below that (A1).',
       text: `my-agent has fixed levels and roles, and L2 and L3 cannot re-delegate. Built-in subagents can re-delegate up to 3 levels by default and CrewAI can depending on its settings; superpowers is the same in that the implementer does not re-delegate. LangGraph has no fixed hierarchy in the docs, and the developer builds it as a graph. Cells it rests on: A1 column ¹, ⁸, ¹⁵, ²⁹, ³⁶, ⁴³.` },
     { tags: ['A7'], title: 'Records extend to the gate decision tally and per-level feedback (A7).',
-      text: `my-agent fills the run-log with both an L1 script and hooks, shows it in a read-only monitor, and keeps a gate tally. Traces and dashboards themselves are also in the OpenAI Agents SDK, LangGraph (LangSmith), and built-in <code>/workflows</code>. A gate tally is not written in any other system's cell. Cells it rests on: A7 column ⁷, ¹⁴, ²¹, ²⁸, ³⁵, ⁴², ⁴⁹, ⁵⁶.` }
+      text: `my-agent fills the run-log with both an L1 script and hooks, and keeps a gate tally. Traces and dashboards themselves are also in the OpenAI Agents SDK, LangGraph (LangSmith), and built-in <code>/workflows</code>. A gate tally is not written in any other system's cell. Cells it rests on: A7 column ⁷, ¹⁴, ²¹, ²⁸, ³⁵, ⁴², ⁴⁹, ⁵⁶.` }
   ];
   var dl = document.getElementById('diffs');
   diffs.forEach(function (d) {

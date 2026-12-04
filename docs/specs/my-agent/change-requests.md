@@ -73,7 +73,6 @@ When deliverables already exist, the revised plan has an `## Existing work` tabl
 
 - **The archive is only a record.** No state in it counts as current: no gate hook reads it, and a resumed task takes its state from the task folder and the run-log.
 - It is read only where a rule names it. On a rerun the verifier and the reviewer get their previous verdict from `run<n>`, and after a plan-finding `Revise this task` the architect gets the archived `review.md`.
-- The monitor treats only `rev<N>` folders (N ≥ 1) as old approved plans.
 - An archive folder that no `archive=` value names is the trace of a revision cut off midway; it is left and ignored.
 
 **Back to Execute**
@@ -127,4 +126,4 @@ Back to Execute only reruns units the approved plan has. A finding whose fix nee
 - A NITPICK-only round counts as one G3 `Rework` round (cap of 3 under delegated approval, failure-handling.md).
 - The Verify consecutive FAIL count starts again after an in-flight revision (failure-handling.md).
 
-Detail (under `plugins/my-agent/`): `l1-orchestration/changes.md`, `l1-orchestration/recorder.md`, `l1-orchestration/resume.md`, `l1-orchestration/unit-copies.md`, `l1-orchestration/phases/plan.md`, `l1-orchestration/phases/accept.md`, `l2-design-judge/agents/architect.md`, `l2-design-judge/agents/reviewer.md`, `l2-design-judge/agents/verifier.md`, `l4-tools-guards/scripts/archive.py`, `l4-tools-guards/scripts/back-execute.py`, `l4-tools-guards/scripts/changed-files.py`, `monitor/monitor/taskview.py`
+Detail (under `plugins/my-agent/`): `l1-orchestration/changes.md`, `l1-orchestration/recorder.md`, `l1-orchestration/resume.md`, `l1-orchestration/unit-copies.md`, `l1-orchestration/phases/plan.md`, `l1-orchestration/phases/accept.md`, `l2-design-judge/agents/architect.md`, `l2-design-judge/agents/reviewer.md`, `l2-design-judge/agents/verifier.md`, `l4-tools-guards/scripts/archive.py`, `l4-tools-guards/scripts/back-execute.py`, `l4-tools-guards/scripts/changed-files.py`

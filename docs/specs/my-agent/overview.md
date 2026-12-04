@@ -99,8 +99,8 @@ flowchart TD
 | **L4 tools and guards** | The host runtime | Tools · MCP, hooks, permission rules, scripts | Input in a fixed format | Execution results, allow, ask and deny decisions, records | Judge |
 
 - **Six agents in L2:** a deliberate exception to four per level. `scope-reviewer` gives the scope, which L1 writes, a separate judge; `gate-analyst` runs only in the retrospective. The items the person sees at once do not grow.
-- **L4 component names:** tools · MCP, hooks, permission rules, scripts. SKILL.md and the monitor use the same names.
-- **Outside the levels:** the monitor (read-only; it imports the L4 `lib/` to read the same formats) and the host's permission prompt that shows G2.
+- **L4 component names:** tools · MCP, hooks, permission rules, scripts. SKILL.md uses the same names.
+- **Outside the levels:** the host's permission prompt that shows G2.
 - **L4 tallies, L2 interprets, L1 copies:** `gate-report.py` counts gate decisions without judging, gate-analyst writes `gate-report.md`, and L1 copies the report out of the task location (maintenance.md).
 
 **How it differs from Gemini 4-Level: delegation paths**

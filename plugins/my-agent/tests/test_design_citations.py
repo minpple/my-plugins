@@ -22,7 +22,7 @@ INDEX = SPECS / 'README.md'                      # the index of the plugin folde
 README = MY_AGENT / 'README.md'                  # the file table of my-agent
 DESIGN_FILES = [
     'overview.md', 'platform-facts.md', 'steps-and-profiles.md', 'gates.md', 'gates-guards.md', 'gates-g3.md',
-    'check-run.md', 'agents.md', 'delegation.md', 'file-layout.md', 'skill-layout.md', 'run-log.md', 'monitor.md',
+    'check-run.md', 'agents.md', 'delegation.md', 'file-layout.md', 'skill-layout.md', 'run-log.md',
     'records-and-coder-notes.md', 'failure-handling.md', 'change-requests.md', 'resume-and-task-location.md',
     'maintenance.md', 'security.md', 'testing.md', 'hosts.md', 'out-of-scope.md',
 ]
@@ -46,7 +46,6 @@ FORMER_NUMBERED = [
     ('skill-layout.md', 3, 'Skill layout (`SKILL.md`)'),
     ('run-log.md', 3, 'run-log records: hooks record subagent calls automatically'),
     ('run-log.md', 3, 'Task ID rules'),
-    ('monitor.md', 3, 'Running the monitor'),
     ('records-and-coder-notes.md', 3, 'Project records'),
     ('records-and-coder-notes.md', 3, 'Coder notes'),
     ('failure-handling.md', 3, 'Failure handling'),
@@ -251,8 +250,8 @@ class ScannerTest(unittest.TestCase):
             '<small>architecture 4.3</small>', 'architecture doc 4.7.4', 'from 4.1 to 4.15',
         ]
         not_flagged = [
-            'Q6', 'P9', 'C1', 'F18', '4A', 'v0.18', '0.39.1', 'monitor spec 6.1', 'spec 5.1', 'y="4.5"',
-            '3.5l7 2.8v5.2', '(3.1, 3.2절)', '6. **Three hosts.**', 'spec 5.3', 'monitor design 5.4',
+            'Q6', 'P9', 'C1', 'F18', '4A', 'v0.18', '0.39.1', 'old spec 6.1', 'spec 5.1', 'y="4.5"',
+            '3.5l7 2.8v5.2', '(3.1, 3.2절)', '6. **Three hosts.**', 'spec 5.3', 'old design 5.4',
             '<path d="M12 3.5l7 2.8v5.2c0 4.3-2.9 7.6-7 9.5-4.1-2.1"/>', 'costs $4.50', '4.4%', 'version 1.4.4',
         ]
         for text in flagged:

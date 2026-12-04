@@ -1,6 +1,7 @@
 # Remove the menu bar app (my-agent-tray)
 
 - Status: accepted
+- Superseded in part by 2026-12-04-remove-the-web-monitor.md
 
 ## Context
 

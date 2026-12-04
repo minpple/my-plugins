@@ -22,7 +22,7 @@
     "data_dir": {
       "type": "directory",
       "title": "Data folder",
-      "description": "Where my-agent keeps its project list, run index, monitor state, retrospective notes and report copies.",
+      "description": "Where my-agent keeps its project list, run index, retrospective notes and report copies.",
       "required": true,
       "default": "~/.my-agent-data"
     },

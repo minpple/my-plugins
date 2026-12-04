@@ -33,7 +33,7 @@ Codex: before the first question or command, read `l1-orchestration/hosts.md` in
 | Gate | When | Choices |
 |---|---|---|
 | G1-A Scope confirmation | End of Scope | Confirm / Revise / Abort |
-| G1-B Plan approval | End of Plan Review, after opening the task's Report tab | Approve / Request changes / Abort |
+| G1-B Plan approval | End of Plan Review | Approve / Request changes / Abort |
 | G2 Risky action | Right before a risky tool call; the Claude Code permission dialog shows it | Allow once / Deny |
 | G3 Final acceptance | Verify ALL PASS, Review BLOCKER 0 | Accept / Rework / Abort (dev profile: Commit / Rework / Abort) |
 | E Escalation | Verify FAIL 3 times in a row, the same work unit stopped twice, a workflow error, a merge conflict exposes a plan error | Give direction / Change scope / Abort |
@@ -60,7 +60,7 @@ Codex: before the first question or command, read `l1-orchestration/hosts.md` in
 | L3 | explorer · researcher · writer · coder | the one work unit assigned | touch files outside the scope, delegate further |
 | L4 | tools·MCP · hooks · permission rules · scripts | run, record, block | judge |
 
-The monitor and the G2 dialog are outside the levels.
+The G2 dialog is outside the levels.
 
 - **Inline role:** when `agent-models.py` shows a role as `model=inline … pass=inline`, do not start that agent: where the phase file or the plan hands work to it, read its definition (`${CLAUDE_PLUGIN_ROOT}/l2-design-judge/agents/<role>.md` or `…/l3-workers/agents/<role>.md`) and follow it yourself with the hand-off's inputs; write its result file where the agent would, then record the `inline` line (Recorder rules). A role the phase does not start (explorer when `explore.md` says `Skipped:`) has no inline run or line.
 - L1 hands work to L2 and L3 directly, passing only paths and criteria. Never pass the author's explanation to a judge.
@@ -95,7 +95,7 @@ The monitor and the G2 dialog are outside the levels.
   - `${CLAUDE_PLUGIN_ROOT}/l1-orchestration/phases/accept.md` (④ Accept: 4A Verify, 4B Review → G3)
   - Profile (`Profile:` in `intake.md`): `${CLAUDE_PLUGIN_ROOT}/l1-orchestration/profiles/<general|research|dev>.md`
 - Read does not expand the plugin path variables in these or the procedure files; in a command, replace the variable with this plugin's folder.
-- Data folder: whenever you (re)read a phase file (also `continue`, compaction, a direct `define|plan|build|accept`) and at the start of status, run `python3 "${CLAUDE_PLUGIN_ROOT}/l4-tools-guards/scripts/data-dir.py" --data-dir '${user_config.data_dir}' --task-dir '${user_config.task_dir}'`; at the start of Intake run `python3 "${CLAUDE_PLUGIN_ROOT}/l4-tools-guards/scripts/intake.py" facts --data-dir '${user_config.data_dir}' --task-dir '${user_config.task_dir}'` in its place. Its two output lines (the facts call: `data:` and `task_dir:`) are `<data folder>` and `<task_dir>`. Use it for `projects.txt`, `<data folder>/active-index.json` and as `--data-dir "<data folder>"` at the end of every run-log, usage-snapshot, gate-report, feedback and monitor-up call (all but feedback then take `--task-dir "<task_dir>"`); `agent-models.py` and `open-html.py` take `--data-dir` only.
+- Data folder: whenever you (re)read a phase file (also `continue`, compaction, a direct `define|plan|build|accept`) and at the start of status, run `python3 "${CLAUDE_PLUGIN_ROOT}/l4-tools-guards/scripts/data-dir.py" --data-dir '${user_config.data_dir}' --task-dir '${user_config.task_dir}'`; at the start of Intake run `python3 "${CLAUDE_PLUGIN_ROOT}/l4-tools-guards/scripts/intake.py" facts --data-dir '${user_config.data_dir}' --task-dir '${user_config.task_dir}'` in its place. Its two output lines (the facts call: `data:` and `task_dir:`) are `<data folder>` and `<task_dir>`. Use it for `projects.txt`, `<data folder>/active-index.json` and as `--data-dir "<data folder>"` at the end of every run-log, usage-snapshot, gate-report, and feedback call (all but feedback then take `--task-dir "<task_dir>"`); `agent-models.py` takes `--data-dir` only.
 
 ### Procedure files
 

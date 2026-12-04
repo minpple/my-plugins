@@ -43,7 +43,7 @@ elif '-p' in argv:
         sys.stdout.write(f.read())
 '''
 
-GOOD = ['my-agent:my-agent', 'my-agent:monitor', 'my-agent:mock-up', 'other:thing']
+GOOD = ['my-agent:my-agent', 'my-agent:mock-up', 'other:thing']
 
 
 def init_event(plugin, skills, plugins=None, slash=None, drop=()):
@@ -94,7 +94,8 @@ class SkillCheckTest(unittest.TestCase):
         text = self.outcome()
         self.assertEqual(text.splitlines()[0], 'Outcome: listed')
         self.assertIn('Claude Code: 9.9.9', text)
-        self.assertIn('Skills: my-agent:my-agent, my-agent:monitor, my-agent:mock-up', text)
+        self.assertIn('Skills: my-agent:my-agent, my-agent:mock-up', text)
+        self.assertNotIn('monitor', text)
         self.assertIn('Validate: passed', text)
         self.assertIn('Evidence: stdout.jsonl line 2 (system init)', text)
         self.assertTrue((self.out / 'init.json').is_file())
@@ -103,9 +104,9 @@ class SkillCheckTest(unittest.TestCase):
         self.assertTrue((self.out / 'claude-version.txt').is_file())
 
     def test_listed_bare_form(self):
-        self.emit(init_event(self.plugin, ['my-agent', 'my-agent:monitor', 'my-agent:mock-up']))
+        self.emit(init_event(self.plugin, ['my-agent', 'my-agent:mock-up']))
         self.assertEqual(self.run_tool(), 0)
-        self.assertIn('Skills: my-agent, my-agent:monitor', self.outcome())
+        self.assertIn('Skills: my-agent, my-agent:mock-up', self.outcome())
 
     def problem(self, line, event):
         self.emit(event)
@@ -115,14 +116,17 @@ class SkillCheckTest(unittest.TestCase):
         self.assertIn(line, text.splitlines())
 
     def test_missing_skill(self):
-        self.problem('my-agent:mock-up not listed', init_event(self.plugin, ['my-agent:my-agent', 'my-agent:monitor']))
+        self.problem('my-agent:mock-up not listed', init_event(self.plugin, ['my-agent:my-agent']))
+
+    def test_monitor_skill_is_extra(self):
+        self.problem('my-agent:monitor listed', init_event(self.plugin, GOOD + ['my-agent:monitor']))
 
     def test_extra_skill(self):
         self.problem('my-agent:extra listed', init_event(self.plugin, GOOD + ['my-agent:extra']))
 
     def test_duplicate_skill(self):
-        self.problem('my-agent:monitor listed 2 times',
-                     init_event(self.plugin, GOOD + ['my-agent:monitor'], slash=GOOD))
+        self.problem('my-agent:mock-up listed 2 times',
+                     init_event(self.plugin, GOOD + ['my-agent:mock-up'], slash=GOOD))
 
     def test_two_paths(self):
         other = self.tmp / 'installed'

@@ -1,6 +1,6 @@
 # Monitor and menu bar app
 
-- Status: accepted
+- Status: superseded (→ 2026-12-04-remove-the-web-monitor.md)
 - Superseded in part by 2026-12-02-remove-the-menu-bar-app.md
 
 ## Context

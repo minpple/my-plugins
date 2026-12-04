@@ -81,7 +81,7 @@ Runs on `Abort` in a popup, or when Intake aborts the previous task.
 **task location**
 
 - **Task records:** a task's records are in `<task location>/<task_dir>/<task-id>/`. `task_dir` is a setting (default `.my-agent`) that names the subfolder only.
-- **Data folder:** a setting (default `~/.my-agent-data`, file-layout.md). It holds `active-index.json`, `projects.txt` and `monitor-config.json`, and the plan approval hook allows writes to it (gates-guards.md).
+- **Data folder:** a setting (default `~/.my-agent-data`, file-layout.md). It holds `active-index.json` and `projects.txt`; files there that the plugin no longer uses stay as they are, and the plan approval hook allows writes to it (gates-guards.md).
 - **Task location without a popup:** Intake asks no popup for the location; the answer follows from the request or from the folder the session runs in. Priority:
   1. The existing folder, file or skill the request names as what the work is on; the first one when several are named. A path named only as a reference, a comparison or a cause is not counted, nor is a name not found as a folder, file or skill.
   2. A target in a git repository gives the repository root; in a linked worktree, that worktree's own top folder. Outside a repository a folder is used as it is, and a file or skill gives its folder.
@@ -90,7 +90,7 @@ Runs on `Abort` in a popup, or when Intake aborts the previous task.
   - The Intake report gives `Location: <path> (<reason>)`. A person who wants another place names it in the request or runs the session from it.
   - The running-task popup and the Git check apply to the picked location before anything is created.
 - **Record:** `intake.py create` writes `.gitignore` (when chosen), `.active`, the index line, `intake.md` (with `Location: <path>`) and the `projects.txt` line, then the first run-log lines.
-- **Project list:** `projects.txt` holds one absolute path per task location. Lines are never removed; the monitor finds its projects there.
+- **Project list:** `projects.txt` holds one absolute path per task location. Lines are never removed; `archive-tasks.py` reads the list.
 - **Index:** when the task location differs from the run folder, `active-index.json` holds one line `{"<run folder>": "<task location>"}` until the task ends or is aborted.
 - **the order in which hooks find .active:** the hooks and `continue` look from the launch folder (`ma_active.find_active`).
   1. `<task_dir>/.active` at the root of the launch folder's git repository. When that root is a linked worktree without one: the checkout that contains it, then the main worktree (F19), then for a unit copy of a non-git location, that location. Outside a repository: the nearest `.active` among the launch folder and its parents.
@@ -117,13 +117,12 @@ Runs on `Abort` in a popup, or when Intake aborts the previous task.
 **Task records over time**
 
 - **What decays:** the main session's tokens per step come only from its transcript, which Claude Code deletes after `cleanupPeriodDays` (default 30). The run-log keeps the rest.
-- **Usage snapshot:** so a finished task's record stays fixed, `usage-snapshot.py` writes `main-usage.json` in the task folder on accept (last item of the retrospective) and on abort: one row per (rev, step, model) with the four usage counts and the L1 call counts (`maintenance.md`), summed by the monitor's rule (`ma_usage`).
+- **Usage snapshot:** so a finished task's record stays fixed, `usage-snapshot.py` writes `main-usage.json` in the task folder on accept (last item of the retrospective) and on abort: one row per (rev, step, model) with the four usage counts and the L1 call counts (`maintenance.md`), summed by `ma_usage`.
   - Without the transcript it writes nothing, and it never replaces an existing file with a partial one.
-- **The monitor reads it:** for a finished task with `main-usage.json` the monitor reads the file, not the transcript, at the current prices. The monitor writes nothing.
 - **Moving finished tasks out:** the person, not L1, runs `archive-tasks.py`. A `done` or `aborted` task whose last run-log line is N days old (default 30) moves to `<task_dir>/.archived/<task-id>/`, after a snapshot when it has none. The task in `.active` never moves.
-  - The monitor and `status` read only `<task_dir>/*/intake.md`, so a moved task leaves their lists.
+  - `status` reads only `<task_dir>/*/intake.md`, so a moved task leaves its list.
 
-Detail (under plugins/my-agent/): l1-orchestration/resume.md, l1-orchestration/new-task.md, l1-orchestration/changes.md, l1-orchestration/retro.md, l1-orchestration/unit-copies.md, l1-orchestration/profiles/dev.md, l4-tools-guards/scripts/intake.py, l4-tools-guards/scripts/task-branch.py, l4-tools-guards/scripts/worktree.py, l4-tools-guards/scripts/usage-snapshot.py, l4-tools-guards/scripts/archive-tasks.py, l4-tools-guards/lib/ma_active.py, l4-tools-guards/lib/ma_data.py, l4-tools-guards/hooks/session-notice.py, monitor/README.md
+Detail (under plugins/my-agent/): l1-orchestration/resume.md, l1-orchestration/new-task.md, l1-orchestration/changes.md, l1-orchestration/retro.md, l1-orchestration/unit-copies.md, l1-orchestration/profiles/dev.md, l4-tools-guards/scripts/intake.py, l4-tools-guards/scripts/task-branch.py, l4-tools-guards/scripts/worktree.py, l4-tools-guards/scripts/usage-snapshot.py, l4-tools-guards/scripts/archive-tasks.py, l4-tools-guards/lib/ma_active.py, l4-tools-guards/lib/ma_data.py, l4-tools-guards/hooks/session-notice.py
 
 ### Asynchronous HITL
 

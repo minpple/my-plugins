@@ -117,8 +117,46 @@ class PreGateTest(unittest.TestCase):
         self.assertEqual(r.stdout.count('no cost line'), 1)
         self.assertEqual(len(log_lines(self.task)), 1)
         self.assertIn('ask:', log_lines(self.task)[0])
-        self.assertIn('Report: not opened (', r.stdout)
-        self.assertIn(f'task folder: {self.task}', r.stdout)
+        self.assertIn(f'Report: {self.task}/report/G3.md (missing)', r.stdout)
+
+    def last_line(self, r):
+        return r.stdout.rstrip('\n').splitlines()[-1]
+
+    def test_g3_pointer_names_the_report_file(self):
+        self.put('review.md', REVIEW)
+        (self.task / 'report').mkdir()
+        (self.task / 'report' / 'G3.md').write_text(REPORT, encoding='utf-8')
+        r = self.pre()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(self.last_line(r), f'Report: {self.task}/report/G3.md')
+
+    def test_g1b_pointer_names_the_report_file(self):
+        self.put('plan-review.md', JUDGED)
+        (self.task / 'report').mkdir()
+        (self.task / 'report' / 'G1-B.md').write_text(REPORT, encoding='utf-8')
+        r = self.pre('G1-B', report=False)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(self.last_line(r), f'Report: {self.task}/report/G1-B.md')
+
+    def test_g1a_pointer_names_scope_md(self):
+        self.put('scope-review.md', 'READY FOR CONFIRMATION\n\n## Findings\n- NITPICK a.py:1 x\n')
+        self.put('scope.md', '# Scope\n')
+        r = self.pre('G1-A', report=False)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(self.last_line(r), f'Report: {self.task}/scope.md')
+
+    def test_unwritten_report_file_is_marked_missing(self):
+        self.put('review.md', REVIEW)
+        r = self.pre('G3', report=False)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(self.last_line(r), f'Report: {self.task}/report/G3.md (missing)')
+
+    def test_pointer_has_no_url(self):
+        self.put('review.md', REVIEW)
+        r = self.pre()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertNotIn('http://', r.stdout)
+        self.assertNotIn('not opened', r.stdout)
 
     def test_judgment_file_without_findings(self):
         self.put('plan-review.md', 'READY FOR APPROVAL\n\n## Findings\n')

@@ -6,10 +6,10 @@ The gates are the points where a task waits for the person. Two more files belon
 
 | Gate | When | Enforcement | What the person sees | Choices |
 |---|---|---|---|---|
-| **G1-A Scope confirmation** | When Scope ends | Step condition: `## Confirmation` in `scope.md` | The gate report in chat, written by L1, and the Report tab: the scope summary, criteria count and non-goals. | Confirm / Revise / Abort |
-| **G1-B Plan approval** | When Plan Review ends (after the prototype, if one was made) | **Hard gate hook** (below) | The gate report in chat and the Report tab: the plan summary, work units, estimate, `Models` rows and a link to the prototype | Approve / Request changes / Abort |
+| **G1-A Scope confirmation** | When Scope ends | Step condition: `## Confirmation` in `scope.md` | The gate report in chat, written by L1: the scope summary, criteria count and non-goals. | Confirm / Revise / Abort |
+| **G1-B Plan approval** | When Plan Review ends (after the prototype, if one was made) | **Hard gate hook** (below) | The gate report in chat: the plan summary, work units, estimate, `Models` rows and a link to the prototype | Approve / Request changes / Abort |
 | **G2 Risky action** | Right before the tool is called | The `ask` and `deny` list, applied by `permission-guard.py`, and the other gate hooks, only while a task is active (F9, F18). On Codex a gate hook's ask stops the call and L1's own popup asks (hosts.md) | Tool, arguments, requesting agent | Allow once / Deny |
-| **G3 Final acceptance** | Verify ALL PASS, Review BLOCKER 0 | Step condition + verdict freshness hook | The gate report in chat and the Report tab: the Verify and Review results, the found and fixed counts and each open SHOULD-FIX and NITPICK item. The dev profile adds the `Commit message` and `Diff` rows, the others the `Save path` row | Accept / Rework / Abort. The dev profile: Commit / Rework / Abort. With open review items a fourth choice, `Rework: fix all open items`. The dev profile may offer a remote take |
+| **G3 Final acceptance** | Verify ALL PASS, Review BLOCKER 0 | Step condition + verdict freshness hook | The gate report in chat: the Verify and Review results, the found and fixed counts and each open SHOULD-FIX and NITPICK item. The dev profile adds the `Commit message` and `Diff` rows, the others the `Save path` row | Accept / Rework / Abort. The dev profile: Commit / Rework / Abort. With open review items a fourth choice, `Rework: fix all open items`. The dev profile may offer a remote take |
 | **E Escalation** | 3 FAILs in a row in Verify, the same work unit stopped twice (same `unit=`), a workflow ends in error, a merge conflict exposes a plan error | Step rules | The overview table (its "Approving" row says what is stuck), then `### Details`: where it is stuck and what was tried | Give direction / Change scope / Abort |
 
 - **Who answers:** the person. L1 answers only under delegated approval or for a settled popup (below), never for G2 or E.
@@ -41,15 +41,15 @@ Detail (under `plugins/my-agent/`): `skills/my-agent/SKILL.md`, `l1-orchestratio
 
 **Gate report calls**
 
-- **Chat report:** at G1-A, G1-B and G3 the chat report is the full gate report: `### Overview`, `### Takeaway`, the `| Item | Value |` table of 5–8 rows, the findings table and one pointer line to the Report tab. Only E has `### Details`. No gate starts the monitor.
+- **Chat report:** at G1-A, G1-B and G3 the chat report is the full gate report: `### Overview`, `### Takeaway`, the `| Item | Value |` table of 5–8 rows, the findings table and one pointer line with the report file's path. Only E has `### Details`.
 - **Who writes it:** L1 at G1-A; `my-agent:writer` at G1-B and G3 (`report/`, below). L1 shows the writer's text unchanged and adds only the dev `Commit message` and `Diff` rows and the cost.
-- **Pre-gate call:** right before the G1-A, G1-B and G3 popups, in every profile, L1 runs `pre-gate.py`. It writes the `cost` line (G3) and the `ask` line and prints the report text, the findings table and the pointer line. It opens the Report tab only when `report_open` is on, and never stops the gate.
-- **Findings table:** `findings.py` prints `Severity | Found | Fixed | Open` with one row per severity. The counts cover every round of the current revision, each cell showing the rounds joined by `/`; Open is what the latest round leaves open. The Report tab counts through the same `ma_schema` functions, and the judges write the per-round counts in a `## Counts` table of their file.
+- **Pre-gate call:** right before the G1-A, G1-B and G3 popups, in every profile, L1 runs `pre-gate.py`. It writes the `cost` line (G3) and the `ask` line and prints the report text, the findings table and the pointer line `Report: <path>` (absolute: `report/<gate>.md` at G1-B and G3, `scope.md` at G1-A; ` (missing)` if absent). It never stops the gate.
+- **Findings table:** `findings.py` prints `Severity | Found | Fixed | Open` with one row per severity. The counts cover every round of the current revision, each cell showing the rounds joined by `/`; Open is what the latest round leaves open. The judges write the per-round counts in a `## Counts` table of their file.
 - **Plan Review decisions:** L1, not architect, writes the `## Decisions` lines of `plan-review.md`.
 
 **Gate report files (`report/`)**
 
-- `<task_dir>/<task-id>/report/G1-B.md` and `report/G3.md` hold the writer's gate report prose (`### Overview`, `### Takeaway`, the `| Item | Value |` table) in the request language. `report-ko.json` in the task folder holds the Korean copy of the Report texts.
+- `<task_dir>/<task-id>/report/G1-B.md` and `report/G3.md` hold the writer's gate report prose (`### Overview`, `### Takeaway`, the `| Item | Value |` table) in the request language. `report-ko.json` in the task folder holds the Korean copy of the report texts.
 - Only `my-agent:writer` writes the report files: scope-guard lets the writer write `work/`, `prototype/`, `report/` and `report-ko.json` in the task folder.
 - The G1-B report is written before the plan is approved, so the hard gate lets the writer through for it on a condition (below).
 
@@ -75,7 +75,7 @@ Detail (under `plugins/my-agent/`): `skills/my-agent/SKILL.md`, `l1-orchestratio
 |---|---|
 | **mock-up** | Required in every profile. architect writes it in `## Mock-up` of `plan.md`: the normal and the exception cases of the scope, each tagged with its criterion number. It adds no requirement. |
 | **prototype** | Optional, for work that must be seen to be judged. architect says in `## Prototype` whether one is needed; the person decides (`Make a prototype (Recommended)` / `Mock-up is enough` / `Plan change`). |
-| **prototype form** | One HTML file, `<task_dir>/<task-id>/prototype/index.html`, built by the writer with the plugin's `mock-up` skill, checked by L1 and opened locally by `open-html.py`. Nothing is published. |
+| **prototype form** | One HTML file, `<task_dir>/<task-id>/prototype/index.html`, built by the writer with the plugin's `mock-up` skill, checked by L1 and opened locally by `l4-tools-guards/scripts/open-html.py` (default browser; one line, `opened <path>` or `failed: <reason>`; exit 0). Nothing is published. |
 | **Prototype at G1-A** | The Scope interview asks once for a UI task, and a G1-A `Revise` may ask for one; L1 writes `Prototype: requested` into `scope.md`. The G1-B prototype is remade only if the mock-up changed. |
 | **What a prototype is** | Material for checking the plan, not a deliverable. Build reuses its code only when a work unit says so. |
 

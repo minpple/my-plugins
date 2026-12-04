@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from helpers import L4, events, log_lines, make_task, parse, run_hook, run_script
+from helpers import L4, log_lines, make_task, parse, run_hook, run_script
 
 RUN_LOG = L4 / 'scripts' / 'run-log.py'
 
@@ -55,7 +55,7 @@ class SweepTest(unittest.TestCase):
         self.assertEqual((stops[0]['id'], stops[0]['end'], stops[0]['actual'], stops[0]['tokens']),
                          ('c7', 'partial', 'claude-haiku-5-5', '112'))
         self.assertIn('PARTIAL: my-agent:coder c7 stopped before its final reply (maxTurns?)', r.stdout)
-        self.assertEqual(events(self.task).sstop, 1)
+        self.assertEqual(sum(' stop: ' in l for l in log_lines(self.task)), 1)
         self.assertNotIn('PARTIAL', self.run_log().stdout)   # reported once
 
     def test_start_without_session_searched_in_every_session(self):

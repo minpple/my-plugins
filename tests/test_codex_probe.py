@@ -199,7 +199,7 @@ class InstallCheckTest(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.tmp, True)
 
     def install_folder(self, root='/Users/x/repo', status='installed, enabled', version='0.8.0', cache=True,
-                       skills='my-agent:my-agent\nmy-agent:monitor\n', cached=None, cache_version='0.8.0', source='prompt-input'):
+                       skills='my-agent:my-agent\n', cached=None, cache_version='0.8.0', source='prompt-input'):
         folder = self.tmp / 'install'
         shutil.rmtree(folder, True)
         (folder / 'cache' / cache_version).mkdir(parents=True)
@@ -229,7 +229,7 @@ class InstallCheckTest(unittest.TestCase):
         self.assertEqual(self.check_install(ok, '/Users/x/other'), 1)
         self.assertEqual(self.check_install(self.install_folder(root=str(root), status='installed, disabled'), root), 1)
         self.assertEqual(self.check_install(self.install_folder(root=str(root), skills='my-agent\n'), root), 1)
-        self.assertEqual(self.check_install(self.install_folder(root=str(root), skills='my-agent:monitor\n'), root), 1)
+        self.assertEqual(self.check_install(self.install_folder(root=str(root), skills='my-agent:other\n'), root), 1)
         self.assertEqual(self.check_install(self.install_folder(root=str(root), cache=False), root), 1)
         self.assertEqual(self.check_install(self.install_folder(root=str(root), cached={**MANIFEST, 'description': 'x'}), root), 1)
         old = self.install_folder(root=str(root), version='0.7.0', cache_version='0.7.0', cached={**MANIFEST, 'version': '0.7.0'})
@@ -249,7 +249,6 @@ class InstallCheckTest(unittest.TestCase):
         self.assertEqual(out.splitlines(), [
             'plugin-list.txt has no my-agent@my-plugins row',
             'skills evidence is not from a hard source',
-            'skills-list.txt holds my-agent:monitor 0 time(s), not exactly once',
             'skills-list.txt holds my-agent:my-agent 0 time(s), not exactly once',
             'no cache copy of .codex-plugin/plugin.json for version ? (an old Claude-format install has none)'])
         folder = self.install_folder(root=str(root))
@@ -461,13 +460,12 @@ class SkillsListingRuleTest(unittest.TestCase):
 
 # ---- install evidence from the hard source ----
 
-MONITOR_DESC = 'Start, check, or stop the my-agent monitor web page (local, read-only). Run only when called as /my-agent:monitor.'
 ROOT_DESC = 'Use when a request needs several steps from plan to review; made-up root skill description for the install test.'
 PI_LISTING = """### Skill roots
 - `r1` = `/Users/x/.codex/plugins/cache`
 ### Available skills
 - pdf: A made-up other skill. (file: /abs/pdf/SKILL.md)
-- {name}: {desc} (file: r1/my-plugins/my-agent/0.7.0/skills/monitor/SKILL.md)
+- {name}: {desc} (file: r1/my-plugins/my-agent/0.7.0/skills/my-agent/SKILL.md)
 """
 FAKE_PI = '''#!{py}
 import json, os, sys
@@ -493,11 +491,8 @@ class SkillsInstallEvidenceTest(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.tmp, True)
         self.home = self.tmp / 'codex-home'
         ver = self.home / 'plugins' / 'cache' / 'my-plugins' / 'my-agent' / '0.7.0'
-        (ver / 'skills' / 'monitor').mkdir(parents=True)
-        (ver / '.codex-plugin').mkdir()
+        (ver / '.codex-plugin').mkdir(parents=True)
         (ver / 'SKILL.md').write_text(f'---\nname: my-agent\ndescription: {ROOT_DESC}\n---\nbody\n', encoding='utf-8')
-        (ver / 'skills' / 'monitor' / 'SKILL.md').write_text(
-            f'---\nname: monitor\ndescription: {MONITOR_DESC}\n---\nbody\n', encoding='utf-8')
         self.repo = self.tmp / 'repo'
         self.repo.mkdir()
 
@@ -523,24 +518,24 @@ class SkillsInstallEvidenceTest(unittest.TestCase):
         (new / 'SKILL.md').write_text('---\nname: my-agent\ndescription: New layout root.\n---\nbody\n', encoding='utf-8')
         self.assertEqual(sorted(probe.my_agent_descriptions(self.home)['root']), sorted([ROOT_DESC, 'New layout root.']))
 
-    def test_monitor_entry_writes_name_and_prompt_input(self):
-        out, _ = self.snapshot(PI_LISTING.format(name='my-agent:monitor', desc=MONITOR_DESC))
-        self.assertEqual(self.read(out, 'skills-list.txt').split(), ['my-agent:monitor'])
+    def test_root_entry_writes_name_and_prompt_input(self):
+        out, _ = self.snapshot(PI_LISTING.format(name='my-agent:my-agent', desc=ROOT_DESC))
+        self.assertEqual(self.read(out, 'skills-list.txt').split(), ['my-agent:my-agent'])
         self.assertEqual(self.read(out, 'skills-source.txt').strip(), 'prompt-input')
         evidence = self.read(out, 'skills-evidence.txt')
-        self.assertIn('my-agent:monitor', evidence)
-        self.assertIn('<codex-home>/plugins/cache/my-plugins/my-agent/0.7.0/skills/monitor/SKILL.md', evidence)
+        self.assertIn('my-agent:my-agent', evidence)
+        self.assertIn('<codex-home>/plugins/cache/my-plugins/my-agent/0.7.0/skills/my-agent/SKILL.md', evidence)
         self.assertNotIn('pdf', evidence)
         self.assertNotIn('`r1`', evidence)
         self.assertNotIn('/Users/', evidence)
 
     def test_description_outside_a_listing_entry_does_not_count(self):
-        plain = (f'### Skill roots\nNote: {MONITOR_DESC}\n### Available skills\n'
+        plain = (f'### Skill roots\nNote: {ROOT_DESC}\n### Available skills\n'
                  '- pdf: A made-up other skill. (file: /abs/pdf/SKILL.md)\n')
         out, _ = self.snapshot(plain)
         self.assertEqual(self.read(out, 'skills-list.txt').split(), [])
         self.assertEqual(self.read(out, 'skills-source.txt').strip(), 'prompt-input')
-        out, _ = self.snapshot(f'Plain prompt text. {MONITOR_DESC}\n', 'snap2')
+        out, _ = self.snapshot(f'Plain prompt text. {ROOT_DESC}\n', 'snap2')
         self.assertEqual(self.read(out, 'skills-list.txt').split(), [])
         self.assertEqual(self.read(out, 'skills-source.txt').strip(), 'none')
 
@@ -550,7 +545,7 @@ class SkillsInstallEvidenceTest(unittest.TestCase):
         self.assertEqual(self.read(out, 'skills-list.txt').split(), [])
 
     def test_prompt_input_not_exec_and_no_extra_files(self):
-        out, log = self.snapshot(PI_LISTING.format(name='my-agent:monitor', desc=MONITOR_DESC))
+        out, log = self.snapshot(PI_LISTING.format(name='my-agent:my-agent', desc=ROOT_DESC))
         made = calls(log)
         argvs = [c['argv'] for c in made]
         self.assertEqual(argvs[:3], [['--version'], ['plugin', 'list'], ['plugin', 'marketplace', 'list']])
@@ -567,7 +562,7 @@ class SkillsInstallEvidenceTest(unittest.TestCase):
             self.assertNotIn('Available skills', self.read(out, f))
 
     def test_evidence_is_reduced(self):
-        out, _ = self.snapshot(PI_LISTING.format(name='my-agent:monitor', desc=MONITOR_DESC))
+        out, _ = self.snapshot(PI_LISTING.format(name='my-agent:my-agent', desc=ROOT_DESC))
         for f in ('skills-evidence.txt', 'skills-list.txt', 'skills-source.txt'):
             text = self.read(out, f)
             self.assertNotIn('/Users/', text)
@@ -587,23 +582,22 @@ class SkillsInstallEvidenceTest(unittest.TestCase):
         folder = t.install_folder(root=str(root), **kw)
         return run_main(['check', 'install', str(folder), '--root', str(root)])
 
-    def test_check_install_passes_with_both_skills_listed_once(self):
+    def test_check_install_passes_with_the_main_skill_listed_once(self):
         for source in ('prompt-input', 'session-record'):
             code, out = self.check(source=source)
             self.assertEqual(code, 0, out)
-            self.assertEqual(out.strip(), 'listed: my-agent:my-agent, my-agent:monitor')
+            self.assertEqual(out.strip(), 'listed: my-agent:my-agent')
             self.assertNotIn('expected gap', out)
 
     def test_check_install_fails(self):
         for kw, text in (({'source': None}, 'skills evidence is not from a hard source'),
                          ({'source': 'none'}, 'skills evidence is not from a hard source'),
                          ({'source': 'model-answer'}, 'skills evidence is not from a hard source'),
-                         ({'skills': 'my-agent\nmonitor\n'}, 'my-agent:monitor'),
-                         ({'skills': 'other:monitor\n'}, 'my-agent:monitor'),
-                         ({'skills': 'my-agent:my-agent\nmy-agent:monitor\nmy-agent:monitor\n'}, '2'),
-                         ({'skills': 'my-agent:monitor\n'},
+                         ({'skills': 'my-agent\n'}, 'my-agent:my-agent'),
+                         ({'skills': 'other:my-agent\n'}, 'my-agent:my-agent'),
+                         ({'skills': 'my-agent:other\n'},
                           'skills-list.txt holds my-agent:my-agent 0 time(s), not exactly once'),
-                         ({'skills': 'my-agent:my-agent\nmy-agent:my-agent\nmy-agent:monitor\n'},
+                         ({'skills': 'my-agent:my-agent\nmy-agent:my-agent\n'},
                           'skills-list.txt holds my-agent:my-agent 2 time(s), not exactly once')):
             code, out = self.check(**kw)
             self.assertEqual(code, 1, (kw, out))

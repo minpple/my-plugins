@@ -4,7 +4,7 @@ Data folder: $MA_DATA_DIR, else the setting (a script's `--data-dir` argument, o
 variable $CLAUDE_PLUGIN_OPTION_DATA_DIR), else ~/.my-agent-data. `~` is expanded. An empty value or one starting with `${`
 (a placeholder that was never substituted) counts as "not set".
 Per-file overrides win first: $MA_PROJECTS_FILE, $MA_FEEDBACK_FILE, $MA_GATE_REPORT_DIR.
-The run index, monitor state, logs, open settings and price override sit directly in the data folder.
+The project list, run index, model presets, price override, feedback file and gate-report folder sit directly in the data folder.
 
 Task subfolder (`task_dir()`): $MA_TASK_DIR (tests), else the setting (a script's `--task-dir` argument, or the
 environment variable $CLAUDE_PLUGIN_OPTION_TASK_DIR), else `.my-agent`.

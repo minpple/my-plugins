@@ -169,8 +169,8 @@ class StepLetters(unittest.TestCase):
             self.assertIsNone(re.search(r'(= |\u00b7 )[1-8] (?!\u00b7)', sentence), name)
 
 
-class DelegatedG3AndMonitorDefault(unittest.TestCase):
-    """Delegated approval covers G3, and the monitor does not start on its own."""
+class DelegatedG3(unittest.TestCase):
+    """Delegated approval covers G3; the pages name no monitor skill and no Report tab."""
 
     OLD = {
         'index.html': ('G2, G3 and E still come to you', "'G2, G3, E, the G1b popup", 'opens the monitor automatically'),
@@ -183,12 +183,17 @@ class DelegatedG3AndMonitorDefault(unittest.TestCase):
             for old in olds:
                 self.assertNotIn(old, page, f'{name}: {old}')
 
-    def test_auto_bullet_names_g3_and_autostart_setting(self):
+    def test_auto_bullet_names_g3(self):
         for name in self.OLD:
             page = read(name)
             bullet = next(l for l in page.splitlines() if '<li>' in l and '<code>--auto</code>' in l)
             self.assertIn('G3', bullet, name)
-            self.assertTrue('"autostart": true' in page or '&quot;autostart&quot;: true' in page, name)
+
+    def test_no_monitor_skill_or_report_tab(self):
+        for name in self.OLD:
+            page = read(name)
+            for term in ('/my-agent:monitor', 'Report tab'):
+                self.assertNotIn(term, page, f'{name}: {term}')
 
 
 if __name__ == '__main__':

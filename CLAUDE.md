@@ -4,7 +4,7 @@ Claude Code plugin marketplace: `my-agent` and `my-scaffold`.
 
 ## Layout
 
-- `plugins/my-agent/`: `skills/` (`my-agent/SKILL.md` core rules, `monitor`, `mock-up`), `l1-orchestration/` (procedures, phases, profiles, host notes), `l2-design-judge/agents/` (planner and judges), `l3-workers/agents/` (explorer, researcher, writer, coder), `l4-tools-guards/` (hooks, scripts, shared `lib/`), `codex/` and `antigravity/` (generated host copies), `monitor/` (read-only web monitor), `tests/`, `docs/` (`agent-models.example.json`, `reference.md`).
+- `plugins/my-agent/`: `skills/` (`my-agent/SKILL.md` core rules, `mock-up`), `l1-orchestration/` (procedures, phases, profiles, host notes), `l2-design-judge/agents/` (planner and judges), `l3-workers/agents/` (explorer, researcher, writer, coder), `l4-tools-guards/` (hooks, scripts, shared `lib/`), `codex/` and `antigravity/` (generated host copies), `tests/`, `docs/` (`agent-models.example.json`, `reference.md`).
 - `plugins/my-scaffold/`: one skill, `skills/my-scaffold/SKILL.md`, that sets up a project's Claude Code working structure; no code or tests. Its design files are in `docs/specs/my-scaffold/`.
 - `docs/`: GitHub Pages (`architecture.html` generated, `index.html` and `index-ko.html` by hand), `specs/` (the design files, one folder per plugin; `my-agent/` holds how my-agent is designed to work, `my-scaffold/` how my-scaffold is), `policy/` (principles for working here), `decisions/` (decision records) and `backlog/` (open work, one file per item), each with one folder per unit (`my-agent/`, `my-scaffold/`) and `common/`, and `archive/` (earlier documents, kept as they were).
 - `.claude/rules/`: rules Claude Code loads by path; `project-units.md` is the unit list (always loaded), the folder holds one folder per unit that has a rule file, and `common/`; `common/direct-change.md` is the order for changing a plugin in a normal session, without a my-agent task.
@@ -25,7 +25,6 @@ Claude Code plugin marketplace: `my-agent` and `my-scaffold`.
 
 ```sh
 cd plugins/my-agent && python3 -m unittest discover -s tests                   # L1~L4 rules and hooks
-cd plugins/my-agent/monitor && python3 -m unittest discover tests            # monitor
 python3 -m unittest discover -s tests                                        # tools/ (architecture page, feature pages, READMEs), my-scaffold design files
 ```
 
@@ -46,8 +45,6 @@ python3 -m unittest discover -s tests                                        # t
 | `docs/specs/my-scaffold/*.md` | the root suite (`test_scaffold_design`) and the plugin suite (`test_records_check` reads the layout contract, `project-layout.md`; `test_design_citations` checks citations of these files made from other files, such as `CLAUDE.md`; the citations inside the folder are checked by `test_scaffold_design`). A new, renamed or removed file: also the table in `docs/specs/my-scaffold/README.md` |
 | `docs/policy/*.md`, `docs/archive/` | nothing |
 | other files under `plugins/my-agent/docs/` (`reference.md`, `agent-models.example.json`) | the plugin suite (`test_arch_doc`, `test_agent_models`) |
-| `plugins/my-agent/monitor/README.md` | the root suite |
-| `plugins/my-agent/monitor/web/index.html` | the monitor and root suites |
 | `plugins/my-agent/l2-design-judge/agents/verifier.md` or `reviewer.md` | also `plugins/my-agent/tests/judge-fixtures/run-judge-check.sh` (it calls a real model), besides the suites and generators |
 | `docs/index.html`, `docs/index-ko.html`, `README.md`, `README-ko.md` | the root suite; a README version row also `test_version_sync` in the plugin suite |
 | `CLAUDE.md` | `test_skill_md` (it pins the size line) |
@@ -68,11 +65,10 @@ python3 -m unittest discover -s tests                                        # t
 
 - The pre-commit hook `.githooks/pre-commit` runs `tools/build-docs.py` on every commit and stages the page. Turn it on once per clone: `git config core.hooksPath .githooks`.
 - Generated, never edited by hand: `docs/architecture.html` (`build-docs.py`); `plugins/my-agent/.codex-plugin/plugin.json` and `codex/` (`build-codex.py`); `plugins/my-agent/.antigravity-plugin/plugin.json`, `antigravity/`, `rules/AGENTS.md` and the plugin-root `hooks.json` (`build-antigravity.py`).
-- `plugins/my-agent/monitor/web/index.html` is edited by hand; it has no generator.
 
 ## Conventions
 
-- Write all documents, comments, prompts and messages in this repository in English. Exceptions: `README-ko.md` (the Korean README), `docs/index-ko.html` (the Korean feature page), the Korean UI strings of the monitor (`plugins/my-agent/monitor/web/index.html`), and Korean strings quoted as data in any file (UI text, output a rule, record or test cites, the `한국어` language links).
+- Write all documents, comments, prompts and messages in this repository in English. Exceptions: `README-ko.md` (the Korean README), `docs/index-ko.html` (the Korean feature page), and Korean strings quoted as data in any file (UI text, output a rule, record or test cites, the `한국어` language links).
 - File and folder names: English, lowercase, hyphen-separated (`aa-bb-cc.md`); underscores only where a tool or format requires them (Python modules, `test_*.py`). This is the "CLAUDE.md naming rule" the design files cite.
 - Plugin code is Python standard library only. `tools/claude_mcp_server.py` is the exception: a local tool that needs `.venv` with `anthropic` and `mcp`.
 - Write home paths in tracked files as `~/`, never as an absolute `/Users/<name>/` path (examples use `/Users/x/`).
